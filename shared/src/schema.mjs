@@ -289,6 +289,13 @@ const settings = Joi.object({
   tap: Joi.object().optional(),
   subca: Joi.object().optional(),
   env,
+  api: Joi.object({
+    cors: Joi.object({
+      methods: Joi.string(),
+      headers: Joi.string(),
+      origins: Joi.string(),
+    })
+  }).optional()
 }).required()
 
 /*
