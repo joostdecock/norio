@@ -291,9 +291,9 @@ const settings = Joi.object({
   env,
   api: Joi.object({
     cors: Joi.object({
-      methods: Joi.string(),
-      headers: Joi.string(),
-      origins: Joi.string(),
+      methods: Joi.array().items(Joi.string()),
+      headers: Joi.array().items(Joi.string()),
+      origins: Joi.array().items(Joi.string()),
     })
   }).optional()
 }).required()
