@@ -402,6 +402,16 @@ predocs.MORIO_PROXY_LOG_FORMAT =
 presets.MORIO_PROXY_LOG_FORMAT = 'json'
 
 /*
+ * SNMPproxy presets
+ */
+predocs.MORIO_SNMPPROXY_HTTP_PORT = 'The port the SNMP proxy service listens on'
+presets.MORIO_SNMPPROXY_HTTP_PORT = 9116
+
+predocs.MORIO_SNMPPROXY_PREFIX =
+  'URL prefix for accessing the _SNMP proxy service_ through the _proxy service_'
+presets.MORIO_SNMPPROXY_PREFIX = '/-/snmp/proxy'
+
+/*
  * Tap presets
  */
 

@@ -10,6 +10,7 @@ import { service as brokerService } from './broker.mjs'
 import { service as connectorService } from './connector.mjs'
 import { service as consoleService } from './console.mjs'
 import { service as proxyService, ensureTraefikDynamicConfiguration } from './proxy.mjs'
+import { service as snmpproxyService } from './snmpproxy.mjs'
 import { service as tapService } from './tap.mjs'
 import { service as watcherService } from './watcher.mjs'
 // Dependencies
@@ -53,6 +54,7 @@ const services = {
   broker: brokerService,
   console: consoleService,
   connector: connectorService,
+  snmpproxy: snmpproxyService,
   tap: tapService,
   watcher: watcherService,
 }

@@ -9,6 +9,7 @@ import { resolveServiceConfiguration as core } from './core.mjs'
 import { resolveServiceConfiguration as db } from './db.mjs'
 import { resolveServiceConfiguration as eda } from './eda.mjs'
 import { resolveServiceConfiguration as proxy } from './proxy.mjs'
+import { resolveServiceConfiguration as snmpproxy } from './snmpproxy.mjs'
 import { resolveServiceConfiguration as tap } from './tap.mjs'
 import { resolveServiceConfiguration as ui } from './ui.mjs'
 import { resolveServiceConfiguration as watcher } from './watcher.mjs'
@@ -26,6 +27,7 @@ const resolvers = {
   core,
   db,
   eda,
+  snmpproxy,
   proxy,
   tap,
   ui,
@@ -51,6 +53,7 @@ export const serviceOrder = [
   'watcher',
   'tap',
   'eda',
+  'snmpproxy',
 ]
 
 /*
@@ -61,7 +64,7 @@ export const ephemeralServiceOrder = ['proxy', 'api', 'ui']
 /*
  * List of services that we should not take for granted
  */
-export const optionalServices = ['db', 'cache', 'ui', 'connector', 'tap', 'watcher', 'eda']
+export const optionalServices = ['db', 'cache', 'ui', 'connector', 'tap', 'watcher', 'eda', 'snmpproxy']
 
 /**
  * Helper method to generate the Traefik configuration
@@ -155,6 +158,7 @@ const getServicePort = (service, utils) => {
   if (service === 'console') return utils.getPreset('MORIO_CONSOLE_PORT')
   if (service === 'rpadmin') return utils.getPreset('MORIO_BROKER_ADMIN_API_PORT')
   if (service === 'rpproxy') return utils.getPreset('MORIO_BROKER_REST_API_PORT')
+  if (service === 'snmpproxy') return utils.getPreset('MORIO_SNMPPROXY_HTTP_PORT')
   if (service === 'watcher') return utils.getPreset('MORIO_WATCHER_HTTP_PORT')
 }
 
