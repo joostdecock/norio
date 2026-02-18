@@ -81,7 +81,7 @@ func GetBeatsBinDir() string {
 	case "darwin":
 		return "/opt/morio/bin"
 	default:
-		return "/usr/sbin/morio"
+		return "/usr/bin"
 	}
 }
 
