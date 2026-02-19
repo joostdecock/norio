@@ -1,6 +1,6 @@
 {
   "name": "morio",
-  "version": "0.9.6",
+  "version": "0.10.0",
   "description": "Morio provides the plumbing for your observability needs",
   "license": "EUPL",
   "private": true,

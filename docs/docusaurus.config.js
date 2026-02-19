@@ -56,30 +56,6 @@ const config = {
         },
       }),
     ],
-    // Redocusaurus config
-    [
-      'redocusaurus',
-      {
-        // Plugin Options for loading OpenAPI files
-        specs: [
-          // Management API docs from OpenAPI spec
-          {
-            spec: './static/oas-api.yaml',
-            route: '/docs/reference/apis/api/',
-          },
-          // Core API docs from OpenAPI spec
-          {
-            spec: './static/oas-core.yaml',
-            route: '/docs/reference/apis/core/',
-          },
-        ],
-        // Theme Options for modifying how redoc renders them
-        theme: {
-          // Change with your site colors
-          primaryColor: '#1890ff',
-        },
-      },
-    ],
   ],
 
   plugins: [

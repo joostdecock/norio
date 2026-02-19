@@ -2,15 +2,14 @@
  * This is a work in progress
  */
 import { readFile, writeFile } from '../shared/src/fs.mjs'
-//import fetch from 'node:fetch' // Import fetch for HTTP requests
 
-// Function to download the JSON file from the GitHub release URL
+// Function to download the JSON file from the repo on Codeberg
 async function downloadMoriohubData() {
-  const url = 'https://github.com/certeu/moriohub/releases/latest/download/moriohub.json' // URL to download the JSON
+  const url = 'https://codeberg.org/certeu/moriohub/raw/branch/develop/moriohub.json' // URL to download the JSON
   const response = await fetch(url)
 
   if (!response.ok) {
-    throw new Error(`Failed to fetch moriohub.json from GitHub. Status: ${response.status}`)
+    throw new Error(`Failed to fetch moriohub.json from Codeberg. Status: ${response.status}`)
   }
 
   const data = await response.json() // Parse the response as JSON
@@ -39,7 +38,7 @@ export default function HubPage() {
 
 export async function prebuildMoriohubContent() {
   try {
-    // Fetch the JSON data from GitHub
+    // Fetch the JSON data from Codeberg
     const data = await downloadMoriohubData()
 
     // Write the data to local files

@@ -7,6 +7,91 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-02-18
+
+### Added
+
+- [api] Added access policy support (ABAC)
+- [api] Added endpoints for top metrics cache keys
+- [client] Support Audit(beat) on all platforms
+- [client] Do not overwrite `labels.morio.module` or `host.id` 
+- [client] Added support for joining/leaving inventory groups from the client
+- [config] Added the alerts topic
+- [core] Include container info in custom token endpoint
+- [core] Allow custom aud field in custom token endpoint
+- [core] Added support for running multiple instances of the EdA service
+- [core] Added support for settings overlays on disk
+- [core] Added reseed helper binary inside container
+- [core] Support loading disk-based overlays
+- [core] Load dynamic tap config from disk overlay rather writing them to disk in the settings file
+- [core] Added support for overlays.d folder
+- [core] Load watcher monitors and allow hot-reloading of them
+- [pkgs] Added the Morio client for MacOS
+- [pkgs] Added the Morio client for Windows
+- [snmpproxy] Added the SNMP Proxy (snmpproxy) service
+- [tap] Tap now comes with an HTTP API for healthcheck and metrics
+- [tap] Added support for running multiple tap threads inside the same Tap instance (container)
+- [tap] Make the PM2 `max_memory_restart` setting configurable
+- [tap] Added helper method for caching top values
+- [tap] Added helper method to link to healthchecks
+- [tap] Added more tools that can be used
+- [tap] Pass message partition to handlers
+- [ui] Added dashboards for top metrics
+- [ui] Added marklines to healtcheck charts
+- [ui] Allow filtering of inventory hosts
+- [ui] Make chartsGradient available to metrics transformers
+- [ui] Improve cache display for logs/metrics
+- [watcher] Add support for loading trusted CAs
+
+### Changed
+
+- [api] Allow empty version strings in the schema
+- [client] Treat 'false' as an empty string in vars to ensure Mustache compatibility
+- [client] Auto-detect location of client files, drop Viper dependency
+- [client] Do not enable the morio-listener service by default
+- [core] Create folder for tap logs
+- [core] Only create watcher ICMP checks for FQDNs that we can resolve
+- [core] Core will now throw an error when settings cannot be loaded
+- [core] Canary container images now run from source and include debug tools
+- [core] Do not log when certificates are not up for renewal
+- [moriod] Do not stop non-core containers when stopping moriod service
+- [proxy] Send traefik logs to stdout
+- [tap] Tap logs are now sent to the correct mapped disk location
+- [tap] Do not maintain a global checks key
+- [tap] Changed per-host healthcheck caching
+- [tap] Allow reps in structured events schema
+- [tap] Run tap from source to facilitate debugging
+- [tap] Added the msg, md_msg, and md_title fields to events
+- [tap] Use the auditd.message_type as dataset if it is available
+- [ui] Use dataset instead of metricset as term to be topic-agnostic
+- [ui] List available dashboard based on data that is available in the cache, rather than data that should be available in the cache
+- [ui] Refactored chart listing
+- [watcher] Changed watcher log level to info
+
+### Fixed
+
+- [api] Use method forwarded by proxy in the authentication context
+- [api] Guard against malformed decrypt() input
+- [api] Inventory group members now include hosts from nested groups
+- [api] When removing an inventory host, also remove data links
+- [api] Parse groupvar inventory vars as JSON
+- [api] Bust container cache to avoid stale dependencies when building
+- [api] Inventory group members now include hosts from nested groups
+- [api] When removing an inventory host, also remove data links
+- [client] Trim whitespace from client vars
+- [core] Avoid dashes in table prefix as it yields invalid SQL
+- [core] Split connector wanted check to avoid attempting to access property of what is possibly undefined
+- [core] Ensure core is attached to the correct Docker network prior to starting services
+- [core] Do not regenerate connector config on every heartbeat
+- [core] Await async loading of charts & stream processors
+- [core] Wanted hook for EdA service
+- [core] Bust container cache to avoid stale dependencies when building
+- [eda] Add handling of CORS headers
+- [tap] Do not ensure local reprequisites in wanted hook
+- [tap] Filter out double entries in processor subscriptions
+- [ui] Handle nested JSON in log view
+- [ui] Fix incorrect error message when creating hostvar
+
 ## [0.9.6] - 2026-01-09
 
 ### Added
@@ -18,6 +103,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - [client] Do not enable the morio-listener service by default
 - [moriod] Do not stop non-core containers when stopping moriod service
+- [core] Core will now throw an error when settings cannot be loaded
+- [core] Canary container images now run from source and include debug tools
+- [core] Do not log when certificates are not up for renewal
 
 ## [0.9.5] - 2026-01-07
 

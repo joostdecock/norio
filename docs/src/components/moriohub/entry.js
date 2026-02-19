@@ -65,7 +65,7 @@ const Module = ({ data }) => {
           {`preseed:
     git:
       moriohub:
-        url: "https://github.com/certeu/moriohub.git"
+        url: "https://codeberg.org/certeu/moriohub.git"
     modules:
       - "git:/modules/*/*/${data.title}.yml@moriohub"`}
         </DarkCode>
@@ -125,7 +125,7 @@ const Module = ({ data }) => {
                 </div>
               </div>
               <a
-                href={`https://github.com/certeu/moriohub/tree/develop/modules${data[agent].location}`}
+                href={`https://codeberg.org/certeu/moriohub/tree/develop/modules${data[agent].location}`}
                 className={`${linkClasses} text-sm -mt-1 block`}
               >
                 {`/modules${data[agent].location}`}
@@ -181,7 +181,7 @@ const Overlay = ({ data, notes = false }) => {
               : `preseed:
     git:
       moriohub:
-        url: "https://github.com/certeu/moriohub.git"
+        url: "https://codeberg.org/certeu/moriohub.git"
     overlays:
       - "git:/overlays/${data.title}.yml@moriohub"`}
           </DarkCode>
@@ -238,7 +238,7 @@ const Processor = ({ data, notes = false }) => {
             : `preseed:
     git:
       moriohub:
-        url: "https://github.com/certeu/moriohub.git"
+        url: "https://codeberg.org/certeu/moriohub.git"
     processors:
       - "git:/processors/${data.title}/**@moriohub"`}
         </DarkCode>
@@ -267,7 +267,7 @@ const Processor = ({ data, notes = false }) => {
         </H1>
         <a
           className={`${linkClasses} text-sm -mt-8 mb-6 block`}
-          href={`https://github.com/certeu/moriohub/tree/develop/processors/${data.title}`}
+          href={`https://codeberg.org/certeu/moriohub/tree/develop/processors/${data.title}`}
         >
           /processors/{data.title}
         </a>
@@ -284,7 +284,7 @@ const Processor = ({ data, notes = false }) => {
                     {mod}
                     <a
                       className={`${linkClasses} text-sm -mt-1 block`}
-                      href={`https://github.com/certeu/moriohub/blob/develop/processors/${
+                      href={`https://codeberg.org/certeu/moriohub/blob/develop/processors/${
                         data.title
                       }/modules/${mod}.mjs`}
                     >

@@ -8,7 +8,7 @@ export const pullConfig = {
   // Image to run
   image: 'smallstep/step-ca',
   // Image tag (version) to run
-  tag: '0.28.3',
+  tag: '0.29.0',
 }
 
 /*

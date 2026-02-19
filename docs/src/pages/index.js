@@ -55,7 +55,7 @@ function HomepageHeader() {
           This is a work-in-progress to provide documentation for Morio.
           <br />
           While you wait for more exciting content, perhaps you can{' '}
-          <a href="https://github.com/certeu/morio">give us a star on GitHub</a>.
+          <a href="https://codeberg.org/certeu/morio">give us a star on Codeberg</a>.
         </p>
         <div className={clsx('flex_wrapper', styles.flexWrapper)}>
           <Card title="Connect" icon="🔌">
