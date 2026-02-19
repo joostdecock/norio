@@ -6,7 +6,7 @@ import { generateTraefikConfig } from './index.mjs'
  */
 export const pullConfig = {
   // Image to run
-  image: 'docker.redpanda.com/redpandadata/redpanda',
+  image: 'redpandadata/redpanda',
   // Image tag (version) to run
   tag: 'v24.3.18',
 }
