@@ -444,11 +444,25 @@ Controller.prototype.whoami = async function (req, res) {
   }
 
   /*
-   * If the JWT is not in the cookie, check the Authorization header
+   * If the JWT is not in the cookie, check the Authorization header for a Bearer token
    */
   if (req.headers.authorization && req.headers.authorization.includes('Bearer ')) {
     const payload = await verifyToken(req.headers.authorization.split('Bearer ')[1].trim())
     if (payload) return res.send(payload).end()
+  }
+
+  /*
+   * If there's no Bearer token, check the Authorization header for Basic auth
+   */
+  if (req.headers.authorization && req.headers.authorization.includes('Basic ')) {
+    const credentials = Buffer.from(req.headers.authorization.split('Basic ')[1].trim(), 'base64')
+      .toString('utf-8')
+      .split(':')
+    const idpResult =
+      credentials[0] === 'root'
+        ? await idps.mrt('mrt', { role: 'root', mrt: credentials[1] })
+        : await idps.apikey('apikey', { api_key: credentials[0], api_key_secret: credentials[1] })
+    if (idpResult && idpResult[0] === true) return res.send(idpResult[1]).end()
   }
 
   return utils.sendErrorResponse(res, 'morio.api.authentication.required', req.url)
