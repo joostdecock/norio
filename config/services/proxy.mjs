@@ -84,6 +84,12 @@ export const resolveServiceConfiguration = ({ utils }) => {
           '/usr/local/share/ca-certificates/morio_root_ca.crt',
         ])
         .set('tls.options.default.clientAuth.clientAuthType', 'RequireAndVerifyClientCert')
+    if (utils.getFlag('ENABLE_LETSENCRYPT_CERTIFICATES')) extraCliFlags.push(
+      // Enable Let's Encrypt certificate resolver
+      '--certificatesresolvers.letsencrypt.acme.email=letsencrypt@morio.it',
+      '--certificatesresolvers.letsencrypt.acme.storage=acme-letsencrypt.json',
+      '--certificatesresolvers.letsencrypt.acme.httpchallenge.entrypoint=http',
+    )
   }
   // On the DB node, enforce TLS on the extra entrypoint
   if (utils.getFlankingCount() > 0 && utils.isBrokerNode()) {

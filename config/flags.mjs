@@ -48,6 +48,13 @@ provider thereby blocking authentication via any OpenID Connect backend.`
 flags.DISABLE_IDP_OIDC = false
 
 /*
+ * Enable certificate provisioning from Let's Encrypt by the proxy service
+ * This is intended for deployments on the public web
+ */
+fdocs.ENABLE_LETSENCRYPT_CERTIFICATES = `Enable certificate provosioning from Let's Encrypt. This allows you to deploy Morio on the public web. Note that the DNS names used most resolve to teh Morio instance for this to work.`
+flags.ENABLE_LETSENCRYPT_CERTIFICATES = false
+
+/*
  * Disable the UI service
  */
 fdocs.DISABLE_SERVICE_UI = `Enable this flag to disable the UI service and run Morio in headless mode where you can only use the API to manage it.`

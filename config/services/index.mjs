@@ -95,6 +95,15 @@ export const generateTraefikConfig = (
   const ROUTER = ['http', 'routers', router ? router : service]
   const RULE = [...ROUTER, 'rule']
   const SERVICE = ['http', 'services', service]
+
+  /*
+   * Auto-handle the various certProviders
+   * FIXME: It would be best if we can hard-code the domains here
+   */
+  if (tls === true) tls = {
+    certProvider: utils.getFlag('ENABLE_LETSENCRYPT_CERTIFICATES' ? 'letsencrypt' : 'ca',
+  }
+
   /*
    * Initial configuration object (tc = Traefik config)
    */

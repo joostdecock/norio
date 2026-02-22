@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- [core] Added the ENABLE_LETSENCRYPT_CERTIFICATES feature flag
+
 ### Fixed
 
 - [api] Support Basic auth for whoami endpoint
