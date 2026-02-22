@@ -33,7 +33,6 @@ export const resolveServiceConfiguration = ({ utils }) => {
                   service: 'cache',
                   tls: {
                     passthrough: false,
-                    certResolver: 'ca',
                   },
                 },
               },

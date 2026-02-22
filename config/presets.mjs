@@ -395,7 +395,7 @@ predocs.MORIO_PROXY_LOG_LEVEL = `Log level for the _proxy service_. One of
 \`TRACE\`, \`DEBUG\`, \`INFO\`, \`WARN\`, or \`ERROR\`.
 
 To change this, set \`MORIO_PROXY_LOG_LEVEL\` in your Morio settings.`
-presets.MORIO_PROXY_LOG_LEVEL = 'DEBUG'
+presets.MORIO_PROXY_LOG_LEVEL = 'INFO'
 
 predocs.MORIO_PROXY_LOG_FORMAT =
   'Log format for the _proxy service_. One of json or common. Common is plain text.'

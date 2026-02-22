@@ -51,8 +51,8 @@ flags.DISABLE_IDP_OIDC = false
  * Enable certificate provisioning from Let's Encrypt by the proxy service
  * This is intended for deployments on the public web
  */
-fdocs.ENABLE_LETSENCRYPT_CERTIFICATES = `Enable certificate provosioning from Let's Encrypt. This allows you to deploy Morio on the public web. Note that the DNS names used most resolve to teh Morio instance for this to work.`
-flags.ENABLE_LETSENCRYPT_CERTIFICATES = false
+fdocs.ENABLE_PROXY_LETSENCRYPT_CERTIFICATES = `Enable certificate provosioning from Let's Encrypt. This allows you to deploy Morio on the public web. Note that the DNS names used most resolve to teh Morio instance for this to work.`
+flags.ENABLE_PROXY_LETSENCRYPT_CERTIFICATES = false
 
 /*
  * Disable the UI service

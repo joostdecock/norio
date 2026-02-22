@@ -85,7 +85,7 @@ export const generateTraefikConfig = (
     priority = 666,
     backendTls = false,
     entrypoint = 'https',
-    tls = true,
+    tls = {},
     router = false,
     customPort = false,
   }
@@ -95,14 +95,6 @@ export const generateTraefikConfig = (
   const ROUTER = ['http', 'routers', router ? router : service]
   const RULE = [...ROUTER, 'rule']
   const SERVICE = ['http', 'services', service]
-
-  /*
-   * Auto-handle the various certProviders
-   * FIXME: It would be best if we can hard-code the domains here
-   */
-  if (tls === true) tls = {
-    certProvider: utils.getFlag('ENABLE_LETSENCRYPT_CERTIFICATES' ? 'letsencrypt' : 'ca',
-  }
 
   /*
    * Initial configuration object (tc = Traefik config)
@@ -129,9 +121,8 @@ export const generateTraefikConfig = (
       tc.set(RULE, `( ${prefixes.map((p) => 'PathPrefix(`' + p + '`)').join(' || ')} )`)
   } else {
     // Set certificate resolver
-    tc.set([...ROUTER, 'tls', 'certresolver'], 'ca')
-    // Configure TLS
-    tc.set([...ROUTER, 'tls'], tls)
+    tc.set([...ROUTER, 'tls', 'certResolver'], utils.getFlag('ENABLE_PROXY_LETSENCRYPT_CERTIFICATES') ? 'letsencrypt' : 'ca')
+    tc.set([...ROUTER, 'tls', 'domains'], [{ main: utils.getNodeFqdn() }])
     if (utils.getFlag('ENFORCE_HTTP_MTLS')) {
       tc.set('tls.options.default.clientAuth.caFiles', [
         '/usr/local/share/ca-certificates/morio_root_ca.crt',
