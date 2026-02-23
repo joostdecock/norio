@@ -11,6 +11,7 @@ import { routes as dconf } from '#routes/dconf'
 import { routes as inventory } from '#routes/inventory'
 import { routes as oidc } from '#routes/oidc'
 import { routes as kv } from '#routes/kv'
+import { routes as snmp } from '#routes/snmp'
 
 export const routes = {
   anonymous,
@@ -26,4 +27,5 @@ export const routes = {
   inventory,
   oidc,
   kv,
+  snmp,
 }
