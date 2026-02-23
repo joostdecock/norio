@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - [api] Added endpoint to turn prometheus data from snmpproxy into JSON
 - [core] Added the ENABLE_PROXY_LETSENCRYPT_CERTIFICATES feature flag
+- [ui] Add ability to isolate chart series on click
 
 ### Fixed
 

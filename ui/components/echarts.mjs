@@ -1,5 +1,6 @@
 import * as echarts from 'echarts'
 import ReactECharts from 'echarts-for-react'
+import { useState, useRef } from 'react'
 
 export const chartGradient = (color = '1b88a2') => {
   return new echarts.graphic.LinearGradient(0, 0, 0, 1, [
@@ -72,16 +73,46 @@ echarts.registerTheme('morio', {
 })
 
 export const Echart = (props) => {
+  const [isolated, setIsolated] = useState(null)
+  const chartRef = useRef(null)
   const { option = false, theme = 'morio' } = props
   if (option === false) return null
 
+  const onEvents = {
+    legendselectchanged: (params) => {
+      const allNames = option.series.map(s => s.name)
+      const selected = {}
+
+      if (isolated === params.name) {
+        setIsolated(null)
+        allNames.forEach(name => (selected[name] = true))
+      }
+      else {
+        setIsolated(params.name)
+        allNames.forEach(name => (selected[name] = name === params.name))
+      }
+
+      chartRef.current.getEchartsInstance().setOption({ legend: { selected } })
+    },
+    click: (params) => {
+      if (params.componentType === 'series') {
+        chartRef.current.getEchartsInstance().dispatchAction({
+          type: 'legendToggleSelect',
+          name: params.seriesName
+        })
+      }
+    }
+  }
+
   return (
     <ReactECharts
+      ref={chartRef}
       option={option}
       theme={theme}
       style={{ height: 450 }}
       notMerge={true}
       opts={{ renderer: 'svg' }}
+      onEvents={onEvents}
     />
   )
 }

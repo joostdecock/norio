@@ -148,6 +148,7 @@ export const chartTemplates = {
       type: 'line',
       symbol: 'none',
       smooth: true,
+      triggerLineEvent: true,
     },
   },
 }
