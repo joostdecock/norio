@@ -197,11 +197,17 @@ var setCmd = &cobra.Command{
 	Use:   "set NAME value",
 	Short: "Set the value of a var",
 	Long: `Stores a new value for a template variable,
-This will always write a custom template variable.`,
-	Example: "  morio vars set WARP_DRIVE 9",
+This will always write a custom template variable.
+Use --json to store the value as a JSON var (name will be stored as NAME.json).`,
+	Example: "  morio vars set WARP_DRIVE 9\n  morio vars set MY_LIST '[\"a\",\"b\"]' --json",
 	Args:    cobra.ExactArgs(2),
 	Run: func(cmd *cobra.Command, args []string) {
-		SetVar(args[0], args[1])
+		asJSON, _ := cmd.Flags().GetBool("json")
+		if asJSON {
+			SetJSONVar(args[0], args[1])
+		} else {
+			SetVar(args[0], args[1])
+		}
 	},
 }
 
@@ -209,6 +215,10 @@ func init() {
 	// Add boolean flag to list command
 	var table bool
 	listCmd.Flags().BoolVarP(&table, "table", "t", false, "Display output as a markdown table")
+
+	// Add json flag
+	var asJSON bool
+	setCmd.Flags().BoolVar(&asJSON, "json", false, "Store value as a JSON var (saves as NAME.json)")
 
 	RootCmd.AddCommand(varsCmd)
 	varsCmd.AddCommand(clearCmd)
@@ -235,24 +245,28 @@ func check(e error) {
 
 // Read the value of a variable (always returns a string)
 func GetVar(key string) string {
-	// Read entire file in one gulp
-	value, err := os.ReadFile(filepath.Join(CustomVarFolder, key))
+	// Var could be a json var as well as default or custom
+	candidates := []struct{ folder, filename string }{
+		{CustomVarFolder, key + ".json"},
+		{CustomVarFolder, key},
+		{DefaultVarFolder, key + ".json"},
+		{DefaultVarFolder, key},
+	}
 
-	if err != nil {
-		value, err = os.ReadFile(filepath.Join(DefaultVarFolder, key))
-		if err != nil {
-			return ""
+	for _, c := range candidates {
+		// Read entire file in one gulp
+		value, err := os.ReadFile(filepath.Join(c.folder, c.filename))
+		if err == nil {
+			trimmed := strings.TrimSpace(string(value))
+			// Treat "false" as empty for Mustache compatibility
+			if trimmed == "false" {
+				return ""
+			}
+			return trimmed
 		}
 	}
 
-	trimmed := strings.TrimSpace(string(value))
-
-	// Treat "false" as empty for Mustache compatibility
-	if trimmed == "false" {
-		return ""
-	}
-
-	return trimmed
+	return ""
 }
 
 // Read the value of all variables
@@ -260,30 +274,35 @@ func GetVars() map[string]string {
 	// Create the map
 	found := make(map[string]string)
 
-	defaults, err := ioutil.ReadDir(DefaultVarFolder)
-	check(err)
-	customs, err := ioutil.ReadDir(CustomVarFolder)
-	check(err)
+	readDir := func(folder string) {
+		files, err := ioutil.ReadDir(folder)
+		check(err)
+		// Iterate over the files
+		for _, file := range files {
+			if file.IsDir() {
+				continue
+			}
+			name := file.Name()
+			// Skip files that start with a .
+			if len(name) == 0 || name[0] == '.' {
+				continue
+			}
+			// Determine the var key (strip .json extension if present)
+			key := name
+			if strings.HasSuffix(name, ".json") {
+				key = strings.TrimSuffix(name, ".json")
+			}
+			// GetVar already handles precedence (custom > default, .json > plain)
+			// Only set if not already found by a higher-precedence source
+			if _, exists := found[key]; !exists {
+				found[key] = GetVar(key)
+			}
+		}
+	}
 
-	// Iterate over the files
-	for _, file := range defaults {
-		if !file.IsDir() {
-			name := file.Name()
-			// Skip files that start with a .
-			if len(name) > 0 && name[0] != '.' {
-				found[name] = GetVar(name)
-			}
-		}
-	}
-	for _, file := range customs {
-		if !file.IsDir() {
-			name := file.Name()
-			// Skip files that start with a .
-			if len(name) > 0 && name[0] != '.' {
-				found[name] = GetVar(name)
-			}
-		}
-	}
+	// Read defaults first, then custom (custom wins)
+	readDir(DefaultVarFolder)
+	readDir(CustomVarFolder)
 
 	// Add the various paths
 	// We convert to / as path seperator as it's what Beats expects, even on windows
@@ -299,7 +318,15 @@ func GetVars() map[string]string {
 func GetTypedVars() map[string]interface{} {
 	stringVars := GetVars()
 	typedVars := make(map[string]interface{})
+
 	for key, val := range stringVars {
+		if isJSONValue(val) {
+			var parsed interface{}
+			if err := json.Unmarshal([]byte(val), &parsed); err == nil {
+				typedVars[key] = parsed
+				continue
+			}
+		}
 		typedVars[key], _ = parseYAMLValue(val)
 	}
 
@@ -314,6 +341,30 @@ func GetVarsAsJson() string {
 	}
 
 	return string(typedVarsAsJson)
+}
+
+// isJSONValue returns true if the string looks like a JSON object or array.
+func isJSONValue(s string) bool {
+	s = strings.TrimSpace(s)
+	return strings.HasPrefix(s, "{") || strings.HasPrefix(s, "[")
+}
+
+// SetJSONVar writes a JSON value to a .json var file.
+// It validates the JSON before writing.
+func SetJSONVar(key string, value string) {
+	if !json.Valid([]byte(value)) {
+		log.Fatalf("Invalid JSON provided for var %s", key)
+	}
+	file, err := os.OpenFile(
+		filepath.Join(CustomVarFolder, key+".json"),
+		os.O_WRONLY|os.O_CREATE|os.O_TRUNC,
+		0600,
+	)
+	check(err)
+	defer file.Close()
+	_, err = file.WriteString(value)
+	check(err)
+	file.Sync()
 }
 
 func SortedVarsOrder(keys map[string]string) []string {
@@ -368,13 +419,15 @@ func SetDefaultVar(key string, value string) {
 	file.Sync()
 }
 
-// Remove a (custom) variable
+// Remove a (custom) variable, both plain and .json variants
 func RmVar(key string) {
 	// Remove file
-	err := os.Remove(filepath.Join(CustomVarFolder, key))
-	// Swallow errors if the file does not exist
-	if err != nil && !strings.Contains(err.Error(), "no such file or directory") {
-		check(err)
+	for _, filename := range []string{key, key + ".json"} {
+		err := os.Remove(filepath.Join(CustomVarFolder, filename))
+		// Swallow errors if the file does not exist
+		if err != nil && !strings.Contains(err.Error(), "no such file or directory") {
+			check(err)
+		}
 	}
 }
 

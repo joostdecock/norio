@@ -42,7 +42,7 @@ func TemplateConfig() {
 	// First ensure all vars are present
 	EnsureTemplateVars()
 	// Then load the vars
-	context := GetVars()
+	context := GetTypedVars()
 
 	// Audit
 	TemplateOutConfigFile(filepath.Join("audit", "config-template.yml"), filepath.Join("audit", "config.yml"), context)
@@ -86,7 +86,7 @@ func EnsureTemplateFileVars(file string) {
 	}
 }
 
-func TemplateOutConfigFile(from string, to string, context map[string]string) {
+func TemplateOutConfigFile(from string, to string, context map[string]interface{}) {
 	// Read the template from disk
 	template, err := os.ReadFile(GetConfigFilePath(from))
 	if err != nil {
@@ -122,7 +122,7 @@ func TemplateOutConfigFile(from string, to string, context map[string]string) {
 	file.Sync()
 }
 
-func TemplateOutInputFile(from string, to string, context map[string]string) {
+func TemplateOutInputFile(from string, to string, context map[string]interface{}) {
 	// Read the template from disk
 	template, err := os.ReadFile(GetConfigFilePath(from))
 	if err != nil {
@@ -175,14 +175,14 @@ func TemplateOutInputFile(from string, to string, context map[string]string) {
 	file.Sync()
 }
 
-func TemplateOutConfigFolder(from string, to string, context map[string]string) {
+func TemplateOutConfigFolder(from string, to string, context map[string]interface{}) {
 	ClearFolder(to)
 	for _, file := range TemplateList(from) {
 		TemplateOutConfigFile(filepath.Join(from, file), filepath.Join(to, file), context)
 	}
 }
 
-func TemplateOutInputFolder(from string, to string, context map[string]string) {
+func TemplateOutInputFolder(from string, to string, context map[string]interface{}) {
 	ClearFolder(to)
 	for _, file := range TemplateList(from) {
 		TemplateOutInputFile(filepath.Join(from, file), filepath.Join(to, file), context)
@@ -333,7 +333,7 @@ func TemplateDocsAsYaml(path string) map[string]interface{} {
 
 	// Render with mustache because the tags make for invalid YAML
 	// and we are only interested in extracting the moriodata
-	context := GetVars()
+	context := GetTypedVars()
 	cleanTemplate, err := mustache.Render("{{={| |}=}}"+string(template), context)
 	if err != nil {
 		fmt.Printf("Failed to render file from %s: %v\n", path, err)

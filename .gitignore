@@ -14,6 +14,7 @@ local/
 pkgs/morio-client/linux/usr/sbin/morio
 pkgs/morio-client/macos/bin/morio
 pkgs/morio-client/windows/bin/morio.exe
+client/main
 
 # Auto-generated scripts
 core/run-dev-container.sh
