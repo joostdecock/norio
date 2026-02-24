@@ -138,22 +138,28 @@ func PrintErrorResponse(errResp ErrorResponse) {
 }
 
 func CreateHttpClient() (*http.Client, error) {
-	// Read the CA certificate from file
+	// Start with the system certificate pool so we trust public CAs
+	// This is required now that Morio supports provisioning Let's Encrypt certificates for the API
+	caCertPool, err := x509.SystemCertPool()
+	if err != nil {
+		// SystemCertPool can fail on some platforms (looking at you Windows)
+		// Let's fall back to an empty pool rather than bailing out entirely
+		caCertPool = x509.NewCertPool()
+	}
+
+	// Add Morio's internal CA to the pool
 	caCert, err := ioutil.ReadFile(GetConfigFilePath("ca.pem"))
 	if err != nil {
 		return nil, err
 	}
-
-	// Create a certificate pool and add the CA certificate
-	caCertPool := x509.NewCertPool()
 	caCertPool.AppendCertsFromPEM(caCert)
 
-	// Create a TLS configuration with the custom CA
+	// Create a TLS configuration with our custom pool
 	tlsConfig := &tls.Config{
 		RootCAs: caCertPool,
 	}
 
-	// Create the HTTP client with the TLS configuration
+	// Create the HTTP client with this TLS configuration
 	client := &http.Client{
 		Transport: &http.Transport{
 			TLSClientConfig: tlsConfig,
