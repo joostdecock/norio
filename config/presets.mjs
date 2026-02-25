@@ -412,6 +412,11 @@ predocs.MORIO_SNMPPROXY_PREFIX =
 presets.MORIO_SNMPPROXY_PREFIX = '/-/snmp/proxy'
 
 /*
+ * SNMPtraps presets
+ */
+predocs.MORIO_SNMPTRAPS_UID = 'The UID under which the snmp traps service is running'
+presets.MORIO_SNMPTRAPS_UID = 1997
+/*
  * Tap presets
  */
 

@@ -328,6 +328,7 @@ const settings = Joi.object({
     connector: Joi.object({ nodes: flankingNodes }).optional(),
     eda: Joi.object({ nodes: flankingNodes }).optional(),
     snmpproxy: Joi.object({ nodes: flankingNodes }).optional(),
+    snmptraps: Joi.object({ nodes: flankingNodes }).optional(),
     tap: Joi.object({ nodes: flankingNodes }).optional(),
     watcher: Joi.object({ nodes: flankingNodes }).optional(),
   }),
@@ -359,6 +360,9 @@ const settings = Joi.object({
     }),
   }),
   snmpproxy: Joi.object().optional(),
+  snmptraps: Joi.object({
+    snmptrapd_custom: Joi.string()
+  }).optional(),
   vault: vaultInstance,
   preseed,
   client,
