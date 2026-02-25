@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+## [0.10.1] - 2026-02-25
+
+### Added
+
 - [api] Added endpoint to turn prometheus data from snmpproxy into JSON
 - [client] Added (improved) support for JSON in vars
 - [core] Added the ENABLE_PROXY_LETSENCRYPT_CERTIFICATES feature flag
