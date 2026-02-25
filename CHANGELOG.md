@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - [client] Added (improved) support for JSON in vars
 - [core] Added the ENABLE_PROXY_LETSENCRYPT_CERTIFICATES feature flag
 - [ui] Add ability to isolate chart series on click
+- [ui] Support setting Y-axis max value in lineChart
 
 ### Fixed
 

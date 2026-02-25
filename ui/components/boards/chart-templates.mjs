@@ -170,6 +170,7 @@ export const markLine = {
  * @param {string} config.id - The ID of the chart. Must be unique and URL-friendly
  * @param {string} config.title - The title of the chart
  * @param {string} config.yName - The label of the Y-axis
+ * @param {string} config.yMax - The maximum value of the Y-axis
  * @param {function} config.yFmt - An optional formatter for the Y-axis labels
  * @param {array} config.series - An array holding the series config
  * @param {string} config.series[0]name - The name to be used on the series
@@ -227,6 +228,7 @@ export function lineChart(config, data = false) {
     charts[id].title.text = conf.title
     charts[id].yAxis.name = conf.yName
     if (conf.yFmt) charts[id].yAxis.axisLabel = { formatter: conf.yFmt }
+    if (conf.yMax) charts[id].yAxis.max = conf.yMax
   }
 
   return charts.length === 1 ? Object.values(charts)[0] : Object.values(charts)
