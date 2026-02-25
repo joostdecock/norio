@@ -10,6 +10,7 @@ import { resolveServiceConfiguration as db } from './db.mjs'
 import { resolveServiceConfiguration as eda } from './eda.mjs'
 import { resolveServiceConfiguration as proxy } from './proxy.mjs'
 import { resolveServiceConfiguration as snmpproxy } from './snmpproxy.mjs'
+import { resolveServiceConfiguration as snmptraps } from './snmptraps.mjs'
 import { resolveServiceConfiguration as tap } from './tap.mjs'
 import { resolveServiceConfiguration as ui } from './ui.mjs'
 import { resolveServiceConfiguration as watcher } from './watcher.mjs'
@@ -28,6 +29,7 @@ const resolvers = {
   db,
   eda,
   snmpproxy,
+  snmptraps,
   proxy,
   tap,
   ui,
@@ -54,6 +56,7 @@ export const serviceOrder = [
   'tap',
   'eda',
   'snmpproxy',
+  'snmptraps',
 ]
 
 /*
@@ -64,7 +67,7 @@ export const ephemeralServiceOrder = ['proxy', 'api', 'ui']
 /*
  * List of services that we should not take for granted
  */
-export const optionalServices = ['db', 'cache', 'ui', 'connector', 'tap', 'watcher', 'eda', 'snmpproxy']
+export const optionalServices = ['db', 'cache', 'ui', 'connector', 'tap', 'watcher', 'eda', 'snmpproxy', 'snmptraps']
 
 /**
  * Helper method to generate the Traefik configuration
