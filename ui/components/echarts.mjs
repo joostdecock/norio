@@ -82,17 +82,31 @@ export const Echart = (props) => {
     legendselectchanged: (params) => {
       const allNames = option.series.map(s => s.name)
       const selected = {}
+      let newIsolated = null
 
       if (isolated === params.name) {
-        setIsolated(null)
+        // If we click the same series again, reset the isolation
         allNames.forEach(name => (selected[name] = true))
-      }
-      else {
-        setIsolated(params.name)
+      } else {
+        // Isolate series
+        newIsolated = params.name
         allNames.forEach(name => (selected[name] = name === params.name))
       }
 
-      chartRef.current.getEchartsInstance().setOption({ legend: { selected } })
+      // Give it an area style
+      const updatedSeries = option.series.map(s => {
+        if (s.name === newIsolated) s.areaStyle = { opacity: 0.2, color: chartGradient('#1b88a2') }
+        else delete s.areaStyle
+
+        return s
+      })
+
+      setIsolated(newIsolated)
+      chartRef.current.getEchartsInstance().setOption({
+        legend: { selected },
+        series: updatedSeries,
+        title: { ...option.title, text: newIsolated ? `${option.title.text} [${params.name}]` : option.title.text },
+      })
     },
     click: (params) => {
       if (params.componentType === 'series') {

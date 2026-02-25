@@ -5,15 +5,19 @@ import get from 'lodash/get.js'
 import { chartTemplates, lineChart } from './chart-templates.mjs'
 import { linkClasses } from 'components/link.mjs'
 // Hooks
-import { useEffect, useState, useMemo } from 'react'
+import { useEffect, useState, useMemo, useContext } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useApi } from 'hooks/use-api.mjs'
+// Context
+import { ModalContext } from 'context/modal.mjs'
 // Components
+import { Highlight} from 'components/highlight.mjs'
 import { RightIcon } from 'components/icons.mjs'
 import { PageLink } from 'components/link.mjs'
 import { ReloadDataButton } from 'components/button.mjs'
 import { Loading } from 'components/animations.mjs'
 import { HostSummary } from 'components/inventory/host.mjs'
+import { ModalWrapper } from 'components/layout/modal-wrapper.mjs'
 import { KeyVal } from 'components/keyval.mjs'
 import {
   ToggleLiveButton,
@@ -482,6 +486,7 @@ async function runShowMetricsApiCall(api, host, module, dataset) {
 const EchartWrapper = (props) => {
   const { show = true } = props
   const [enabled, setEnabled] = useState(show)
+  const { setModal } = useContext(ModalContext)
   // We are memoizing option to avoid re-renders
   const option = useMemo(
     () => transformMetrics({ ...props, templates: cloneAsPojo(chartTemplates) }),
@@ -557,6 +562,7 @@ const EchartWrapper = (props) => {
             <SingleEchart
               key={i}
               option={opt}
+              setModal={setModal}
               href={
                 props.type === 'dataset'
                   ? `/boards/metrics/${props.host}/${props.module}/${props.dataset}/${opt.id || i}`
@@ -568,6 +574,7 @@ const EchartWrapper = (props) => {
       ) : (
         <SingleEchart
           option={option}
+          setModal={setModal}
           href={
             props.type === 'dataset'
               ? `/boards/metrics/${props.host}/${props.module}/${props.dataset}/}`
@@ -579,8 +586,30 @@ const EchartWrapper = (props) => {
   )
 }
 
-export const SingleEchart = ({ option, href = false }) => {
+export const SingleEchart = ({ option, href = false, setModal = false}) => {
   if (href && option.toolbox?.feature) {
+    option.toolbox.feature.myOption = {
+      show: true,
+      title: 'Show chart configuration (option object)',
+      icon: 'path://M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0 1 11.186 0Z',
+
+      onclick: async () => typeof setModal === 'function'
+        ? setModal(
+              <ModalWrapper keepOpenOnClick>
+                <h3 className="flex flex-row flex-wrap justify-between gap-2 items-center">
+                  <span>Chart configuration</span>
+                  <a
+                    href={await buildEchartsUrl({...option, toolbox: undefined })}
+                    target="_BLANK"
+                    rel="nofollow"
+                    className="btn btn-primary btn-outline"
+                  >Open in the ECharts editor</a>
+                </h3>
+                <Highlight js={{...option, toolbox: undefined }} language='JSON'/>
+              </ModalWrapper>
+        )
+        : console.log(option)
+    }
     option.toolbox.feature.myPermalink = {
       show: true,
       title: 'Permalink to this chart',
@@ -591,6 +620,53 @@ export const SingleEchart = ({ option, href = false }) => {
   }
 
   return <Echart option={option} />
+}
+
+async function encodeEChartsCode(code) {
+  // Convert string to bytes
+  const encoder = new TextEncoder()
+  const inputBytes = encoder.encode(`option = ${JSON.stringify(code, null, 2)}`)
+
+  // Compress using raw DEFLATE via DecompressionStream
+  // We use CompressionStream with 'deflate-raw'
+  const cs = new CompressionStream('deflate-raw')
+  const writer = cs.writable.getWriter()
+  writer.write(inputBytes)
+  writer.close()
+
+  // Read the compressed bytes
+  const compressedChunks = []
+  const reader = cs.readable.getReader()
+  const yes = true
+  while (yes) {
+    const { done, value } = await reader.read()
+    if (done) break;
+    compressedChunks.push(value)
+  }
+
+  // Concatenate chunks
+  const totalLength = compressedChunks.reduce((sum, chunk) => sum + chunk.length, 0)
+  const compressed = new Uint8Array(totalLength)
+  let offset = 0
+  for (const chunk of compressedChunks) {
+    compressed.set(chunk, offset)
+    offset += chunk.length
+  }
+
+  // Base64url encode (URL-safe Base64, no padding)
+  const base64 = btoa(String.fromCharCode(...compressed))
+  const base64url = base64
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '')
+
+  return base64url
+}
+
+// ECharts editor URL
+async function buildEchartsUrl(option, chartId = 'line-smooth') {
+  const encoded = await encodeEChartsCode(option)
+  return `https://echarts.apache.org/examples/en/editor.html?c=${chartId}&code=${encoded}&enc=deflate`;
 }
 
 /**
