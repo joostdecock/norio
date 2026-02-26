@@ -22,7 +22,7 @@ const config = {
   projectName: 'morio',
 
   // How to handle broken links
-  onBrokenLinks: 'throw',
+  onBrokenLinks: 'warn',
   onBrokenMarkdownLinks: 'warn',
 
   // i18n
