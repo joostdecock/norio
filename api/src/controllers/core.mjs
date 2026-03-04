@@ -154,7 +154,7 @@ Controller.prototype.setup = async function (req, res) {
     if (!settings) err = { message: 'Failed to construct settings from preseed data' }
     else [valid, err] = await utils.validate(`req.setup`, settings)
   } else {
-    [valid, err] = await utils.validate(`req.setup`, body)
+    ;[valid, err] = await utils.validate(`req.setup`, body)
   }
 
   if (!valid) {
@@ -442,9 +442,11 @@ Controller.prototype.reseed = async function (req, res) {
     return utils.sendErrorResponse(res, 'morio.api.settings.undeployable', req.url)
 
   /*
-   * Pass the request to core
+   * Settings are valid and deployable, pass them to core
+   * This will take a while, and the default REST client times out
+   * after 1.5 second, so we pass a custom timeout.
    */
-  const [status, result] = await utils.coreClient.get(`/reseed`)
+  const [status, result] = await utils.coreClient.get(`/reseed`, { timeout: 30000 })
 
   return res.status(status).send(result)
 }
