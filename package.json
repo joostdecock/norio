@@ -47,7 +47,7 @@
     "iconfigure": "node ./scripts/configure-test-vm.mjs",
     "ideploy": "ansible-playbook ./ansible/playbooks/deploy_moriod.yml --extra-vars @json-templates/deploy.json",
     "idestroy": "ansible-playbook ./ansible/playbooks/destroy_moriod.yml",
-    "buildall": "npm run build:dev",
+    "buildall": "npm run buildall:dev",
     "buildall:dev": "./scripts/run-build.sh dev",
     "buildall:testing": "./scripts/run-build.sh testing",
     "buildall:canary": "./scripts/run-build.sh canary",
