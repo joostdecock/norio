@@ -489,7 +489,7 @@ async function sigmaGlobIterator(globs, handler, report) {
       const { files } = await globFilesFromRepo(pattern, repo, '/etc/morio/shared')
       for (const sourceFile of files.filter((file) => path.extname(file) === '.yml').sort()) {
         const data = await readYamlFile(sourceFile, (err) =>
-          report.error(`Failed to parse YAML file ${sourceFile}: ${err.msg}`)
+          report.error(`Failed to parse YAML file ${sourceFile}: ${err.message || err}`)
         )
         handler(data, sourceFile)
       }

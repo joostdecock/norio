@@ -103,7 +103,6 @@ export default {
 `
 }
 
-
 /**
  * Compiles a Sigma detection block into a JS function body string.
  *
@@ -184,7 +183,9 @@ function resolveField(sigmaField, fieldMapping, report) {
       return Array.isArray(mapped) ? mapped : mapped.split('.')
     }
   }
-  report.warn(`No field mapping for '${sigmaField}', using raw field name which is unlikely to yield good results`)
+  report.warn(
+    `No field mapping for '${sigmaField}', using raw field name which is unlikely to yield good results`
+  )
 
   return [sigmaField]
 }
@@ -221,13 +222,13 @@ function hasWildcard(s) {
  * `fExpr` is the already-generated expression that evaluates the field value.
  */
 function compileSingleValue(fExpr, value, modifiers, report) {
-  // null means the field must be absent / null
   if (value === null) return `(${fExpr} === null || ${fExpr} === undefined)`
 
-  // Check for unsupported modifiers
   for (const m of modifiers) {
     if (UNSUPPORTED_MODIFIERS.has(m)) {
-      report.warn(`Modifier '${m}' is not supported, condition is unlikely to be evaluated correctly`)
+      report.warn(
+        `Modifier '${m}' is not supported, condition is unlikely to be evaluated correctly`
+      )
     }
   }
 
@@ -239,15 +240,23 @@ function compileSingleValue(fExpr, value, modifiers, report) {
     return `(Number(${fExpr}) ${ops[primary]} ${JSON.stringify(value)})`
   }
 
-  // Regex modifier, value IS the regex pattern
+  // Regex modifier — value IS the pattern, and may carry PCRE inline flags like (?i)
   if (primary === 're') {
-    // Validate the regex at compile time so we fail loudly
+    const inlineFlags = String(value).match(/^\(\?([a-z]+)\)/)
+    const source = inlineFlags ? value.slice(inlineFlags[0].length) : value
+    let flags = ''
+    if (inlineFlags) {
+      if (inlineFlags[1].includes('i')) flags += 'i'
+      if (inlineFlags[1].includes('s')) flags += 's'
+      if (inlineFlags[1].includes('m')) flags += 'm'
+      // 'x' (verbose/extended) has no JS equivalent and is silently dropped
+    }
     try {
-      new RegExp(value)
+      new RegExp(source, flags)
     } catch (err) {
       report.warn(`Invalid regex: ${value} | ${err.message}`)
     }
-    return `(typeof ${fExpr} === 'string' && /${value}/.test(${fExpr}))`
+    return `(typeof ${fExpr} === 'string' && new RegExp(${JSON.stringify(source)}, ${JSON.stringify(flags)}).test(${fExpr}))`
   }
 
   // CIDR
@@ -255,52 +264,50 @@ function compileSingleValue(fExpr, value, modifiers, report) {
     return `tools.matchCidr(${fExpr}, ${JSON.stringify(value)})`
   }
 
-  // Windash, normalize \ and / before matching
+  // Windash — normalize \ and / before matching (also lowercases, so already case-insensitive)
   const applyWindash = modifiers.includes('windash')
-  const normalise = applyWindash ? `String(${fExpr}).replace(/\\\\/g, '/').toLowerCase()` : fExpr
-  const normValue = applyWindash ? String(value).replace(/\\/g, '/').toLowerCase() : value
+  const normalize = applyWindash
+    ? `String(${fExpr}).replace(/\\\\/g, '/').toLowerCase()`
+    : `${fExpr}.toLowerCase()`
+  const normValue = applyWindash
+    ? String(value).replace(/\\/g, '/').toLowerCase()
+    : String(value).toLowerCase()
 
   if (primary === 'contains') {
     if (hasWildcard(normValue)) {
-      const re = wildcardToRegexStr(normValue)
-      return `(typeof ${fExpr} === 'string' && /${re}/i.test(${normalise}))`
+      return `(typeof ${fExpr} === 'string' && new RegExp(${JSON.stringify(wildcardToRegexStr(normValue))}, 'i').test(${normalize}))`
     }
-    return `(typeof ${fExpr} === 'string' && ${normalise}.includes(${JSON.stringify(normValue)}))`
+    return `(typeof ${fExpr} === 'string' && ${normalize}.includes(${JSON.stringify(normValue)}))`
   }
 
   if (primary === 'startswith') {
     if (hasWildcard(normValue)) {
-      const re = wildcardToRegexStr(normValue)
-      return `(typeof ${fExpr} === 'string' && /${re}/i.test(${normalise}))`
+      return `(typeof ${fExpr} === 'string' && new RegExp(${JSON.stringify(wildcardToRegexStr(normValue))}, 'i').test(${normalize}))`
     }
-    return `(typeof ${fExpr} === 'string' && ${normalise}.startsWith(${JSON.stringify(normValue)}))`
+    return `(typeof ${fExpr} === 'string' && ${normalize}.startsWith(${JSON.stringify(normValue)}))`
   }
 
   if (primary === 'endswith') {
     if (hasWildcard(normValue)) {
-      const re = wildcardToRegexStr(normValue)
-      return `(typeof ${fExpr} === 'string' && /${re}/i.test(${normalise}))`
+      return `(typeof ${fExpr} === 'string' && new RegExp(${JSON.stringify(wildcardToRegexStr(normValue))}, 'i').test(${normalize}))`
     }
-    return `(typeof ${fExpr} === 'string' && ${normalise}.endsWith(${JSON.stringify(normValue)}))`
+    return `(typeof ${fExpr} === 'string' && ${normalize}.endsWith(${JSON.stringify(normValue)}))`
   }
 
-  // No string modifier, exact match (or wildcard => regex)
+  // No string modifier — exact match or wildcard
   if (typeof value === 'string' && hasWildcard(value)) {
-    const re = wildcardToRegexStr(value)
-    return `(typeof ${fExpr} === 'string' && /${re}/.test(${fExpr}))`
+    return `(typeof ${fExpr} === 'string' && new RegExp(${JSON.stringify(wildcardToRegexStr(value))}, 'i').test(${fExpr}.toLowerCase()))`
   }
 
   if (typeof value === 'string') {
-    return `(${fExpr} === ${JSON.stringify(value)})`
+    return `(typeof ${fExpr} === 'string' && ${fExpr}.toLowerCase() === ${JSON.stringify(value.toLowerCase())})`
   }
 
   // Numbers and booleans: also allow string representation
-  // (ECS can store event codes as strings)
   if (typeof value === 'number' || typeof value === 'boolean') {
     return `(${fExpr} == ${JSON.stringify(value)})`
   }
 
-  // Ending up here is not great
   report.warn(`Unexpected value type ${typeof value} for value ${JSON.stringify(value)}`)
 
   return `(${fExpr} === ${JSON.stringify(value)})`
@@ -354,7 +361,6 @@ function compileSelection(selectionObj, fieldMapping, report) {
   if (fieldExprs.length === 1) return fieldExprs[0]
   return `(${fieldExprs.join(' && ')})`
 }
-
 
 // Expand a glob pattern against a list of selection names
 function globMatch(pattern, names) {
@@ -547,4 +553,3 @@ function parseCondition(conditionStr, report) {
 
   return ast
 }
-
