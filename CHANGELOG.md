@@ -34,7 +34,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - [api] Added access policy support (ABAC)
 - [api] Added endpoints for top metrics cache keys
 - [client] Support Audit(beat) on all platforms
-- [client] Do not overwrite `labels.morio.module` or `host.id` 
+- [client] Do not overwrite `labels.morio.module` or `host.id`
 - [client] Added support for joining/leaving inventory groups from the client
 - [config] Added the alerts topic
 - [core] Include container info in custom token endpoint

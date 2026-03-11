@@ -157,8 +157,7 @@ async function getRemoteMetrics(instanceId, tools) {
       { timeout: 3000 }
     )
     if (result.data?.pm2) return result.data
-  }
-  catch (err) {
+  } catch (err) {
     tools.log.warn(err, `Failed to load metrics from tap instance ${instanceId}`)
   }
 
@@ -174,9 +173,9 @@ async function getRemoteMetrics(instanceId, tools) {
  */
 async function getAllMetrics(tools) {
   const metrics = { instance, instances: {} }
-  for (let i = 0; i < instance.count; i++) metrics.instances[i] = (i === instance.id)
-    ? await getLocalMetrics(tools)
-    : await getRemoteMetrics(i, tools)
+  for (let i = 0; i < instance.count; i++)
+    metrics.instances[i] =
+      i === instance.id ? await getLocalMetrics(tools) : await getRemoteMetrics(i, tools)
 
   return metrics
 }
@@ -242,7 +241,7 @@ export async function consumerHeartbeatHandler(tools) {
     counters.lag = {
       total: totalLag,
       topics: lagByTopic,
-      lastUpdate: now
+      lastUpdate: now,
     }
   } catch (err) {
     tools.log.warn(err, 'Error fetching consumer lag')

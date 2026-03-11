@@ -38,24 +38,6 @@ const RestartConfirmation = ({ restart }) => (
   </>
 )
 
-const ReseedConfirmation = ({ reseed }) => (
-  <>
-    <h2>Reseed Morio?</h2>
-    <p>Click the button below to trigger a reseed of Morio</p>
-    <b>What will happen?</b>
-    <p>
-      Morio Core will use the current preseed settings to construct a new settings file.
-      <br />
-      It will then write that file to disk, and trigger a soft restart.
-      <br />
-      One or more services will likely be restarted.
-    </p>
-    <button className="btn btn-primary w-full" onClick={reseed}>
-      Reseed Morio Now
-    </button>
-  </>
-)
-
 const RotateRootTokenConfirmation = ({ rotateRootToken }) => {
   const [mrt, setMrt] = useState('')
 
@@ -97,13 +79,6 @@ const ActionsPage = (props) => {
     const result = await api.restart()
     if (result[1] !== 204) return setLoadingStatus([true, `Unable to restart Morio`, true, false])
     else setLoadingStatus([true, 'Restart initialized', true, true])
-  }
-
-  const reseed = async () => {
-    setLoadingStatus([true, 'Reseeding Morio, this will take a while'])
-    const result = await api.reseed()
-    if (result[1] !== 204) return setLoadingStatus([true, `Unable to reseed Morio`, true, false])
-    else setLoadingStatus([true, 'Reseed initialized', true, true])
   }
 
   const rotateRootToken = async (mrt) => {
@@ -153,16 +128,10 @@ const ActionsPage = (props) => {
             width="w-full"
             Icon={MegaphoneIcon}
           />
-          <CardButton
+          <Card
             role="operator"
             title="Reseed Morio"
-            onClick={() =>
-              pushModal(
-                <ModalWrapper>
-                  <ReseedConfirmation reseed={reseed} />
-                </ModalWrapper>
-              )
-            }
+            href="/actions/reseed/"
             desc="Use the current preseed settings to construct a new settings file. Then perform a soft restart."
             width="w-full"
             Icon={ReseedIcon}

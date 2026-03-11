@@ -1,6 +1,7 @@
 import { setTimeout } from 'node:timers/promises'
 import _get from 'lodash/get.js'
 import _set from 'lodash/set.js'
+import { hash } from './crypto.mjs'
 
 /*
  * Re-export these lodash helpers
@@ -17,6 +18,7 @@ export const set = _set
  * @return {mixed} result - The result
  */
 export function asScalarOrJson(val) {
+  if (typeof val === 'undefined') return ''
   if (typeof val === 'string') return val
   if (typeof val === 'number') return val
   return JSON.stringify(val)
@@ -40,6 +42,40 @@ export function capitalize(string) {
  */
 export function cloneAsPojo(obj) {
   return JSON.parse(JSON.stringify(obj))
+}
+
+/**
+ * Helper method to hash a (file/folder/user/...) name
+ *
+ * Note that while we are using a SHA256 hash here, we are truncating it
+ * to 12 characters. We are merely using this to avoid writing the
+ * original file or folder name to disk.
+ *
+ * So while this is a security measure (to stop people doing clever things
+ * with names) this hash is not to be used for crypto, which is why we do
+ * have this in utils.mjs and not in crypto.mjs.
+ *
+ * The amount of different names used in a Morio context is low enough
+ * so that the chance of a hash collision is effectively zero.
+ * (a 12-char hex string allows for about 281 trillion different values)
+ *
+ * @param {string} name - The name to hash
+ * @return {string} hash - The hash string
+ */
+export function hashName(name) {
+  return hash(name).slice(0, 12)
+}
+
+/**
+ * A helper method to check whether something is an error
+ *
+ * TODO: Migrate this to Error.isError() when we move to NodeJS 24
+ *
+ * @param {any} err - The input to check
+ * @return {boolean} result - True if it's an error
+ */
+export function isError(err) {
+  return err instanceof Error
 }
 
 /**

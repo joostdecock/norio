@@ -31,21 +31,20 @@ export const resolveServiceConfiguration = ({ utils }) => {
   const instances = utils.getLocalServiceInstances('tap')
   // There should only be 1 matching instance
   if (instances.length === 1) {
-    const iconfig = utils.getSettings(
-      ['tap', 'instances', instances[0]],
-      { threads: 1, max_memory_restart: utils.getPreset('MORIO_TAP_MAX_MEMORY') }
-    )
+    const iconfig = utils.getSettings(['tap', 'instances', instances[0]], {
+      threads: 1,
+      max_memory_restart: utils.getPreset('MORIO_TAP_MAX_MEMORY'),
+    })
     const threads = iconfig.threads
     if (
       iconfig.threads &&
       typeof iconfig.threads === 'number' &&
       iconfig.threads > 0 &&
       iconfig.threads <= utils.getPreset('MORIO_TAP_MAX_THREADS')
-    ) pm2Defaults.instances = threads
-    if (
-      iconfig.max_memory_restart &&
-      typeof iconfig.max_memory_restart === 'string'
-    ) pm2Defaults.max_memory_restart = iconfig.max_memory_restart
+    )
+      pm2Defaults.instances = threads
+    if (iconfig.max_memory_restart && typeof iconfig.max_memory_restart === 'string')
+      pm2Defaults.max_memory_restart = iconfig.max_memory_restart
   }
 
   return {
@@ -69,19 +68,21 @@ export const resolveServiceConfiguration = ({ utils }) => {
         ? [
             `${utils.getPreset('MORIO_CONFIG_ROOT')}/tap:/morio/tap/config`,
             `${utils.getPreset('MORIO_CONFIG_ROOT')}/shared/processors:/morio/tap/processors`,
+            `${utils.getPreset('MORIO_CONFIG_ROOT')}/shared/sigmarules:/morio/tap/sigmarules`,
             `${utils.getPreset('MORIO_LOGS_ROOT')}/tap:/morio/tap/logs`,
           ]
         : [
             `${utils.getPreset('MORIO_GIT_ROOT')}:/morio`,
             `${utils.getPreset('MORIO_GIT_ROOT')}/data/config/tap:/morio/tap/config`,
             `${utils.getPreset('MORIO_GIT_ROOT')}/data/config/shared/processors:/morio/tap/processors`,
+            `${utils.getPreset('MORIO_GIT_ROOT')}/data/config/shared/sigmarules:/morio/tap/sigmarules`,
           ],
     },
     /*
      * PM2 (node process manager) configuration
      */
     pm2: {
-      apps: [ { ...pm2Defaults } ]
+      apps: [{ ...pm2Defaults }],
     },
   }
 }

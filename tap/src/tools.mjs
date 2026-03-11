@@ -39,6 +39,7 @@ export const tools = {
   },
   clean,
   ipaddr,
+  matchCidr: (ip, cidr) => ipaddr.parse(ip).match(ipaddr.parseCIDR(cidr)),
   note: cacheNote,
   valkey,
   create: {

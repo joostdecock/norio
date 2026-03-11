@@ -11,7 +11,7 @@ import { useApi } from 'hooks/use-api.mjs'
 // Context
 import { ModalContext } from 'context/modal.mjs'
 // Components
-import { Highlight} from 'components/highlight.mjs'
+import { Highlight } from 'components/highlight.mjs'
 import { RightIcon } from 'components/icons.mjs'
 import { PageLink } from 'components/link.mjs'
 import { ReloadDataButton } from 'components/button.mjs'
@@ -586,29 +586,32 @@ const EchartWrapper = (props) => {
   )
 }
 
-export const SingleEchart = ({ option, href = false, setModal = false}) => {
+export const SingleEchart = ({ option, href = false, setModal = false }) => {
   if (href && option.toolbox?.feature) {
     option.toolbox.feature.myOption = {
       show: true,
       title: 'Show chart configuration (option object)',
       icon: 'path://M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0 1 11.186 0Z',
 
-      onclick: async () => typeof setModal === 'function'
-        ? setModal(
+      onclick: async () =>
+        typeof setModal === 'function'
+          ? setModal(
               <ModalWrapper keepOpenOnClick>
                 <h3 className="flex flex-row flex-wrap justify-between gap-2 items-center">
                   <span>Chart configuration</span>
                   <a
-                    href={await buildEchartsUrl({...option, toolbox: undefined })}
+                    href={await buildEchartsUrl({ ...option, toolbox: undefined })}
                     target="_BLANK"
                     rel="nofollow"
                     className="btn btn-primary btn-outline"
-                  >Open in the ECharts editor</a>
+                  >
+                    Open in the ECharts editor
+                  </a>
                 </h3>
-                <Highlight js={{...option, toolbox: undefined }} language='JSON'/>
+                <Highlight js={{ ...option, toolbox: undefined }} language="JSON" />
               </ModalWrapper>
-        )
-        : console.log(option)
+            )
+          : console.log(option),
     }
     option.toolbox.feature.myPermalink = {
       show: true,
@@ -640,7 +643,7 @@ async function encodeEChartsCode(code) {
   const yes = true
   while (yes) {
     const { done, value } = await reader.read()
-    if (done) break;
+    if (done) break
     compressedChunks.push(value)
   }
 
@@ -655,10 +658,7 @@ async function encodeEChartsCode(code) {
 
   // Base64url encode (URL-safe Base64, no padding)
   const base64 = btoa(String.fromCharCode(...compressed))
-  const base64url = base64
-    .replace(/\+/g, '-')
-    .replace(/\//g, '_')
-    .replace(/=+$/, '')
+  const base64url = base64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
 
   return base64url
 }
@@ -666,7 +666,7 @@ async function encodeEChartsCode(code) {
 // ECharts editor URL
 async function buildEchartsUrl(option, chartId = 'line-smooth') {
   const encoded = await encodeEChartsCode(option)
-  return `https://echarts.apache.org/examples/en/editor.html?c=${chartId}&code=${encoded}&enc=deflate`;
+  return `https://echarts.apache.org/examples/en/editor.html?c=${chartId}&code=${encoded}&enc=deflate`
 }
 
 /**

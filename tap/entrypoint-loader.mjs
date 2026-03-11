@@ -3,6 +3,7 @@ import fs from 'fs/promises'
 import path from 'path'
 import { glob } from 'glob'
 import { config } from './config/tap.mjs'
+import { compileAll } from './src/sigma.mjs'
 
 /*
  * Add a banner to clarify where this code comes from
@@ -59,6 +60,8 @@ function asModuleList(input) {
 }
 
 async function ensureDynamicStreamProcessorCode() {
+  // First, sigma
+  await compileSigmaProcessors()
   const topics = new Set()
   const lut = {} // look-up table
   const imports = {}
@@ -178,6 +181,21 @@ export const topics = ${JSON.stringify([...topics])}
 `
   await fs.writeFile('./loader.mjs', code)
 }
+
+/*
+ * First, compile processors for Sigma rules
+ */
+async function compileSigmaProcessors() {
+  const report = await compileAll({
+    rulesDir: './sigmarules',
+    outputDir: './processors/generated/sigma',
+    ruleOverridesDir: './sigma/mappings/rules',
+  })
+
+  console.log(`Compiled ${report.compiled.length} rules, skipped ${report.skipped.length}`)
+  for (const w of report.warnings) console.warn(w)
+}
+
 /*
  * Get to work
  */

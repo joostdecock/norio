@@ -52,6 +52,7 @@ node_modules
 # next.js
 .next/
 ui/out/
+ui/public/charts
 
 # production
 ui/build

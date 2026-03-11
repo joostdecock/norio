@@ -42,6 +42,7 @@
     "#lib/services/*": "./src/lib/services/*.mjs",
     "#lib/*": "./src/lib/*.mjs",
     "#routes/*": "./src/routes/*.mjs",
+    "#shared/loaders": "./shared/loaders/index.mjs",
     "#shared/*": "./shared/*.mjs"
   },
   "module": "src/index.mjs",

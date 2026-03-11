@@ -216,14 +216,19 @@ const gitRepo = Joi.object({
  */
 const preseed = Joi.alternatives().try(
   Joi.object({
-    url: Joi.string(),
-    git: Joi.object().pattern(Joi.string(), gitRepo),
     base: preseedFile,
-    overlays: Joi.array().items(preseedFile),
-    keys: preseedKeys,
     charts: Joi.array().items(preseedFile),
-    processors: Joi.array().items(preseedFile),
+    git: Joi.object().pattern(Joi.string(), gitRepo),
+    keys: preseedKeys,
     modules: Joi.array().items(preseedFile),
+    overlays: Joi.array().items(preseedFile),
+    processors: Joi.array().items(preseedFile),
+    sigma: Joi.object({
+      fields: Joi.array().items(preseedFile),
+      rules: Joi.array().items(preseedFile),
+      subs: Joi.array().items(preseedFile),
+    }),
+    url: Joi.string(),
   }),
   Joi.string()
 )
@@ -332,6 +337,14 @@ const settings = Joi.object({
     tap: Joi.object({ nodes: flankingNodes }).optional(),
     watcher: Joi.object({ nodes: flankingNodes }).optional(),
   }),
+  services: Joi.object({
+    tap: Joi.object({
+      scope: Joi.object({
+        seeded_modules: Joi.boolean(),
+        modules: Joi.array().items(Joi.string()),
+      }),
+    }),
+  }),
   connector: Joi.object(),
   tokens: Joi.object({
     flags: Joi.object({
@@ -361,7 +374,7 @@ const settings = Joi.object({
   }),
   snmpproxy: Joi.object().optional(),
   snmptraps: Joi.object({
-    snmptrapd_custom: Joi.string()
+    snmptrapd_custom: Joi.string(),
   }).optional(),
   vault: vaultInstance,
   preseed,
@@ -381,22 +394,26 @@ const settings = Joi.object({
       headers: Joi.array().items(Joi.string()),
       origins: Joi.array().items(Joi.string()),
     }),
-    instances: Joi.object().pattern(
-      Joi.string(),
-      Joi.object({
-        description: Joi.string().optional(),
-        nodes: Joi.array().items(Joi.string())
-      })
-    ).optional()
+    instances: Joi.object()
+      .pattern(
+        Joi.string(),
+        Joi.object({
+          description: Joi.string().optional(),
+          nodes: Joi.array().items(Joi.string()),
+        })
+      )
+      .optional(),
   }).optional(),
   tap: Joi.object({
-    instances: Joi.object().pattern(
-      Joi.string(),
-      Joi.object({
-        threads: Joi.number().integer().optional(),
-        max_memory_restart: Joi.string().optional(),
-      })
-    ).optional(),
+    instances: Joi.object()
+      .pattern(
+        Joi.string(),
+        Joi.object({
+          threads: Joi.number().integer().optional(),
+          max_memory_restart: Joi.string().optional(),
+        })
+      )
+      .optional(),
     settings: Joi.object().optional(),
     imports: Joi.object().optional(),
     processors: Joi.object().optional(),
