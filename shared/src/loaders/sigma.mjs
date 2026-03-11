@@ -22,9 +22,9 @@ export async function loadSigmaSeedData(settings, log, utils) {
   report.set('modulesInScope', modulesInScope)
 
   // Load field mappings
-  const fields = await ensureSigmaFieldData(settings, report)
+  const fields = await loadSigmaFieldData(settings, report)
   // Load logsource/subscription mappings
-  const subs = await ensureSigmaSubsData(settings, report)
+  const subs = await loadSigmaSubsData(settings, report)
   // Load rules themselves
   await ensureSigmaRulesData(settings, { fields, subs, modulesInScope }, report)
 
@@ -57,23 +57,6 @@ async function getModulesInScope(utils, report) {
 
   // Merge both, and make it unique via a set
   return [...new Set([...inventoryModules, ...settingsModules])]
-}
-
-/**
- * This will load ensure Sigma field mappings are on disk.
- *
- * @param {object} setting - The settings object, we need access to preseed settings
- * @param {object} report - The report object
- * @return {object} fields - The sigma field mapping data
- */
-async function ensureSigmaFieldData(settings, report) {
-  // Load field data
-  const fields = await loadSigmaFieldData(settings, report)
-
-  // Write field data to disk (no need to await this)
-  writeSigmaArtifact('fields', fields, report)
-
-  return fields
 }
 
 /**
@@ -151,23 +134,6 @@ function resolveYamlIncludes(fields, report) {
 }
 
 /**
- * This will load ensure Sigma subscription mappings are on disk.
- *
- * @param {object} setting - The settings object, we need access to preseed settings
- * @param {object} report - The report object
- * @return {object} subs - The sigma subs mapping data
- */
-async function ensureSigmaSubsData(settings, report) {
-  // Load subscription data
-  const subs = await loadSigmaSubsData(settings, report)
-
-  // Write subscription data to disk
-  await writeSigmaArtifact('subs', subs, report)
-
-  return subs
-}
-
-/**
  * This will load Sigma subscription mappings.
  *
  * These map Sigma rules to a Morio topic/module/dataset
@@ -208,14 +174,6 @@ async function loadSigmaSubsData(settings, report) {
 async function ensureSigmaRulesData(settings, data, report) {
   // Load rules data
   const { rules, files } = await loadSigmaRulesData(settings, data, report)
-
-  /*
-   * Write rules data to disk
-   * We don't currently have any use for this rules data,
-   * but we have it, so let's write it to disk anyway.
-   * We might revisit this choice at a later data
-   */
-  await writeSigmaArtifact('rules', rules, report)
 
   /*
    * Write the stream processors to disk

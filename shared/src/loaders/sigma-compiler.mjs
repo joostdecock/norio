@@ -48,6 +48,7 @@ export async function compileSigmaRule(rule = {}, subscription = {}, fieldmap = 
       author: rule.author ?? '',
       date: rule.date ?? '',
       status: rule.status ?? '',
+      settings: rule.morio?.settings ?? {},
       ...subscription,
     },
     processor,
@@ -131,6 +132,7 @@ export default {
   topics:   ${JSON.stringify(subscriptionTopics(info, report))},
   modules:  ${JSON.stringify(subscriptionModules(info, report))},
   datasets: ${JSON.stringify(subscriptionDatasets(info, report))},
+  settings: ${JSON.stringify(info.settings)},
   handler({ topic, module, dataset, data, tools }) {
     function _detect(data) { ${processor} }
     if (_detect(data)) {
@@ -142,7 +144,7 @@ export default {
         data,
       })
     }
-  }
+  },
 }
 `
 }

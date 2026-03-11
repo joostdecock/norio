@@ -20,14 +20,6 @@ export async function copyPreseedFile({ sourceFile, targetFile, targetFolder }, 
   return true
 }
 
-export function findPreseedTarget(file, root = false) {
-  if (root === false) return file.split('/').slice(5).join('/')
-
-  const start = reverseString(file).indexOf(`/${reverseString(root)}/`)
-  if (start === -1) return false
-  else return file.slice(-1 * start)
-}
-
 /**
  * Helper method to ensure preseeded content is available on disk
  *

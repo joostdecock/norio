@@ -5,7 +5,6 @@ import { Report } from './report.mjs'
 import { asScalarOrJson } from '../utils.mjs'
 import { readFile } from '../fs.mjs'
 import { globFilesFromRepo } from './git.mjs'
-import { findPreseedTarget } from './seed.mjs'
 
 export async function loadModuleSeedData(settings, log, utils) {
   // We use this to report back
@@ -40,11 +39,7 @@ export async function loadModuleSeedData(settings, log, utils) {
           report.incr('files')
           report.incr(`repo_${repo}_files`)
           report.add('files', sourceFile)
-          const targetFile = findPreseedTarget(sourceFile, 'modules')
-          if (
-            targetFile &&
-            (sourceFile.slice(-4) === '.yml' || sourceFile.slice(-6) === '.rules')
-          ) {
+          if (sourceFile.slice(-4) === '.yml' || sourceFile.slice(-6) === '.rules') {
             /*
              * Update modules and moduleFiles objects
              */
@@ -61,14 +56,14 @@ export async function loadModuleSeedData(settings, log, utils) {
                 modules[module].repos[repo] = pattern
               }
               const raw = await readFile(sourceFile)
-              moduleFiles[targetFile] = {
+              moduleFiles[sourceFile] = {
                 mod: module,
-                folder: path.dirname(targetFile),
-                file: path.basename(targetFile),
+                folder: path.dirname(sourceFile),
+                file: path.basename(sourceFile),
                 content: raw,
                 source: repo,
               }
-              const data = await loadMorioDataFromModule(raw, report, targetFile)
+              const data = await loadMorioDataFromModule(raw, report, sourceFile)
               if (data) {
                 modules[module].info = [...modules[module].info, data.info]
                 modules[module].vars = { ...modules[module].vars, ...data.vars }
@@ -170,7 +165,7 @@ async function storeModuleFiles(files, report, utils) {
   }
 }
 
-async function loadMorioDataFromModule(raw, report, targetFile) {
+async function loadMorioDataFromModule(raw, report, sourceFile) {
   const rendered = mustache.render(raw, {}, {}, { tags: ['{|', '|}'] })
   let yml = false
   try {
@@ -184,7 +179,7 @@ async function loadMorioDataFromModule(raw, report, targetFile) {
         rendered.split('\n').filter((line) => line.trim().length === 0 || line.trim()[0] === '#')
           .lenght > 0
       )
-        report.warn(`Failed to parse Moriodata as YAML in ${targetFile}`)
+        report.warn(`Failed to parse Moriodata as YAML in ${sourceFile}`)
 
       return false
     }

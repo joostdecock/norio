@@ -3,8 +3,9 @@ import { createHash } from 'node:crypto'
 import * as prettier from 'prettier'
 import { readFile, mkdir, rm, writeFile } from '../fs.mjs'
 import { globFilesFromRepo } from './git.mjs'
-import { copyPreseedFile, findPreseedTarget } from './seed.mjs'
+import { copyPreseedFile } from './seed.mjs'
 import { Report } from './report.mjs'
+
 
 export async function loadProcessorSeedData(settings, log, utils) {
   // We use this to report back
@@ -15,7 +16,7 @@ export async function loadProcessorSeedData(settings, log, utils) {
   if (!Array.isArray(globs) || globs.length < 1) return report.load()
 
   // Recreate folder to start with a clean slate
-  const targetFolder = '/etc/morio/tap/processors/custom'
+  const targetFolder = '/etc/morio/tap/processors/seeded'
   let ok = await rm(targetFolder, { force: true, recursive: true })
   if (!ok) {
     report.error(`Failed to remove folder ${targetFolder}`)
@@ -38,7 +39,8 @@ export async function loadProcessorSeedData(settings, log, utils) {
         const { files } = await globFilesFromRepo(pattern, repo, '/etc/morio/shared')
         // Step 1: Copy file in place
         for (const sourceFile of files.sort()) {
-          const targetFile = findPreseedTarget(sourceFile)
+          const targetFile = findTargetFile(sourceFile)
+          report.sadd('filepaths', {sourceFile, targetFile})
           if (targetFile && sourceFile.slice(-4) === '.mjs') {
             report.incr(`files`)
             report.incr(`repo_${repo}_files`)
@@ -50,7 +52,7 @@ export async function loadProcessorSeedData(settings, log, utils) {
         }
         // Step 2: Import and process
         for (const sourceFile of files.sort()) {
-          const targetFile = findPreseedTarget(sourceFile)
+          const targetFile = findTargetFile(sourceFile, 'seeded')
           if (targetFile && sourceFile.slice(-4) === '.mjs') {
             if (path.basename(sourceFile) === 'index.mjs') {
               await loadStreamProcessorFile(sourceFile, targetFile, repo, settings, report)
@@ -60,14 +62,14 @@ export async function loadProcessorSeedData(settings, log, utils) {
 
         // Step 3: Add sigma processors
         //
-        const sigma = `/etc/morio/tap/processors/sigma/index.mjs`
-        const sigmaRules = await readFile(sigma)
+        const sigmaBundle = `/etc/morio/tap/processors/sigma/index.mjs`
+        const sigmaRules = await readFile(sigmaBundle)
         if (sigmaRules) {
           report.add('repos', 'sigma')
           report.incr(`files`)
           report.incr(`repo_sigma_files`)
-          report.add('files', sigma)
-          await loadStreamProcessorFile(sigma, false, 'sigma', settings, report)
+          report.add('files', sigmaBundle)
+          await loadStreamProcessorFile(sigmaBundle, 'sigma/index.mjs', 'sigma', settings, report)
         }
       }
     }
@@ -77,6 +79,12 @@ export async function loadProcessorSeedData(settings, log, utils) {
   await writeProcessorsBundle(report, utils)
 
   return report.load()
+}
+
+export function findTargetFile(file, topFolder = false) {
+  return topFolder
+    ? [topFolder].concat(file.split('/').slice(5)).join('/')
+    : file.split('/').slice(5).join('/')
 }
 
 async function loadStreamProcessorFile(sourceFile, targetFile, repo, settings, report) {
@@ -106,7 +114,7 @@ async function loadStreamProcessorFile(sourceFile, targetFile, repo, settings, r
       ) {
         report.set(['processors', l.id], l.settings)
         report.set(['imports', l.id], {
-          file: `processors/custom/${targetFile ?? sourceFile}`,
+          file: targetFile,
           index: Number(i),
         })
         report.set(
@@ -137,7 +145,7 @@ async function loadStreamProcessorFile(sourceFile, targetFile, repo, settings, r
       typeof load.settings === 'object'
     ) {
       report.set(['processors', load.id], load.settings)
-      report.set(['imports', load.id], { file: targetFile ?? sourceFile })
+      report.set(['imports', load.id], { file: targetFile })
       report.set(
         ['settings', load.id],
         reduceStreamProcessorSettings(load.id, load.settings, settings, report)
@@ -308,7 +316,7 @@ async function generateStreamProcessorBundle(report, utils) {
    */
   const exportCode = ['', '// Object holding all imports', 'export const code = {']
   for (const md5 of Object.keys(imports)) {
-    importCode.push(`import _${md5} from './processors/${imports[md5].file}'`)
+    importCode.push(`import _${md5} from './${imports[md5].file}'`)
     for (const id of imports[md5].processors) {
       // Export is an object describing the stream processor
       if (typeof processors[id].index === 'undefined') exportCode.push(`  "${id}":  _${md5},`)
