@@ -28,6 +28,7 @@ const TOKEN = {
  * @returns {object} result - An object with props: success, code, error
  */
 export async function compileSigmaRule(rule = {}, subscription = {}, fieldmap = {}, report) {
+  report.sadd('subscription', subscription)
   let processor
   try {
     processor = compileSigmaRuleDetection(rule, fieldmap, report)
@@ -49,7 +50,8 @@ export async function compileSigmaRule(rule = {}, subscription = {}, fieldmap = 
       status: rule.status ?? '',
       ...subscription,
     },
-    processor
+    processor,
+    report
   )
 
   // Check code & apply automated formatting
@@ -66,7 +68,49 @@ export async function compileSigmaRule(rule = {}, subscription = {}, fieldmap = 
   return typeof pretty === 'string' ? pretty : false
 }
 
-function formatSigmaRuleProcessor(info, processor) {
+/*
+ * Extracts topics subscription info from a Sigma rule and formats it properly
+ *
+ * @param {object} rule - The Sigma rule data
+ * @return {array} topics - A list of topics to subscribe to
+ */
+function subscriptionTopics(rule) {
+  if (rule.topic) return [rule.topic]
+  if (rules.topics && array.isArray(rule.topics)) return []
+
+  report.warn(`Unable to find subscription topics for Sigma rule ${rule.id}`)
+  return []
+}
+
+/*
+ * Extracts modules subscription info from a Sigma rule and formats it properly
+ *
+ * @param {object} rule - The Sigma rule data
+ * @return {array} topics - A list of topics to subscribe to
+ */
+function subscriptionModules(rule) {
+  if (rule.module) return [rule.module]
+  if (rules.modules && array.isArray(rule.modules)) return []
+
+  report.warn(`Unable to find subscription modules for Sigma rule ${rule.id}`)
+  return []
+}
+
+/*
+ * Extracts dataset subscription info from a Sigma rule and formats it properly
+ *
+ * @param {object} rule - The Sigma rule data
+ * @return {array} topics - A list of topics to subscribe to
+ */
+function subscriptionDatasets(rule) {
+  if (rule.dataset) return [rule.dataset]
+  if (rules.datasets && array.isArray(rule.datasets)) return []
+
+  // No datasets, no problem
+  return undefined
+}
+
+function formatSigmaRuleProcessor(info, processor, report) {
   // Some vars we'll use in our code output
   const safeTitle = info.title.replace(/`/g, "'") // A closing ` to avoid code highlighting issues
   const tagsComment = info.tags.length ? `\n * Tags:   ${info.tags.join(', ')}` : ''
@@ -84,9 +128,9 @@ function formatSigmaRuleProcessor(info, processor) {
 export default {
   id:       ${JSON.stringify('sigma_' + info.id)},
   info:     ${JSON.stringify(`[Sigma/${info.level}] ${safeTitle}`)},
-  topics:   ${JSON.stringify(info.topics)},
-  modules:  ${JSON.stringify(info.modules)},
-  datasets: ${JSON.stringify(info.datasets)},
+  topics:   ${JSON.stringify(subscriptionTopics(info, report))},
+  modules:  ${JSON.stringify(subscriptionModules(info, report))},
+  datasets: ${JSON.stringify(subscriptionDatasets(info, report))},
   handler({ topic, module, dataset, data, tools }) {
     function _detect(data) { ${processor} }
     if (_detect(data)) {
