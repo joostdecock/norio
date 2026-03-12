@@ -1,0 +1,12 @@
+- name: "Build the Morio {{ container_name }} container image (oci)"
+  become: true # Required to connect to the Docker socket
+  ansible.builtin.shell: 
+    executable: /bin/bash
+    cmd: |
+
+      # Enter the correct folder
+      cd /home/ansible/builds/morio
+
+      # This is running under sudo so we have no nvm and will run the script directly
+      ./scripts/build-container.sh {{ container_name }} {{ RELEASE_CHANNEL | default('testing') }}
+

@@ -6,6 +6,10 @@
 # Source config variables
 source config/cli.sh
 
+# Ensure artifacts folder
+OUTPUT_DIR="$MORIO_GIT_ROOT/local/artifacts/morio-repo/debian"
+mkdir -p $OUTPUT_DIR
+
 # Check channel/component/environment
 if [[ "$1" == "stable" || "$1" == "canary" || "$1" == "testing" ]]; then
   CHANNEL=$1
@@ -29,7 +33,7 @@ cd -
 
 # Build the package
 cd $MORIO_GIT_ROOT/build-context
-dpkg-deb --build . ../local/builds
+dpkg-deb --build . $OUTPUT_DIR
 cd -
 
 if [ $? -eq 0 ]
@@ -41,8 +45,8 @@ else
 fi
 
 cd $MORIO_GIT_ROOT
-echo
-echo
-echo "local/builds now holds:"
-ls -1 ./local/builds
-cd -
+
+echo ""
+echo "✓ DEB created successfully!"
+echo "  Location: ${OUTPUT_DIR}/"
+echo ""

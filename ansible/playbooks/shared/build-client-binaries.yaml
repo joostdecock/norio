@@ -1,0 +1,18 @@
+- name: Build Morio client binaries (golang)
+  ansible.builtin.shell: 
+    executable: /bin/bash
+    cmd: |
+      # Setup nvm
+      export NVM_DIR="$HOME/.nvm" && \
+      [ -s "$NVM_DIR/nvm.sh" ] && \
+      \. "$NVM_DIR/nvm.sh" && nvm use lts/jod
+
+      # Enter the repo
+      cd ~/builds/morio
+
+      # Make sure go is in the path
+      export PATH=$PATH:{{ GO_PATH | default('/usr/local/go/bin') }}
+
+      # Run the script
+      npm run build:clients
+

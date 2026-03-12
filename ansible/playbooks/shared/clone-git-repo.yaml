@@ -1,0 +1,17 @@
+- name: Clone git repository
+  ansible.builtin.shell: 
+    executable: /bin/bash
+    cmd: |
+      # Clean up any leftovers
+      rm -rf ~/builds/morio
+
+      # Create builds folder and enter it
+      mkdir -p ~/builds && cd ~/builds
+
+      # Clone the git repo, without history
+      git clone \
+      -b {{ GIT_REF_TO_BUILD | default('develop') }} \
+      --depth 1  \
+      --single-branch \
+      {{ GIT_CLONE_URL | default( 'https://codeberg.org/certeu/morio.git') }} 
+

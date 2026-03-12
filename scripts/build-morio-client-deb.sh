@@ -8,6 +8,10 @@
 # Source config variables
 source config/cli.sh
 
+# Ensure artifacts folder
+OUTPUT_DIR="$MORIO_GIT_ROOT/local/artifacts/client/debian"
+mkdir -p $OUTPUT_DIR
+
 # Check channel/component/environment
 if [[ "$1" == "stable" || "$1" == "canary" || "$1" == "testing" ]]; then
   CHANNEL=$1
@@ -42,9 +46,10 @@ do
   sed -i "s/__MORIO_ARCHITECTURE__/${arch}/g" ./build-context/DEBIAN/control
 
   # Copy the client binary in place
-  if [ -f "./local/builds/morio-linux-${arch}" ]; then
+  MORIO_BIN="$MORIO_GIT_ROOT/local/artifacts/client/bin/morio.linux-${arch}"
+  if [ -f "$MORIO_BIN" ]; then
     echo "Copying client binary for ${arch}"
-    cp ./local/builds/morio-linux-${arch} ./build-context/usr/sbin/morio
+    cp "$MORIO_BIN" ./build-context/usr/sbin/morio
     chmod +x ./build-context/usr/sbin/morio
   else
     echo "Cannot locate client binary for ${arch}. Please build clients first."
@@ -53,7 +58,7 @@ do
 
   # Build the package
   cd $MORIO_GIT_ROOT/build-context
-  dpkg-deb --build . ../local/builds
+  dpkg-deb --build . $OUTPUT_DIR
   cd -
 
   if [ $? -eq 0 ]
@@ -70,9 +75,8 @@ do
 done
 
 cd $MORIO_GIT_ROOT
-echo
-echo
-echo "local/builds now holds:"
-ls -1 ./local/builds
-cd -
 
+echo ""
+echo "✓ DEB created successfully!"
+echo "  Location: ${OUTPUT_DIR}/"
+echo ""

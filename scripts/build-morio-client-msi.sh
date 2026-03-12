@@ -1,5 +1,12 @@
 #!/bin/bash
+
+# Source config variables
+source config/cli.sh
 set -e
+
+# Ensure artifacts folder
+OUTPUT_DIR="$MORIO_GIT_ROOT/local/artifacts/client/windows"
+mkdir -p $OUTPUT_DIR
 
 # Check for wixl
 if ! command -v wixl &> /dev/null; then
@@ -30,7 +37,7 @@ cp -R $PKG_SRC/* $PKG_ROOT
 sed -i "s/MORIO_VERSION/${VERSION}.0/" "${PKG_ROOT}/morio.wxs"
 
 # Copy the morio binary (we assume it was pre-built)
-MORIO_BIN="$PKG_ROOT/../../morio-windows-amd64.exe"
+MORIO_BIN="$MORIO_GIT_ROOT/local/artifacts/client/bin/morio.windows-amd64.exe"
 if [ ! -f "$MORIO_BIN" ]; then
   echo "Error: morio-windows-amd64.exe not found at $MORIO_BIN"
   echo "Please build the Windows binary first"
@@ -67,7 +74,7 @@ Copyright © CERT-EU
 Licensed under the European Union Public License, Version 1.2
 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
 
-Filebeat, Metricbeat, Winlogbeat
+Auditbeat, Filebeat, Metricbeat, Winlogbeat
 Copyright © Elastic N.V.
 Licensed under the Apache License, Version 2.0
 https://www.apache.org/licenses/LICENSE-2.0
@@ -77,10 +84,10 @@ EOF
 
 echo "Building Windows morio package..."
 cd "${PKG_ROOT}"
-wixl -v -o "../build/morio-${VERSION}.msi" morio.wxs
+wixl -v -o "$OUTPUT_DIR/morio-${VERSION}.msi" morio.wxs
 
 echo ""
 echo "✓ MSI created successfully!"
-echo "  Location: ${PKG_BUILD}/morio-${VERSION}.msi"
+echo "  Location: ${OUTPUT_DIR}/"
 echo ""
 

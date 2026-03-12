@@ -44,7 +44,7 @@ EOB
 # GitHub repository
 #
 MORIO_GITHUB_REPO="certeu/morio"
-MORIO_GITHUB_REPO_URL="https://github.com/certeu/morio"
+MORIO_GITHUB_REPO_URL="https://codeberg.org/certeu/morio"
 
 #
 # Current Morio version

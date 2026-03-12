@@ -1,0 +1,133 @@
+# This builds Morio binaries, packages, and container images.
+# It then proceeds to 'ship' them, by which we mean:
+# - Publish docker images
+# - Publish binaries and packages
+# - Update repositories
+# It is written to run on Debian Linux, but may work elsewhere.
+#
+# REQUIREMENTS
+#
+# - The playbook will let the remote (linux) builder publish OCI images.
+# - It does not handle authentication to the Docker API for this.
+# - You need the GnuPG to sign the packages on the builder
+# - You need `echo "pinentry-mode loopback" > ~/.gnupg/gpg.conf` on the builder
+#
+---
+- name: Build release artifacts
+  vars:
+    SHIP_OCI_IMAGES: yes
+  ansible.builtin.import_playbook: build-morio-release.yaml
+
+# Note that the OCI images (container images) have already
+# been published by the build step because we set SHIP_OCI_IMAGES
+# So what is left here is to:
+# - Update the APT repo
+# - Copy the public view to the repo server
+# - Copy other artifacts to the repo server
+#
+# This assumes that the APT repo is setup on the builder with aptly
+- name: Ship release artifacts
+  hosts: linux
+  # Speed up playbook run by disabling facts gathering
+  gather_facts: false
+  tasks:
+
+    - name: Ensure ship variables
+      include_tasks: shared/ensure-ship-vars.yaml
+
+    - name: Make CHANNEL available
+      ansible.builtin.set_fact:
+        CHANNEL: "{{ RELEASE_CHANNEL | default('testing') }}"
+
+    - name: Read version from VERSION file
+      ansible.builtin.slurp:
+        src: "$HOME/builds/morio/VERSION"
+      register: version  
+
+    - name: Make VERSION available
+      ansible.builtin.set_fact:
+        VERSION: "{{ version.content | b64decode }}"
+
+    - name: Make REPO_USER available
+      ansible.builtin.set_fact:
+        REPO_USER: "{{ REPO_WEBSERVER_USER | default('morio') }}"
+
+    - name: Make REPO_HOST available
+      ansible.builtin.set_fact:
+        REPO_HOST: "{{ REPO_WEBSERVER_HOST | default('repo.morio.it') }}"
+
+    - name: Make DEB_PACKAGES available
+      ansible.builtin.set_fact:
+        DEB_PACKAGES:
+          - "client/debian/morio-client_{{ VERSION }}_amd64.deb"
+          - "client/debian/morio-client_{{ VERSION }}_arm64.deb"
+          - "morio-repo/debian/morio-repo_{{ VERSION }}_all.deb"
+          - "moriod/debian/moriod_{{ VERSION }}_amd64.deb"
+
+    - name: Copy DEB packages to the Aptly repository source
+      ansible.builtin.shell: 
+        executable: /bin/bash
+        cmd: "cp ~/builds/morio/local/artifacts/{{ item }} ~/repos/apt/{{ CHANNEL }}/"
+      loop: "{{ DEB_PACKAGES }}" 
+  
+    - name: Add DEB packages to the Aptly repository
+      ansible.builtin.shell: 
+        executable: /bin/bash
+        cmd: "aptly repo add -force-replace morio-{{ CHANNEL }} repos/apt/{{ CHANNEL }}/{{ item | basename }}"
+      loop: "{{ DEB_PACKAGES }}" 
+  
+    - name: Update Aptly repository
+      ansible.builtin.shell: 
+        executable: /bin/bash
+        cmd: "aptly publish update -passphrase-file=\"/home/ansible/.gnupg/.ansible\" {{ CHANNEL }} {{ CHANNEL }}"
+  
+
+    - name: Rsync APT repo contents to repo webserver
+      ansible.builtin.shell: 
+        executable: /bin/bash
+        cmd: |
+          rsync -av --delete \
+          -e "ssh -i ~/.ssh/{{ REPO_USER }}.rsa -o StrictHostKeyChecking=no" \
+          ~/.aptly/public/{{ CHANNEL }}/ \
+          {{ REPO_USER }}@{{ REPO_HOST }}:/home/{{ REPO_USER }}/www/apt.repo.morio.it/{{ CHANNEL }}/
+
+    - name: Rsync client binaries to repo webserver
+      ansible.builtin.shell: 
+        executable: /bin/bash
+        cmd: |
+          # First ensure the target folder exists
+          ssh -i ~/.ssh/{{ REPO_USER }}.rsa -o StrictHostKeyChecking=no \
+          {{ REPO_USER }}@{{ REPO_HOST }} mkdir -p /home/{{ REPO_USER }}/www/bin.repo.morio.it/{{ CHANNEL }}/{{ VERSION }}
+          # Then start rsync 
+          rsync -av \
+          -e "ssh -i ~/.ssh/{{ REPO_USER }}.rsa -o StrictHostKeyChecking=no" \
+          ~/builds/morio/local/artifacts/client/bin/ \
+          {{ REPO_USER }}@{{ REPO_HOST }}:/home/{{ REPO_USER }}/www/bin.repo.morio.it/{{ CHANNEL }}/{{ VERSION }}/
+
+    - name: Rsync Windows MSI to repo webserver
+      ansible.builtin.shell: 
+        executable: /bin/bash
+        cmd: |
+          rsync -av \
+          -e "ssh -i ~/.ssh/{{ REPO_USER }}.rsa -o StrictHostKeyChecking=no" \
+          ~/builds/morio/local/artifacts/client/windows/ \
+          {{ REPO_USER }}@{{ REPO_HOST }}:/home/{{ REPO_USER }}/www/msi.repo.morio.it/{{ CHANNEL }}/
+
+- name: Ship MacOS release artifacts
+  hosts: macos
+  # Speed up playbook run by disabling facts gathering
+  gather_facts: false
+  tasks:
+
+    - name: Ensure ship variables
+      include_tasks: shared/ensure-ship-vars.yaml
+
+    - name: Rsync MacOS PKG to repo webserver
+      ansible.builtin.shell: 
+        executable: /bin/bash
+        cmd: |
+          rsync -av \
+          -e "ssh -i ~/.ssh/{{ REPO_USER }}.rsa -o StrictHostKeyChecking=no" \
+          ~/builds/morio/local/artifacts/client/macos/ \
+          {{ REPO_USER }}@{{ REPO_HOST }}:/home/{{ REPO_USER }}/www/pkg.repo.morio.it/{{ CHANNEL }}/
+

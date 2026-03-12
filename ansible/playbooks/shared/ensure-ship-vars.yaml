@@ -1,0 +1,23 @@
+#
+# These vars are needed for shipping a release
+#
+- name: Make CHANNEL available
+  ansible.builtin.set_fact:
+    CHANNEL: "{{ RELEASE_CHANNEL | default('testing') }}"
+
+- name: Read version from VERSION file
+  ansible.builtin.slurp:
+    src: "$HOME/builds/morio/VERSION"
+  register: version  
+
+- name: Make VERSION available
+  ansible.builtin.set_fact:
+    VERSION: "{{ version.content | b64decode }}"
+
+- name: Make REPO_USER available
+  ansible.builtin.set_fact:
+    REPO_USER: "{{ REPO_WEBSERVER_USER | default('morio') }}"
+
+- name: Make REPO_HOST available
+  ansible.builtin.set_fact:
+    REPO_HOST: "{{ REPO_WEBSERVER_HOST | default('repo.morio.it') }}"

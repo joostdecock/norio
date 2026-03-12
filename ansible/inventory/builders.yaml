@@ -1,0 +1,16 @@
+# These use the .internal TLD because they should not resolve on the public internet
+# To use the Ansible playbooks in this repository as they are,
+# you will need to make sure these resolve (by adding them to /etc/hosts for example)
+builders:
+  hosts:
+
+    # Everything that matters runs on Linux
+    linux:
+      ansible_host: linux.builder.morio.internal
+      GIT_REF_TO_BUILD: &gitref ansible
+
+    # The MacOS client .pkg requires MacOS to build
+    macos:
+      ansible_host: macos.builder.morio.internal
+      GIT_REF_TO_BUILD: *gitref
+

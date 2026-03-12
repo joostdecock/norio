@@ -1,0 +1,18 @@
+- name: Initialize git repository (this will take a while)
+  ansible.builtin.shell: 
+    executable: /bin/bash
+    cmd: |
+      # Setup nvm
+      export NVM_DIR="$HOME/.nvm" && \
+      [ -s "$NVM_DIR/nvm.sh" ] && \
+      \. "$NVM_DIR/nvm.sh" && nvm use lts/jod
+
+      # Enter the repo
+      cd ~/builds/morio
+
+      # Setup the NodeJS version
+      nvm use lts/jod
+
+      # Run kickstart steps
+      npm run kickstart
+

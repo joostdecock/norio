@@ -1,5 +1,12 @@
 #!/bin/bash
+
+# Source config variables
+source config/cli.sh
 set -e
+
+# Ensure artifacts folder
+OUTPUT_DIR="$MORIO_GIT_ROOT/local/artifacts/client/macos"
+mkdir -p $OUTPUT_DIR
 
 # Versions
 VERSION=$(cat ./VERSION | xargs)
@@ -20,7 +27,13 @@ mkdir -p "$PKG_BUILD"
 cp -R $PKG_SRC/* $PKG_ROOT
 
 # Copy the morio binary (we assume it was pre-built)
-cp $PKG_ROOT/../../morio-macos-arm64 $PKG_ROOT/bin/morio
+MORIO_BIN="$MORIO_GIT_ROOT/local/artifacts/client/bin/morio.macos-arm64"
+if [ ! -f "$MORIO_BIN" ]; then
+  echo "Error: morio-macos-arm64 not found at $MORIO_BIN"
+  echo "Please build the MacOS binary first"
+  exit 1
+fi
+cp "$MORIO_BIN" "$PKG_ROOT/bin/morio"
 
 # Download and extract Elastic beats
 echo "Downloading Auditbeat from elastic.co..."
@@ -48,4 +61,10 @@ pkgbuild --root "$PKG_ROOT" \
          --version "$VERSION" \
          --install-location /opt/morio \
          --scripts "$PKG_ROOT/scripts" \
-         "local/builds/morio-$VERSION.pkg"
+         "${OUTPUT_DIR}/morio-$VERSION.pkg"
+
+echo ""
+echo "✓ PKG created successfully!"
+echo "  Location: ${OUTPUT_DIR}/"
+echo ""
+

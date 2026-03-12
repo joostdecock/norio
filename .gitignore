@@ -101,3 +101,6 @@ terraform/terraform.tfstate.backup
 
 # Local Netlify folder
 .netlify
+
+# Ansible
+ansible.cfg

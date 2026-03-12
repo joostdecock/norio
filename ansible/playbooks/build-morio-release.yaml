@@ -1,0 +1,155 @@
+# This builds Morio binaries, packages, and container images.
+# It is written to run on Debian Linux, but may work elsewhere.
+#
+# REQUIREMENTS
+#
+# The playbook assumes the following is available on the remote host:
+#
+# - nvm: https://github.com/nvm-sh/nvm
+# - go: https://go.dev/doc/install
+# - mistools & wixl: sudo apt install -y msitools wixl
+#
+#
+# VARIABLES
+#
+# You can use these variables to control aspects of this playbook:
+#
+# - GO_PATH:
+#     info: Path to the folder holding the go binary.
+#     default: /usr/local/go/bin
+#
+# - RELEASE_CHANNEL:
+#     info: One of the Morio release channels (stable, canary, testing)
+#     default: testing
+#
+# - GIT_REF_TO_BUILD:
+#     info: The git ref to build. Can be a branch, tag, or commit hash
+#     default: develop
+#
+# - GIT_CLONE_URL:
+#     info: The url to clone the repo from
+#     default: https://codeberg.org/certeu/morio.git
+#
+# - LOCAL_ARTIFACT_DIR:
+#     info: Location to store the build artifacts (relative to this playbook)
+#     default: ../../local/artifacts
+#
+# - COPY_ARTIFACTS_TO_CONTROLLER:
+#     info: Set this variable to copy the build artifacts to the controller
+#     default: undefined
+#
+---
+- name: Builds a Morio release (everything but the MacOS client)
+  hosts: 'linux'
+  vars:
+    CONTAINERS:
+      - api
+      - core
+      - ui
+      - tap
+    OUTPUT_DIR: ~/builds/morio/local/artifacts
+  # Speed up playbook run by disabling facts gathering
+  gather_facts: false
+  tasks:
+    # Clone the repo (no history)
+    - name: Clone git repo
+      include_tasks: shared/clone-git-repo.yaml
+
+    ### Install dependencies, run kickstart
+    - name: Install dependencies, and initialize git repo
+      include_tasks: shared/init-git-repo.yaml
+
+    ## Build the (Go) client binaries
+    - name: Build client binaries
+      include_tasks: shared/build-client-binaries.yaml
+
+    ## Build the Morio client package for Debian
+    - name: Build Morio client package for Debian
+      include_tasks: shared/build-client-deb.yaml
+
+    ## Build the Morio client package for Windows
+    - name: Build Morio client package for Windows
+      include_tasks: shared/build-client-msi.yaml
+
+    ## Build the moriod package for Debian
+    - name: Build the moriod package for Debian
+      include_tasks: shared/build-moriod-deb.yaml
+
+    ## Build the morio-repo package for Debian
+    - name: Build the morio-repo package for Debian
+      include_tasks: shared/build-morio-repo-deb.yaml
+
+    # Build the various Morio container images
+    - name: Build the container images
+      include_tasks: shared/build-morio-oci.yaml
+      loop: "{{ CONTAINERS }}"
+      vars:
+        container_name: "{{ item }}"
+      when: SHIP_OCI_IMAGES is not defined
+
+    # Build & ship the various Morio container images
+    - name: Build the container images
+      include_tasks: shared/ship-morio-oci.yaml
+      loop: "{{ CONTAINERS }}"
+      vars:
+        container_name: "{{ item }}"
+      when: SHIP_OCI_IMAGES is defined
+
+    # Find list of artifacts
+    - name: Find artifacts to copy to the controller
+      ansible.builtin.find:
+        paths: "{{ OUTPUT_DIR }}"
+        patterns: "*"
+        recurse: true
+      register: artifacts
+      when: COPY_ARTIFACTS_TO_CONTROLLER is defined
+
+    - name: Copy artifacts to the controller
+      ansible.builtin.fetch:
+        src: "{{ item.path }}"
+        # Recreate the same structure under artifacts
+        dest: "{{ LOCAL_ARTIFACT_DIR | default('../../local/artifacts') }}/{{ RELEASE_CHANNEL | default('testing') }}/{{ item.path | regex_replace('^.*/artifacts/', '') }}"
+        flat: true
+      loop: "{{ artifacts.files }}"
+      loop_control:
+        label: "{{ item.path }}"
+      when: COPY_ARTIFACTS_TO_CONTROLLER is defined
+
+- name: Builds a Morio client for MacOS
+  hosts: 'macos'
+  # Speed up playbook run by disabling facts gathering
+  gather_facts: false
+  vars:
+    OUTPUT_DIR: ~/builds/morio/local/artifacts/client/macos
+  tasks:
+    # Clone the repo (no history)
+    - name: Clone git repo
+      include_tasks: shared/clone-git-repo.yaml
+
+    # Build the (Go) client binaries
+    - name: Build client binaries
+      include_tasks: shared/build-client-binaries.yaml
+
+    # Build the Morio client package for MacOS
+    - name: Build Morio client package for MacOS
+      include_tasks: shared/build-client-pkg.yaml
+
+    # Find list of artifacts (just 1 in this case)
+    - name: Find artifacts to copy to the controller
+      ansible.builtin.find:
+        paths: "{{ OUTPUT_DIR }}"
+        patterns: "*.pkg"
+      register: artifacts
+      when: COPY_ARTIFACTS_TO_CONTROLLER is defined
+
+    - name: Copy artifacts to the controller
+      ansible.builtin.fetch:
+        src: "{{ item.path }}"
+        dest: "{{ LOCAL_ARTIFACT_DIR | default('../../local/artifacts')}}/client/macos/"
+        flat: yes
+      loop: "{{ artifacts.files }}"
+      loop_control:
+        label: "{{ item.path }}"
+      when: COPY_ARTIFACTS_TO_CONTROLLER is defined
+
+
