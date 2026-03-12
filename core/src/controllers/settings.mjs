@@ -28,9 +28,10 @@ import {
   applyOverlayFiles,
   loadPreseededSettings,
   ensurePreseededContent,
-  loadClientModules,
-  loadChartProcessors,
-  loadStreamProcessors,
+  loadChartSeedData,
+  loadModuleSeedData,
+  loadSigmaSeedData,
+  loadProcessorSeedData,
 } from '#shared/loaders'
 import { generateKeySeal, generateRootToken, formatRootTokenResponseData } from '../lib/crypto.mjs'
 
@@ -399,7 +400,7 @@ const initialSetup = async function (req, settings) {
     if (!preseededSettings) err = { message: 'Failed to construct settings from preseed data' }
     else [valid, err] = await utils.validate(`req.settings.setup`, preseededSettings)
   } else {
-    [valid, err] = await utils.validate(`req.settings.setup`, settings)
+    ;[valid, err] = await utils.validate(`req.settings.setup`, settings)
   }
 
   if (!valid?.cluster)
@@ -697,9 +698,12 @@ const deployNewSettings = async function (settings) {
 
 const preseedHandler = async function (preseedSettings = false, force = false) {
   if (!preseedSettings) preseedSettings = utils.getSettings('preseed', false)
-  if (preseedSettings && preseedSettings.git) {
-    if (force || (utils.getFlag('RESEED_ON_RELOAD', false) && preseedSettings.git))
-      await ensurePreseededContent(preseedSettings, log)
+  if (
+    preseedSettings &&
+    preseedSettings.git &&
+    (force || utils.getFlag('RESEED_ON_RELOAD', false))
+  ) {
+    await ensurePreseededContent(preseedSettings, log)
   }
 }
 
@@ -737,19 +741,9 @@ const reseedHandler = async function (newSettings = false) {
   )
 
   /*
-   * Ensure preseeded chart processors are in place
+   * Load seeded content
    */
-  await ensureChartProcessors(settings)
-
-  /*
-   * Ensure preseeded client modules are in place
-   */
-  await ensureClientModules(settings)
-
-  /*
-   * Ensure preseeded stream processors are in place
-   */
-  await ensureStreamProcessors(settings)
+  await ensureSeededContent(settings)
 
   /*
    * Preseeding can add overlays to disk.
@@ -762,34 +756,25 @@ const reseedHandler = async function (newSettings = false) {
 }
 
 /**
- * This distributes the client modules that are preseeded
+ * This is a wrapper to ensure all seeded content is loaded
  *
  * @param {object} settings - The settings to use (could be different from the running settings)
  * @return {object} settings - The (potentially) updated settings
  */
-export async function ensureClientModules(settings) {
-  return await loadClientModules(settings, log, utils)
-}
+async function ensureSeededContent(settings) {
+  const start = Date.now()
+  // We'll store this in KV to allow the UI to report on this
+  const report = {
+    charts: await loadChartSeedData(settings, log),
+    modules: await loadModuleSeedData(settings, log, utils),
+    sigma: await loadSigmaSeedData(settings, log, utils),
+    processors: await loadProcessorSeedData(settings, log, utils),
+  }
+  utils.kv.set(`.internal.morio.reports.seeded_content`, {
+    took: Date.now() - start,
+    completed: Date.now(),
+    data: report,
+  })
 
-/**
- * This distributes the chart processors that are preseeded
- *
- * @param {object} settings - The settings to use (could be different from the running settings)
- */
-export async function ensureChartProcessors(settings) {
-  return await loadChartProcessors(settings, log)
-}
-
-/**
- * This distributes the stream processors that are preseeded
- *
- * @param {object} settings - The current settings
- * @return {object} settings - The (potentially) updated settings
- */
-export async function ensureStreamProcessors(settings) {
-  /*
-   * This will not only load stream processors, but also
-   * merge their (default) settings into the settings object
-   */
-  return await loadStreamProcessors(settings, log)
+  return
 }

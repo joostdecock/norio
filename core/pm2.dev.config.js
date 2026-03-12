@@ -4,7 +4,7 @@ module.exports = {
       name: 'core',
       script: './src/index.mjs',
       cwd: '/morio/core',
-      max_memory_restart: '250M',
+      max_memory_restart: '500M',
       watch: ['./src'],
     },
   ],

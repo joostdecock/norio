@@ -46,24 +46,26 @@ export const resolveServiceConfiguration = ({ utils }) => {
       .set('http.routers.http.middlewares', ['redirect-to-https@file']),
   }
   if (!utils.isEphemeral()) {
-    if (utils.getFlag('ENABLE_PROXY_LETSENCRYPT_CERTIFICATES')) extraCliFlags.push(
-      // Enable Let's Encrypt certificate resolver
-      '--certificatesresolvers.letsencrypt.acme.email=letsencrypt@morio.it',
-      '--certificatesresolvers.letsencrypt.acme.storage=acme-letsencrypt.json',
-      '--certificatesresolvers.letsencrypt.acme.httpchallenge.entrypoint=http',
-    )
-    else extraCliFlags.push(
-      // Enable ACME certificate resolver
-      '--certificatesresolvers.ca.acme.storage=acme.json',
-      `--certificatesresolvers.ca.acme.caserver=https://${utils.getPreset('MORIO_CONTAINER_PREFIX')}ca.internal:${utils.getPreset('MORIO_CA_PORT')}/acme/acme/directory`,
-      '--certificatesresolvers.ca.acme.httpchallenge.entrypoint=http',
-      // Point to root CA (will only work after CA is initialized)
-      '--serversTransport.rootcas=/usr/local/share/ca-certificates/morio_root_ca.crt'
-    )
+    if (utils.getFlag('ENABLE_PROXY_LETSENCRYPT_CERTIFICATES'))
+      extraCliFlags.push(
+        // Enable Let's Encrypt certificate resolver
+        '--certificatesresolvers.letsencrypt.acme.email=letsencrypt@morio.it',
+        '--certificatesresolvers.letsencrypt.acme.storage=acme-letsencrypt.json',
+        '--certificatesresolvers.letsencrypt.acme.httpchallenge.entrypoint=http'
+      )
+    else
+      extraCliFlags.push(
+        // Enable ACME certificate resolver
+        '--certificatesresolvers.ca.acme.storage=acme.json',
+        `--certificatesresolvers.ca.acme.caserver=https://${utils.getPreset('MORIO_CONTAINER_PREFIX')}ca.internal:${utils.getPreset('MORIO_CA_PORT')}/acme/acme/directory`,
+        '--certificatesresolvers.ca.acme.httpchallenge.entrypoint=http',
+        // Point to root CA (will only work after CA is initialized)
+        '--serversTransport.rootcas=/usr/local/share/ca-certificates/morio_root_ca.crt'
+      )
 
     extraCliFlags.push(
       // Create STEP-CA entrypoint (for access to the CA)
-      `--entrypoints.ca.address=:${utils.getPreset('MORIO_CA_PORT')}`,
+      `--entrypoints.ca.address=:${utils.getPreset('MORIO_CA_PORT')}`
     )
     extraPorts.push(`${utils.getPreset('MORIO_CA_PORT')}:${utils.getPreset('MORIO_CA_PORT')}`)
     traefik.proxy

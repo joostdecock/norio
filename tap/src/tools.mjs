@@ -39,6 +39,7 @@ export const tools = {
   },
   clean,
   ipaddr,
+  matchCidr: (ip, cidr) => ipaddr.parse(ip).match(ipaddr.parseCIDR(cidr)),
   note: cacheNote,
   valkey,
   create: {
@@ -77,7 +78,7 @@ export const tools = {
       to: (slug, txt = false) => `[${txt ? txt : slug}](${tools.link.raw.to(slug)})`,
       audit: {
         host: (uuid, txt = false) =>
-          tools.link.md.to(`/boards/audit/host/${uuid}/`, txt ? txt : tools.shortUuid(id)),
+          tools.link.md.to(`/boards/audit/host/${uuid}/`, txt ? txt : tools.shortUuid(uuid)),
         log: (host, module, dataset, txt) =>
           tools.link.md.to(`/boards/logs/show/log|${host}|${module}|${dataset}/`, txt),
         user: (username, txt = false) =>
@@ -190,40 +191,6 @@ function when(data) {
 
 /*
  *
- * KAFKA RELATED TOOLS
- *
- */
-
-/*
- * Creates an alarm
- */
-function alarm(data) {
-  return produceStructuredMessage('alarm', data)
-}
-
-/*
- * Creates an alarm
- */
-function alert(data) {
-  return produceStructuredMessage('alert', data)
-}
-
-/*
- * Creates an event
- */
-function event(data) {
-  return produceStructuredMessage('event', data)
-}
-
-/*
- * Creates a notification
- */
-function notification(data) {
-  return produceStructuredMessage('notification', data)
-}
-
-/*
- *
  * CACHE RELATED TOOLS
  *
  */
@@ -289,7 +256,6 @@ async function cacheEvent(data, settings = {}) {
    */
   const {
     cap = 150, // Set to zero to disable
-    hostCap = 100, // Set to zero to disable
   } = settings
 
   /*
@@ -358,7 +324,7 @@ async function cacheLogline(log, params, customset) {
    */
   const { module = '*', hostId = 'unknown-host', settings = {} } = params
   const dataset = customset ? customset : params.dataset || '*'
-  const { cap = 50, ttl = 4 } = settings
+  const { cap = 50 } = settings
 
   /*
    * Cache only stores strings, so stringify the data
@@ -401,7 +367,7 @@ async function cacheMetricset(metrics, params, customset = false) {
    */
   const { module = '*', hostId = 'unknown-host', settings = {} } = params
   const dataset = customset ? customset : params.dataset || '*'
-  const { cache = true, cap = 150, ttl = 1 } = settings
+  const { cap = 150 } = settings
 
   /*
    * Don't bother if we do not have the metrics
@@ -504,7 +470,7 @@ function generateKey(data, spacer) {
  * This means one of: alarm, alert, event, notify
  */
 function produceStructuredMessage(msgType, msgData) {
-  if (typeof msgData !== 'object') log.warn(`Invalid ${topic} data`)
+  if (typeof msgData !== 'object') log.warn(`Invalid ${msgType} data`)
 
   const {
     context = `${msgType}.context.missing`,

@@ -1,7 +1,7 @@
 #!/bin/bash
 #
 # This entrypoint script will build the tap source code
-# as well as any stream processors that are (pre)seeded.
+# as well as any stream processors that are seeded.
 #
 # After building, it will start the service using the
 # PM2 process manager.
@@ -14,7 +14,7 @@ cd /morio/tap
 #
 # Load transformers
 #
-node ./entrypoint-loader.mjs
+#node ./entrypoint-loader.mjs
 
 #
 # Build the bundle

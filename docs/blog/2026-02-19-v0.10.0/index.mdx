@@ -46,7 +46,7 @@ Just replace `github.com` with `codeberg.org`:
 preseed:
   git:
     moriohub:
-      url: "https://codeberg.org/certeu/moriohub.git"
+      url: 'https://codeberg.org/certeu/moriohub.git'
       ref: develop
 ```
 
@@ -81,7 +81,7 @@ Along with these new client releases, we've also published the
 
 ## A new SNMP Proxy service
 
-While the Morio client makes collecting observability data easy, you 
+While the Morio client makes collecting observability data easy, you
 probably have some devices where you cannot deploy it, like your
 routers and switches for example. These devices can be a bit of a hassle
 to monitor, as they typically expose their metrics over SNMP.
@@ -99,12 +99,14 @@ the [Prometheus snmp_exporter](https://github.com/prometheus/snmp_exporter).
 Access control in Morio so far has been role-based (role-based access control
 or RBAC). That is a common approach and works well for things where we -- as
 developers of Morio -- can make decisions about what role can do what:
+
 - Users can see metrics
 - Operators can change settings
 
 and so on.
 
 Things get more complicated when it comes accessing data inside Morio:
+
 - Can Dave from accounting access the metrics of the database server?
 - Can Sheila from the dev team access the logs of the backend API?
 
@@ -145,7 +147,6 @@ It does not apply to direct access to the broker (native Kafka) for
 which the broker has its own ACL.
 :::
 
-
 ## Support for multiple EdA instances
 
 In v0.9 we added support for Morio's EdA service, which brings event-driven
@@ -166,15 +167,15 @@ policies, allows you to setup different EdA instances for different teams, as
 we have done.
 
 :::warning
-The EdA service is a low-code tool that gives users great flexibility, 
-including the ability to write their own custom code and have the EdA 
+The EdA service is a low-code tool that gives users great flexibility,
+including the ability to write their own custom code and have the EdA
 container run it for you.
 
 As this code runs within a container on the Docker network that spans various
-Morio services, a malicious user can use this privileged access to bypass 
+Morio services, a malicious user can use this privileged access to bypass
 access control.
 
-As a result, access to EdA should be considered privileged access, and you 
+As a result, access to EdA should be considered privileged access, and you
 should never grant people access to the EdA service if you do not trust them.
 :::
 
@@ -207,8 +208,6 @@ Not that you need to worry about that, we've published the
 module on [moriohub](https://codeberg.org/certeu/moriohub) to take care of
 everything.
 
-
-
 ## And a bunch of other improvements
 
 **Client support for joining and leaving inventory groups**
@@ -227,8 +226,8 @@ in your Vault policies.
 **Support for settings overlays on disk**
 
 As Morio grows in scope, the settings file also grows.
-For people looking to manage this with Ansible  or another configuration
-management tool, we now support and `overlays.d` folder where you can 
+For people looking to manage this with Ansible or another configuration
+management tool, we now support and `overlays.d` folder where you can
 place files with settings overlays.
 
 This allows you to split your configuration into different files making
@@ -248,7 +247,6 @@ TLS to hosts using certificates from internal CAs.
 
 When stopping the `moriod` systemd service, we no longer stop all other
 Morio containers. Instead, we support a new command-line option to do so.
-
 
 **Upgraded various components**<br />
 

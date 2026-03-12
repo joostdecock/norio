@@ -1,7 +1,7 @@
 import process from 'process'
-import { Kafka, logLevel } from 'kafkajs'
+import { Kafka } from 'kafkajs'
 import { log, tools } from './tools.mjs'
-import { topics } from '../loader.mjs'
+import { topics } from '../config/processors/index.mjs'
 import { dispatch } from './dispatcher.mjs'
 import { startMetrics, consumerHeartbeatHandler } from './metrics.mjs'
 import { config, node } from '../config/tap.mjs' // Needs to be mounted in the container
@@ -137,7 +137,7 @@ async function createConsumer(client, topics) {
  * @param {object} client - The KafkaJS client instance
  * @return {object} producer - The KafkaJS producer
  */
-async function createProducer(client, clientId, topics) {
+async function createProducer(client) {
   /*
    * Attach a Kafka producer to tools
    */

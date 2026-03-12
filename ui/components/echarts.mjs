@@ -80,21 +80,21 @@ export const Echart = (props) => {
 
   const onEvents = {
     legendselectchanged: (params) => {
-      const allNames = option.series.map(s => s.name)
+      const allNames = option.series.map((s) => s.name)
       const selected = {}
       let newIsolated = null
 
       if (isolated === params.name) {
         // If we click the same series again, reset the isolation
-        allNames.forEach(name => (selected[name] = true))
+        allNames.forEach((name) => (selected[name] = true))
       } else {
         // Isolate series
         newIsolated = params.name
-        allNames.forEach(name => (selected[name] = name === params.name))
+        allNames.forEach((name) => (selected[name] = name === params.name))
       }
 
       // Give it an area style
-      const updatedSeries = option.series.map(s => {
+      const updatedSeries = option.series.map((s) => {
         if (s.name === newIsolated) s.areaStyle = { opacity: 0.2, color: chartGradient('#1b88a2') }
         else delete s.areaStyle
 
@@ -105,17 +105,20 @@ export const Echart = (props) => {
       chartRef.current.getEchartsInstance().setOption({
         legend: { selected },
         series: updatedSeries,
-        title: { ...option.title, text: newIsolated ? `${option.title.text} [${params.name}]` : option.title.text },
+        title: {
+          ...option.title,
+          text: newIsolated ? `${option.title.text} [${params.name}]` : option.title.text,
+        },
       })
     },
     click: (params) => {
       if (params.componentType === 'series') {
         chartRef.current.getEchartsInstance().dispatchAction({
           type: 'legendToggleSelect',
-          name: params.seriesName
+          name: params.seriesName,
         })
       }
-    }
+    },
   }
 
   return (

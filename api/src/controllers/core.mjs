@@ -154,7 +154,7 @@ Controller.prototype.setup = async function (req, res) {
     if (!settings) err = { message: 'Failed to construct settings from preseed data' }
     else [valid, err] = await utils.validate(`req.setup`, settings)
   } else {
-    [valid, err] = await utils.validate(`req.setup`, body)
+    ;[valid, err] = await utils.validate(`req.setup`, body)
   }
 
   if (!valid) {
@@ -400,51 +400,9 @@ Controller.prototype.restart = async function (req, res) {
  */
 Controller.prototype.reseed = async function (req, res) {
   /*
-   * Load the preseeded settings so we can validate them
+   * Pass request to core
    */
-  const settings = await loadPreseededSettings(
-    utils.getSettings('preseed'),
-    utils.getSettings(),
-    log,
-    '/tmp'
-  )
-
-  /*
-   * Validate settings against the schema
-   */
-  const [validSettings, errSettings] = await utils.validate(`req.setup`, settings)
-  if (!validSettings) {
-    return utils.sendErrorResponse(res, 'morio.api.schema.violation', req.url, {
-      schema_violation: errSettings.message,
-    })
-  }
-
-  /*
-   * Validate settings are deployable
-   */
-  const report = await validateSettings(settings)
-
-  /*
-   * Make sure setting are valid
-   */
-  if (!report.valid)
-    return utils.sendErrorResponse(
-      res,
-      'morio.api.settings.invalid',
-      req.url,
-      report.errors ? { validation_errors: report.errors } : false
-    )
-
-  /*
-   * Make sure settings are deployable
-   */
-  if (!report.deployable)
-    return utils.sendErrorResponse(res, 'morio.api.settings.undeployable', req.url)
-
-  /*
-   * Pass the request to core
-   */
-  const [status, result] = await utils.coreClient.get(`/reseed`)
+  const [status, result] = await utils.coreClient.get(`/reseed`, { timeout: 30000 })
 
   return res.status(status).send(result)
 }

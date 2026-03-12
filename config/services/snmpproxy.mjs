@@ -52,7 +52,6 @@ export const resolveServiceConfiguration = ({ utils }) => {
         '--config.file=/etc/snmp_exporter/snmp.yml',
         '--config.file=/etc/snmp_exporter/morio.yml',
       ],
-
     },
     /*
      * Traefik (proxy) configuration for the watcher service

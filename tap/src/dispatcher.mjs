@@ -1,4 +1,4 @@
-import { lut as processors, topics } from '../loader.mjs'
+import { processors } from '../config/processors/index.mjs'
 import { config } from '../config/tap.mjs'
 
 /*
@@ -12,7 +12,7 @@ export function dispatch({ topic, message }, tools) {
   /*
    * Extract message data from raw RedPanda message
    */
-  const parsedMessage = parseMessageData(message)
+  const parsedMessage = parseMessageData(message, tools)
 
   /*
    * Return early if there's no data
@@ -50,9 +50,10 @@ export function dispatch({ topic, message }, tools) {
  * This parses an incoming message into structured data
  *
  * @param {object} message - The message as received from Kafka
+ * @param {object} tools - The tools object
  * @return {object} data - The structured data
  */
-function parseMessageData(message) {
+function parseMessageData(message, tools) {
   const data = {}
   data.timestamp = message.timestamp ? Number(message.timestamp) : null
   data.offset = message.offset ? Number(message.offset) : null

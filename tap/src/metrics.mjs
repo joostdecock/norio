@@ -1,3 +1,4 @@
+import process from 'node:process'
 import http from 'node:http'
 import { exec } from 'node:child_process'
 import { promisify } from 'node:util'
@@ -100,41 +101,47 @@ async function getLocalMetrics(tools) {
  * @return {object} metrics - The pm2 metrics
  */
 async function getPM2Stats(tools) {
+  let processes
+  let proc
+  // Grab the list of processes
   try {
     const { stdout } = await execAsync('pm2 jlist')
-    const processes = JSON.parse(stdout)
-
-    // Find our instance/thread
-    const proc = processes.find((p) => p.pm2_env.pm_id === instance.id)
-
-    if (!proc) return null
-
-    return {
-      status: proc.pm2_env.status,
-      restarts: proc.pm2_env.restart_time,
-      uptime: Date.now() - proc.pm2_env.pm_uptime,
-      memory: proc.monit.memory,
-      cpu: proc.monit.cpu,
-      pid: proc.pid,
-      version: proc.pm2_env.version,
-      unstableRestarts: proc.pm2_env.unstable_restarts || 0,
-      // Extract PM2's built-in metrics
-      heapUsed: parseFloat(proc.pm2_env.axm_monitor['Used Heap Size']?.value || 0),
-      heapTotal: parseFloat(proc.pm2_env.axm_monitor['Heap Size']?.value || 0),
-      heapUsage: proc.pm2_env.axm_monitor['Heap Usage']?.value || 0,
-      eventLoopLatency: parseFloat(proc.pm2_env.axm_monitor['Event Loop Latency']?.value || 0),
-      eventLoopLatencyP95: parseFloat(
-        proc.pm2_env.axm_monitor['Event Loop Latency p95']?.value || 0
-      ),
-      activeHandles: proc.pm2_env.axm_monitor['Active handles']?.value || 0,
-      activeRequests: proc.pm2_env.axm_monitor['Active requests']?.value || 0,
-      httpReqPerMin: proc.pm2_env.axm_monitor['HTTP']?.value || 0,
-      httpLatencyP95: proc.pm2_env.axm_monitor['HTTP P95 Latency']?.value || 0,
-      httpLatencyMean: proc.pm2_env.axm_monitor['HTTP Mean Latency']?.value || 0,
-    }
+    processes = JSON.parse(stdout)
   } catch (err) {
-    tools.log.debug(err, 'Failed to load PM2 stats')
+    tools.log.debug(err, 'Failed to load PM2 processes')
     return null
+  }
+
+  // Find our instance/thread
+  try {
+    proc = processes.find((p) => p.pm2_env.pm_id === instance.id)
+  } catch (err) {
+    tools.log.debug(err, 'Failed to parse PM2 processes')
+    return null
+  }
+
+  if (!proc) return null
+
+  return {
+    status: proc.pm2_env.status,
+    restarts: proc.pm2_env.restart_time,
+    uptime: Date.now() - proc.pm2_env.pm_uptime,
+    memory: proc.monit.memory,
+    cpu: proc.monit.cpu,
+    pid: proc.pid,
+    version: proc.pm2_env.version,
+    unstableRestarts: proc.pm2_env.unstable_restarts || 0,
+    // Extract PM2's built-in metrics
+    heapUsed: parseFloat(proc.pm2_env.axm_monitor['Used Heap Size']?.value || 0),
+    heapTotal: parseFloat(proc.pm2_env.axm_monitor['Heap Size']?.value || 0),
+    heapUsage: proc.pm2_env.axm_monitor['Heap Usage']?.value || 0,
+    eventLoopLatency: parseFloat(proc.pm2_env.axm_monitor['Event Loop Latency']?.value || 0),
+    eventLoopLatencyP95: parseFloat(proc.pm2_env.axm_monitor['Event Loop Latency p95']?.value || 0),
+    activeHandles: proc.pm2_env.axm_monitor['Active handles']?.value || 0,
+    activeRequests: proc.pm2_env.axm_monitor['Active requests']?.value || 0,
+    httpReqPerMin: proc.pm2_env.axm_monitor['HTTP']?.value || 0,
+    httpLatencyP95: proc.pm2_env.axm_monitor['HTTP P95 Latency']?.value || 0,
+    httpLatencyMean: proc.pm2_env.axm_monitor['HTTP Mean Latency']?.value || 0,
   }
 }
 
@@ -157,8 +164,7 @@ async function getRemoteMetrics(instanceId, tools) {
       { timeout: 3000 }
     )
     if (result.data?.pm2) return result.data
-  }
-  catch (err) {
+  } catch (err) {
     tools.log.warn(err, `Failed to load metrics from tap instance ${instanceId}`)
   }
 
@@ -174,9 +180,9 @@ async function getRemoteMetrics(instanceId, tools) {
  */
 async function getAllMetrics(tools) {
   const metrics = { instance, instances: {} }
-  for (let i = 0; i < instance.count; i++) metrics.instances[i] = (i === instance.id)
-    ? await getLocalMetrics(tools)
-    : await getRemoteMetrics(i, tools)
+  for (let i = 0; i < instance.count; i++)
+    metrics.instances[i] =
+      i === instance.id ? await getLocalMetrics(tools) : await getRemoteMetrics(i, tools)
 
   return metrics
 }
@@ -242,7 +248,7 @@ export async function consumerHeartbeatHandler(tools) {
     counters.lag = {
       total: totalLag,
       topics: lagByTopic,
-      lastUpdate: now
+      lastUpdate: now,
     }
   } catch (err) {
     tools.log.warn(err, 'Error fetching consumer lag')

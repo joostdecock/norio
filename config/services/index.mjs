@@ -67,7 +67,17 @@ export const ephemeralServiceOrder = ['proxy', 'api', 'ui']
 /*
  * List of services that we should not take for granted
  */
-export const optionalServices = ['db', 'cache', 'ui', 'connector', 'tap', 'watcher', 'eda', 'snmpproxy', 'snmptraps']
+export const optionalServices = [
+  'db',
+  'cache',
+  'ui',
+  'connector',
+  'tap',
+  'watcher',
+  'eda',
+  'snmpproxy',
+  'snmptraps',
+]
 
 /**
  * Helper method to generate the Traefik configuration
@@ -124,7 +134,10 @@ export const generateTraefikConfig = (
       tc.set(RULE, `( ${prefixes.map((p) => 'PathPrefix(`' + p + '`)').join(' || ')} )`)
   } else {
     // Set certificate resolver
-    tc.set([...ROUTER, 'tls', 'certResolver'], utils.getFlag('ENABLE_PROXY_LETSENCRYPT_CERTIFICATES') ? 'letsencrypt' : 'ca')
+    tc.set(
+      [...ROUTER, 'tls', 'certResolver'],
+      utils.getFlag('ENABLE_PROXY_LETSENCRYPT_CERTIFICATES') ? 'letsencrypt' : 'ca'
+    )
     tc.set([...ROUTER, 'tls', 'domains'], [{ main: utils.getNodeFqdn() }])
     if (utils.getFlag('ENFORCE_HTTP_MTLS')) {
       tc.set('tls.options.default.clientAuth.caFiles', [
