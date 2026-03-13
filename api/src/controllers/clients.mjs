@@ -6,10 +6,7 @@ import { currentUser } from '../rbac.mjs'
 import { uuid as generateUuid, randomString, hashPassword } from '#shared/crypto'
 
 /**
- * This client controller handles sending commands to clients
- *
- * That sounds more complicated than it is, all it does is
- * publish messages to the clients Kafka topic.
+ * This client controller handles endpoints used by Morio clients
  *
  * @returns {object} Controller - The cache controller object
  */
@@ -353,99 +350,6 @@ Controller.prototype.disableModule = async function (req, res) {
   const result = await new Host().disableClientModule(apikeyFromHeaders(req), req.params.module)
 
   return result ? res.status(204).send() : res.status(400).send()
-}
-
-/**
- * Send command to one or more clients
- *
- * @param {object} req - The request object from Express
- * @param {object} res - The response object from Express
- */
-Controller.prototype.sendCommand = async function (req, res) {
-  /*
-   * Validate input
-   */
-  const [valid, err] = await utils.validate(`req.client.command`, req.body)
-  if (!valid)
-    return utils.sendErrorResponse(res, 'morio.api.schema.violation', req.url, {
-      schema_violation: err?.message,
-    })
-
-  /*
-   * Is it a valid command
-   */
-  if (!['pull', 'push', 'reload', 'restart', 'report', 'stop'].includes(req.params.cmd)) {
-    return utils.sendErrorResponse(res, 'morio.api.schema.violation', req.url, {
-      schema_violation: `Not a valid command: ${req.params.cmd}`,
-    })
-  }
-
-  /*
-   * Grab a client command ID
-   */
-  const id = await new Host().getClientCommandId(valid.clients)
-
-  /*
-   * Then produce the Kafka message, don't await it
-   */
-  utils.produce('clients', {
-    command: req.params.cmd,
-    clients: valid.clients ? valid.clients : undefined,
-    id,
-  })
-
-  /*
-   * Finally return the command ID
-   */
-  return res.send({ id })
-}
-
-/**
- * Endpoint for clients to report the command status
- *
- * @param {object} req - The request object from Express
- * @param {object} res - The response object from Express
- */
-Controller.prototype.addCommandStatus = async function (req, res) {
-  /*
-   * Validate input
-   */
-  const [valid, err] = await utils.validate(`req.client.commandStatus`, req.body)
-  if (!valid)
-    return utils.sendErrorResponse(res, 'morio.api.schema.violation', req.url, {
-      schema_violation: err?.message,
-    })
-
-  /*
-   * Store status update, but don't await it
-   */
-  new Host().addClientCommandStatusUpdate(valid)
-
-  return res.status(204).send()
-}
-
-/**
- * Endpoint for users to retrieve info about a client command ID
- *
- * @param {object} req - The request object from Express
- * @param {object} res - The response object from Express
- */
-Controller.prototype.getCommandInfo = async function (req, res) {
-  const command = await new Host().getClientCommand(req.params.id)
-
-  return command ? res.send(command) : utils.sendErrorResponse(res, 'morio.api.db.404', req.url)
-}
-
-/**
- * Endpoint for users to retrieve the command status for client command ID
- *
- * @param {object} req - The request object from Express
- * @param {object} res - The response object from Express
- */
-Controller.prototype.getCommandStatus = async function (req, res) {
-  const updates = await new Host().getClientCommandStatusUpdates(req.params.id)
-
-  return res.send(updates)
 }
 
 /**

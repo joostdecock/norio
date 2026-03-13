@@ -265,20 +265,6 @@ export const resolveServiceConfiguration = ({ utils }) => {
         info TEXT,
         FOREIGN KEY (group_id) REFERENCES inventory_groups(id)
       )`,
-      client_commands: `CREATE table client_commands (
-        id INTEGER PRIMARY KEY,
-        clients TEXT,
-        created_at DATETIME
-      )`,
-      client_command_status: `CREATE table client_command_status (
-        id INTEGER PRIMARY KEY,
-        host TEXT NOT NULL,
-        cid INTEGER,
-        created_at DATETIME,
-        status TEXT,
-        FOREIGN KEY (host) REFERENCES inventory_hosts(id),
-        FOREIGN KEY (cid) REFERENCES client_commands(id)
-      )`,
       oidc_provider_clients: `CREATE table oidc_provider_clients (
         id TEXT NOT NULL PRIMARY KEY,
         redirect_uris TEXT,

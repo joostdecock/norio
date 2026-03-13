@@ -65,27 +65,7 @@ export function routes(app) {
   app.delete(`/clients/:uuid`, abac.client, Clients.unjoin)
 
   /*
-   * Endpoint for clients to report the command status
-   */
-  app.post(`/clients/cmdstatus`, abac.client, Clients.addCommandStatus)
-
-  /*
-   * Endpoint to retrieve the command info
-   */
-  app.get(`/clients/cmd/:id`, abac.operator, Clients.getCommandInfo)
-
-  /*
-   * Endpoint to retrieve the command status
-   */
-  app.get(`/clients/cmdstatus/:id`, abac.operator, Clients.getCommandStatus)
-
-  /*
    * Endpoint to generate a client invite
    */
   app.post(`/clients/invite/:type`, abac.operator, Clients.createInvite)
-
-  /*
-   * Send a command to one (or more, or all) clients
-   */
-  app.put(`/clients/cmd/:cmd`, abac.operator, Clients.sendCommand)
 }

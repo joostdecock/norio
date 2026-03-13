@@ -239,14 +239,6 @@ export const schema = {
     uuid: uuid.optional(),
     info: client,
   }),
-  'req.client.command': Joi.object({
-    clients: Joi.alternatives().try(Joi.boolean().valid(false), Joi.array().items(uuid)).required(),
-  }),
-  'req.client.commandStatus': Joi.object({
-    uuid: uuid.required(),
-    id: Joi.number(),
-    status: Joi.string().allow('start', 'done', 'error').required(),
-  }),
   // TODO: Lock this down further
   'req.certificate.create': Joi.object({
     certificate: Joi.object({
@@ -582,11 +574,6 @@ export const schema = {
     secret: Joi.string(),
     cluster: Joi.string().hostname(),
     brokers: Joi.array().items(Joi.string()),
-  }),
-  'res.client.command': Joi.object({
-    command: Joi.string().valid('pull', 'push'),
-    clients: Joi.alternatives().try(Joi.boolean().valid(false), Joi.array().items(uuid)).required(),
-    id: Joi.number(),
   }),
   'res.ratelimits': Joi.object({
     ip: Joi.string().ip({ version: ['ipv4'], cidr: 'forbidden' }),

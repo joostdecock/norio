@@ -1291,47 +1291,6 @@ Host.prototype.normalizeMac = function (mac) {
     .join(':') // Glue back together with ':' characters
 }
 
-Host.prototype.getClientCommandStatusUpdates = async function (cid) {
-  const result = await utils.db.read(`SELECT * FROM client_command_status WHERE cid=:cid`, { cid })
-  const updates = []
-  if (result[0] === 200 && result[1]?.results?.[0]?.values) {
-    const fields = result[1].results[0].columns
-    for (const row of result[1].results[0].values) {
-      const update = {}
-      for (const i in fields) update[fields[i]] = row[i]
-      updates.push(update)
-    }
-  }
-
-  return updates
-}
-
-Host.prototype.getClientCommand = async function (id) {
-  const result = await utils.db.read(`SELECT * FROM client_commands WHERE id=:id`, { id })
-
-  if (result[0] === 200 && result[1]?.results?.[0]?.values) {
-    const fields = result[1].results[0].columns
-    for (const row of result[1].results[0].values) {
-      const info = {}
-      for (const i in fields) info[fields[i]] = row[i]
-      return info
-    }
-  }
-
-  return false
-}
-
-Host.prototype.addClientCommandStatusUpdate = async function ({ uuid, id, status }) {
-  const result = await utils.db.write(
-    `INSERT INTO client_command_status (host, cid, status, created_at) VALUES(:uuid, :id, :status, :createdAt)`,
-    { uuid, id, status, createdAt: new Date() }
-  )
-
-  return result[0] === 200 && result[1]?.results?.[0]?.last_insert_id
-    ? true
-    : log.warn({ uuid, id, status }, `Failed to write client command status update`)
-}
-
 /**
  * Removes a host from the inventory
  *
@@ -1649,30 +1608,4 @@ Host.prototype.ensureVarSecrecy = function (key, val) {
   }
 
   return [key, val]
-}
-
-/**
- * Creates a client command entry and returns the ID
- *
- * @return {number} id - The client command ID
- */
-Host.prototype.getClientCommandId = async function (clients = false) {
-  const result = await utils.db.write(
-    `INSERT INTO client_commands (created_at, clients) VALUES (:createdAt, :clients)`,
-    { createdAt: new Date(), clients: Array.isArray(clients) ? JSON.stringify(clients) : null }
-  )
-
-  // Clean up old records while we're at it
-  this.cleanupClientCommands()
-
-  return result[0] === 200 && result[1].results?.[0]?.last_insert_id
-    ? result[1].results[0].last_insert_id
-    : false
-}
-
-Host.prototype.cleanupClientCommands = async function () {
-  await utils.db.write([
-    [`DELETE FROM client_commands WHERE datetime(created_at) < datetime('none', '-4 hours')`],
-    [`DELETE FROM client_command_data WHERE datetime(created_at) < datetime('none', '-4 hours')`],
-  ])
 }

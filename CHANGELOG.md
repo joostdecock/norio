@@ -11,6 +11,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - [api] Extend timeout when asking core to reseed
 
+## Removed
+- [api] Removed the client listener endpoints
+- [db] Removed the client listener tables
+- [client] Removed the client listener capability
+
 ## [0.10.1] - 2026-02-25
 
 ### Added
