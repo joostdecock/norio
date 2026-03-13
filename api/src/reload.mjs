@@ -64,6 +64,11 @@ export async function reloadConfiguration(app) {
     utils.setKeys(data.keys)
     utils.setSettings(data.settings)
     utils.setSanitizedSettings(data.sanitized_settings)
+    /*
+     * Evict cached OIDC clients so any provider config changes take effect immediately.
+     * Clients are rebuilt on next login attempt via autodiscovery.
+     */
+    utils.clearOidcClients()
   }
 
   /*

@@ -264,13 +264,29 @@ utils.getNodeSerial = () => store.get('state.node.serial', false)
  */
 utils.getNodeUuid = () => store.get('state.node.uuid')
 
+/*
+ * OIDC client cache TTL — clients are rebuilt via autodiscovery after this interval
+ * to pick up key rotations and endpoint changes. 1 hour is a safe default.
+ */
+const OIDC_CLIENT_CACHE_TTL = 3_600_000 // 1 hour
+
 /**
  * Helper method to get an OIDC client for a given OIDC identity provider ID
  *
+ * Returns false (triggering a rebuild) if the client is older than OIDC_CLIENT_CACHE_TTL.
+ *
  * @param {string} id - The id of the oidc identity provider
- * @returnb {object|bool} client - The client if found, or fase when not
+ * @return {object|bool} client - The client if found and fresh, or false when not
  */
-utils.getOidcClient = (id) => store.get(['oidc', 'clients', id], false)
+utils.getOidcClient = (id) => {
+  const entry = store.get(['oidc', 'clients', id], false)
+  if (!entry) return false
+  if (Date.now() - entry.cachedAt > OIDC_CLIENT_CACHE_TTL) {
+    store.unset(['oidc', 'clients', id])
+    return false
+  }
+  return entry.client
+}
 
 /**
  * Helper method to get OIDC PKCE data from the database
@@ -505,14 +521,25 @@ utils.setOidcPkce = async (id, state, data) => {
 }
 
 /**
- * Helper method to store OIDC clients
+ * Helper method to store OIDC clients with a cache timestamp
  *
  * @param {string} id - The id of the OIDC identity provider
- * @param {object} client - The OIDC cient
+ * @param {object} client - The OIDC client
  * @return {object} utils - The utils instance, making this method chainable
  */
 utils.setOidcClient = (id, client) => {
-  store.set(['oidc', 'clients', id], client)
+  store.set(['oidc', 'clients', id], { client, cachedAt: Date.now() })
+  return utils
+}
+
+/**
+ * Evict all cached OIDC clients so they are rebuilt on next use.
+ * Called on settings reload so config changes take effect immediately.
+ *
+ * @return {object} utils - The utils instance, making this method chainable
+ */
+utils.clearOidcClients = () => {
+  store.unset('oidc.clients')
   return utils
 }
 
