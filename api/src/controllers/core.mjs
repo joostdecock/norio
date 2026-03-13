@@ -232,15 +232,6 @@ Controller.prototype.exportKeys = async function (req, res) {
 
   return res.status(status).send(result)
 }
-/**
- * Stream service logs
- *
- * @param {object} req - The request object from Express
- * @param {object} res - The response object from Express
- */
-Controller.prototype.streamServiceLogs = async function (req, res) {
-  return await utils.coreClient.streamGet(`/logs/${req.params.service}`, res)
-}
 
 /**
  * Loads the current (sanitized) settings
