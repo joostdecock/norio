@@ -265,6 +265,13 @@ export const resolveServiceConfiguration = ({ utils }) => {
         info TEXT,
         FOREIGN KEY (group_id) REFERENCES inventory_groups(id)
       )`,
+      oidc_pkce: `CREATE TABLE oidc_pkce (
+        state TEXT NOT NULL PRIMARY KEY,
+        provider_id TEXT NOT NULL,
+        verifier TEXT NOT NULL,
+        role TEXT,
+        created_at DATETIME NOT NULL DEFAULT (datetime('now'))
+      )`,
       oidc_provider_clients: `CREATE table oidc_provider_clients (
         id TEXT NOT NULL PRIMARY KEY,
         redirect_uris TEXT,

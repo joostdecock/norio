@@ -59,7 +59,7 @@ export async function oidc(id, req, res) {
    * Set up PKCE - We use this to link this initial redirect to the incoming callback request
    */
   const pkce = generatePkce()
-  utils.setOidcPkce(id, pkce.state, {
+  await utils.setOidcPkce(id, pkce.state, {
     // We need to pass the verifier in the callback
     verifier: pkce.verifier,
     // We need to keep track of the requested role
@@ -91,7 +91,7 @@ export async function oidcCallbackHandler(req, res) {
    */
   const provider = utils.getSettings(['iam', 'providers', req.params.provider_id], false)
   const client = await getClient(req.params.provider_id)
-  const pkce = utils.getOidcPkce(req.params.provider_id, req.query.state, false)
+  const pkce = await utils.getOidcPkce(req.params.provider_id, req.query.state)
 
   /*
    * Do not continue if we cannot find the client or provider config
@@ -102,7 +102,7 @@ export async function oidcCallbackHandler(req, res) {
    * Consume the PKCE state immediately — it is single-use.
    * This prevents replay attacks and avoids an in-memory leak.
    */
-  utils.clearOidcPkce(req.params.provider_id, req.query.state)
+  await utils.clearOidcPkce(req.params.provider_id, req.query.state)
 
   /*
    * Perform the callback for the Authorization Server's authorization response

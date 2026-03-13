@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - [api] Extend timeout when asking core to reseed
+- [api] Store OIDC state in database table so we can support auth sessions across cluster nodes
 
 ## Removed
 - [api] Removed the OIDC provider funtionality

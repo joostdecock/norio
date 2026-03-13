@@ -273,12 +273,27 @@ utils.getNodeUuid = () => store.get('state.node.uuid')
 utils.getOidcClient = (id) => store.get(['oidc', 'clients', id], false)
 
 /**
- * Helper method to get an OIDC PKCE data
+ * Helper method to get OIDC PKCE data from the database
  *
  * @param {string} id - The id of the oidc identity provider
- * @returnb {object|bool} client - The client if found, or fase when not
+ * @param {string} state - The OIDC state parameter
+ * @return {object|bool} pkce - The PKCE data if found, or false when not
  */
-utils.getOidcPkce = (id, state) => store.get(['oidc', 'pkce', id, state], false)
+utils.getOidcPkce = async (id, state) => {
+  if (!utils.db) return store.get(['oidc', 'pkce', id, state], false)
+  const [status, result] = await utils.db.read(
+    `SELECT verifier, role FROM oidc_pkce WHERE state=:state AND provider_id=:provider_id AND created_at > datetime('now', '-10 minutes')`,
+    { state: String(state), provider_id: String(id) }
+  )
+  if (status !== 200) return false
+  const cols = result?.results?.[0]?.columns
+  const rows = result?.results?.[0]?.values
+  if (!cols || !rows || rows.length === 0) return false
+  const row = rows[0]
+  const obj = {}
+  for (const i in cols) obj[cols[i]] = row[i]
+  return { verifier: obj.verifier, role: obj.role }
+}
 
 /**
  * Helper method to get the API prefix
@@ -463,14 +478,29 @@ utils.setNodeUuid = (uuid) => {
 }
 
 /**
- * Helper method to store OIDC clients
+ * Helper method to store OIDC PKCE data in the database
  *
  * @param {string} id - The id of the OIDC identity provider
  * @param {string} state - The state parameter in the OIDC flow
+ * @param {object} data - The PKCE data to store (verifier, role)
  * @return {object} utils - The utils instance, making this method chainable
  */
-utils.setOidcPkce = (id, state, data) => {
-  store.set(['oidc', 'pkce', id, state], data)
+utils.setOidcPkce = async (id, state, data) => {
+  if (!utils.db) {
+    store.set(['oidc', 'pkce', id, state], data)
+    return utils
+  }
+  // Prune stale entries (older than 10 minutes) to avoid unbounded growth
+  await utils.db.write(`DELETE FROM oidc_pkce WHERE created_at < datetime('now', '-10 minutes')`)
+  await utils.db.write(
+    `INSERT OR REPLACE INTO oidc_pkce (state, provider_id, verifier, role) VALUES (:state, :provider_id, :verifier, :role)`,
+    {
+      state: String(state),
+      provider_id: String(id),
+      verifier: String(data.verifier),
+      role: data.role ? String(data.role) : null,
+    }
+  )
   return utils
 }
 
@@ -630,9 +660,21 @@ utils.asString = (input) => {
 }
 
 /**
- * Clear OIDC PKCE data after an OIDC flow
+ * Clear OIDC PKCE data after an OIDC flow (single-use enforcement)
+ *
+ * @param {string} id - The id of the OIDC identity provider
+ * @param {string} state - The OIDC state parameter
  */
-utils.clearOidcPkce = (id, state) => store.unset(['oidc', 'pkce', id, state])
+utils.clearOidcPkce = async (id, state) => {
+  if (!utils.db) {
+    store.unset(['oidc', 'pkce', id, state])
+    return
+  }
+  await utils.db.write(`DELETE FROM oidc_pkce WHERE state=:state AND provider_id=:provider_id`, {
+    state: String(state),
+    provider_id: String(id),
+  })
+}
 
 /*
  * Token epoch — nuclear JWT revocation
