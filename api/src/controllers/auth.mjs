@@ -12,12 +12,6 @@ import { Buffer } from 'node:buffer'
  * List of allowListed URLs that do not require authentication
  */
 const allowedUrisBase = [
-  `/oidc/.well-known/openid-configuration`,
-  `/oidc/jwks`,
-  `/oidc/me`,
-  `/oidc/token`,
-  `/oidc/session/end`,
-  `/oidc/session/end/confirm`,
   `/activate-account`,
   `/activate-mfa`,
   `/ca/certificates`,
@@ -61,9 +55,6 @@ const allowedUriPatterns = [
   /^\/docs/,
   /^\/coverage/,
   /^\/callback\/oidc\/.*/,
-  /^\/oidc\/auth.*/,
-  /^\/oidc\/interaction\/.*/,
-  /^\/interaction\/.*/,
 ]
 
 /**
