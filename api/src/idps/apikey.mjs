@@ -32,6 +32,13 @@ export async function apikey(id, data) {
       return [false, 'morio.api.account.credentials.mismatch']
 
     /*
+     * Only active, non-expired keys can authenticate
+     */
+    if (apikey.status !== 'active') return [false, 'morio.api.account.disabled']
+    if (apikey.expires_at && new Date(apikey.expires_at) < new Date())
+      return [false, 'morio.api.account.apikey.expired']
+
+    /*
      * Verify the password
      */
     const passwordOk = verifyPassword(data.api_key_secret, apikey.secret)

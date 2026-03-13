@@ -1,7 +1,7 @@
 import qrcode from 'qrcode'
 import { authenticator } from '@otplib/preset-default'
 import { hash } from '#shared/crypto'
-import { utils } from './utils.mjs'
+import { utils, log } from './utils.mjs'
 
 /*
  * Colors to replace in the generated SVG so that the SVG
@@ -34,7 +34,7 @@ export const mfa = {
         color: { dark, light },
       })
     } catch (err) {
-      console.log(err)
+      log.warn(err, 'Failed to generate MFA QR code')
     }
     svg = svg
       .replace(dark, 'currentColor')

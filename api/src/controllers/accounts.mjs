@@ -299,8 +299,8 @@ Controller.prototype.activateMfa = async function (req, res) {
   /*
    * Verify MFA token
    */
-  const result = await mfa.verify(valid.token, await utils.decrypt(pending.mfa))
-  if (!result)
+  const [mfaPassed] = await mfa.verify(valid.token, await utils.decrypt(pending.mfa))
+  if (!mfaPassed)
     return utils.sendErrorResponse(res, 'morio.api.account.credentials.mismatch', req.url)
 
   /*

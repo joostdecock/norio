@@ -33,6 +33,11 @@ export async function local(id, data) {
     if (!account) return [false, 'morio.api.account.unknown']
 
     /*
+     * Only active accounts can log in
+     */
+    if (account.status !== 'active') return [false, 'morio.api.account.disabled']
+
+    /*
      * Verify the password
      */
     const passwordOk = verifyPassword(data.password, account.password)
