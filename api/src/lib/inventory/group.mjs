@@ -164,29 +164,15 @@ Group.prototype.removeHostFromGroup = async function (host, group) {
   return
 }
 
-Group.prototype.removeHostFromGroup = async function (host, group) {
-  log.debug(`Removing host ${host} from group ${group}`)
-  /*
-   * Remove from the database
-   */
-  await utils.db.write(
-    `DELETE FROM inventory_group_host WHERE member_id=:host AND group_id=:group`,
-    { host, group }
-  )
-
-  return
-}
-
 Group.prototype.removeGroupFromGroup = async function (member, group) {
   log.debug(`Removing group ${member} from group ${group}`)
   /*
    * Remove from the database
    */
-  const result = await utils.db.write(
+  await utils.db.write(
     `DELETE FROM inventory_group_group WHERE member_id=:member AND group_id=:group`,
     { member, group }
   )
-  log.todo(result)
 
   return
 }
@@ -478,8 +464,13 @@ Group.prototype.loadGroupMembers = async function (id) {
 Group.prototype.delete = async function (id = false) {
   const result = await deleteRecord('inventory_groups', id)
 
-  // Also remove this group as a member of other groups
+  // Remove all group memberships involving this group
   await utils.db.write(`DELETE FROM inventory_group_group WHERE member_id = :id`, { id })
+  await utils.db.write(`DELETE FROM inventory_group_group WHERE group_id = :id`, { id })
+  // Remove all host memberships in this group
+  await utils.db.write(`DELETE FROM inventory_group_host WHERE group_id = :id`, { id })
+  // Remove all group variables belonging to this group
+  await utils.db.write(`DELETE FROM inventory_groupvars WHERE group_id = :id`, { id })
 
   return result
 }
