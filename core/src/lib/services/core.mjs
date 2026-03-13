@@ -174,7 +174,7 @@ export const service = {
        * We do this here because it happens in the restart lifecycle hook
        * but core is never restarted
        */
-      ensureTraefikDynamicConfiguration('core')
+      ensureTraefikDynamicConfiguration(resolveServiceConfiguration('core', { utils }))
 
       /*
        * We need a CA before we can do anything fancy
