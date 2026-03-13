@@ -57,7 +57,6 @@ export const service = {
          * although not if this is merely a heartbeat check
          */
         if (!hookParams.heartbeat) await ensurePipelines()
-        await ensurePipelines()
         return true
       }
 
