@@ -37,9 +37,12 @@ export function currentProvider(req) {
   const provider = req.headers['x-morio-provider']
 
   /*
-   * The MRT provider is always allowed unless disabled by a feature flag
+   * Built-in providers are always valid regardless of what is in iam.providers,
+   * subject to any feature-flag overrides.
    */
   if (provider === 'mrt') return utils.getFlag('DISABLE_IDP_MRT') ? false : 'mrt'
+  if (provider === 'apikey') return utils.getFlag('DISABLE_IDP_APIKEY') ? false : 'apikey'
+  if (provider === 'ccdb') return 'ccdb' // internal cross-cluster DB auth, always valid
 
   /*
    * Only allow providers that are currently configured
@@ -51,7 +54,10 @@ export function currentProvider(req) {
  * Helper method to get the current user+provider (aka account)
  */
 export function currentAccount(req) {
-  return `${currentUser(req, true)}@${currentProvider(req)}`
+  const user = currentUser(req, true)
+  const provider = currentProvider(req)
+  if (!user || !provider) return false
+  return `${user}@${provider}`
 }
 
 /**

@@ -53,6 +53,15 @@ function ruleMatches(context, when) {
 
   // All top-level conditions must match (AND logic)
   const conditions = ['url', 'method', 'role', 'user', 'provider', 'label']
+
+  // Warn about unknown keys — they are silently ignored and could indicate a typo
+  // that makes a rule less restrictive than intended
+  for (const key of Object.keys(when)) {
+    if (!conditions.includes(key)) {
+      log.warn(`Access policy 'when' block contains unknown key "${key}" — it will be ignored`)
+    }
+  }
+
   for (const condition of conditions) {
     if (condition in when) {
       // Only label holds an array
@@ -84,12 +93,21 @@ function matchCondition(contextValue, conditionDef, isArray = false) {
   // Complex condition with or/and/or_not/and_not
   if (typeof conditionDef === 'object') {
     // Check for simple matcher: { is: "value", glob: "pattern", regex: "pattern" }
-    if ('is' in conditionDef || 'glob' in conditionDef || 'regex' in conditionDef) {
-      return matchPattern(contextValue, conditionDef, false, isArray)
-    }
     // Check for simple NOT matcher: { is_not: "value", glob_not: "pattern", regex_not: "pattern" }
-    if ('is_not' in conditionDef || 'glob_not' in conditionDef || 'regex_not' in conditionDef) {
-      return matchPattern(contextValue, conditionDef, true, isArray)
+    //
+    // IMPORTANT: always pass negate=false here.  matchPattern's internal matchFn
+    // already handles the _not variants by returning the negated boolean directly.
+    // Passing negate=true would double-negate and completely invert the semantics
+    // (e.g. is_not: "admin" would match the admin user and reject everyone else).
+    if (
+      'is' in conditionDef ||
+      'glob' in conditionDef ||
+      'regex' in conditionDef ||
+      'is_not' in conditionDef ||
+      'glob_not' in conditionDef ||
+      'regex_not' in conditionDef
+    ) {
+      return matchPattern(contextValue, conditionDef, false, isArray)
     }
     // Check for logical operators
     if ('or' in conditionDef) return matchOr(contextValue, conditionDef.or, isArray)
