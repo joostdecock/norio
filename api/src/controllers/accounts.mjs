@@ -223,8 +223,11 @@ Controller.prototype.activate = async function (req, res) {
    * Does this account exist and is it in pending state??
    */
   const pending = await loadAccount('local', valid.username)
-  if (!pending) return utils.sendErrorResponse(res, 'morio.api.account.unknown', req.url)
-  if (pending.status !== 'pending')
+  /*
+   * Return the same error for "account not found" and "account not in pending state"
+   * to prevent username enumeration on this unauthenticated endpoint.
+   */
+  if (!pending || pending.status !== 'pending')
     return utils.sendErrorResponse(res, 'morio.api.account.state.invalid', req.url)
 
   /*
@@ -282,8 +285,11 @@ Controller.prototype.activateMfa = async function (req, res) {
    * Does this account exist and is it in pending state with an MFA secret set?
    */
   const pending = await loadAccount('local', valid.username)
-  if (!pending) return utils.sendErrorResponse(res, 'morio.api.account.unknown', req.url)
-  if (pending.status !== 'pending' || !pending.mfa)
+  /*
+   * Return the same error for "account not found" and "account not in pending state"
+   * to prevent username enumeration on this unauthenticated endpoint.
+   */
+  if (!pending || pending.status !== 'pending' || !pending.mfa)
     return utils.sendErrorResponse(res, 'morio.api.account.state.invalid', req.url)
 
   /*
