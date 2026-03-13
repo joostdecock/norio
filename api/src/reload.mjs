@@ -79,6 +79,11 @@ export async function reloadConfiguration(app) {
     utils.db = await createDbClient(utils, log)
     if (!utils.kv) utils.kv = createKvClient(utils, log)
   }
+
+  /*
+   * Ensure a token epoch exists and is cached for fast JWT validation.
+   */
+  await utils.initTokenEpoch()
   if (!utils.cache && utils.isTapWanted()) utils.cache = await createCacheClient(utils, log)
 
   /*

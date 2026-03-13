@@ -157,6 +157,7 @@ export async function oidcCallbackHandler(req, res) {
   /*
    * Generate JSON Web Token
    */
+  const epoch = utils.kv ? await utils.getTokenEpoch() : null
   const data = {
     user: username,
     role: pkce.role,
@@ -164,6 +165,7 @@ export async function oidcCallbackHandler(req, res) {
     provider: req.params.provider_id,
     node: utils.getNodeUuid(),
     cluster: utils.getClusterUuid(),
+    ...(epoch ? { epoch } : {}),
   }
   const labels = getLabels(req.params.provider_id, userInfo)
   if (labels) data.labels = labels

@@ -1,6 +1,7 @@
 import { Store, unshift } from '#shared/store'
 import { logger } from '#shared/logger'
 import { getPreset, inProduction } from '#config'
+import { randomString } from '#shared/crypto'
 import { errors } from '../errors.mjs'
 import { validate as validateMethod } from '../schema.mjs'
 import { restClient } from '#shared/network'
@@ -632,6 +633,59 @@ utils.asString = (input) => {
  * Clear OIDC PKCE data after an OIDC flow
  */
 utils.clearOidcPkce = (id, state) => store.unset(['oidc', 'pkce', id, state])
+
+/*
+ * Token epoch — nuclear JWT revocation
+ *
+ * Every issued JWT carries an `epoch` claim. When the epoch is rotated,
+ * all previously issued tokens are immediately rejected.
+ *
+ * The epoch is persisted in KV (RQLite) so it survives restarts, and
+ * cached in the in-process store for TOKEN_EPOCH_CACHE_TTL milliseconds
+ * to avoid a database lookup on every authenticated request.
+ */
+const TOKEN_EPOCH_CACHE_TTL = 30_000 // 30 seconds
+
+utils.getTokenEpoch = async () => {
+  const cached = store.get('token.epoch')
+  if (cached && Date.now() - cached.cachedAt < TOKEN_EPOCH_CACHE_TTL) return cached.value
+
+  // Cache miss or expired — re-fetch from KV
+  if (!utils.kv) return null
+  const result = await utils.kv.get('.internal/morio/token/epoch')
+  if (result[1] === null && result[0]) {
+    store.set('token.epoch', { value: result[0], cachedAt: Date.now() })
+    return result[0]
+  }
+
+  // KV read failed — return stale cache rather than rejecting all tokens
+  return cached?.value || null
+}
+
+utils.setTokenEpoch = async (epoch) => {
+  await utils.kv.set('.internal/morio/token/epoch', epoch)
+  store.set('token.epoch', { value: epoch, cachedAt: Date.now() })
+  return utils
+}
+
+/*
+ * Called once at startup (after KV is available) to ensure an epoch exists.
+ * If none is stored yet this is a fresh install, so we generate one.
+ * Either way the cache is warmed so the first auth check is free.
+ */
+utils.initTokenEpoch = async () => {
+  if (!utils.kv) return
+  const result = await utils.kv.get('.internal/morio/token/epoch')
+  if (result[1] === 404) {
+    const epoch = randomString(32)
+    await utils.kv.set('.internal/morio/token/epoch', epoch)
+    store.set('token.epoch', { value: epoch, cachedAt: Date.now() })
+    log.debug('Token epoch initialised')
+  } else if (result[1] === null && result[0]) {
+    store.set('token.epoch', { value: result[0], cachedAt: Date.now() })
+    log.debug('Token epoch loaded from KV')
+  }
+}
 
 /**
  * Returns a pre-configured API client, itself on object

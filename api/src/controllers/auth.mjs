@@ -1,5 +1,5 @@
 import { log, utils } from '../lib/utils.mjs'
-import { generateJwt } from '#shared/crypto'
+import { generateJwt, randomString } from '#shared/crypto'
 import jwt from 'jsonwebtoken'
 import { idps } from '../idps/index.mjs'
 import { availableRoles, isRoleAvailable } from '../rbac.mjs'
@@ -7,6 +7,8 @@ import { checkAccessPolicy } from '../abac.mjs'
 import { oidcCallbackHandler } from '../idps/oidc.mjs'
 import { isInSubnet } from 'is-in-subnet'
 import { Buffer } from 'node:buffer'
+import { loadAccount } from '../lib/account.mjs'
+import { loadApikey } from '../lib/apikey.mjs'
 
 /**
  * List of allowListed URLs that do not require authentication
@@ -56,6 +58,17 @@ const allowedUriPatterns = [
   /^\/coverage/,
   /^\/callback\/oidc\/.*/,
 ]
+
+/**
+ * Returns the current token epoch as a JWT claim object.
+ * Returns an empty object when the KV store is not yet available (e.g. ephemeral mode)
+ * so that JWT issuance never fails due to a missing epoch.
+ */
+async function epochClaim() {
+  if (!utils.kv) return {}
+  const epoch = await utils.getTokenEpoch()
+  return epoch ? { epoch } : {}
+}
 
 /**
  * This auth controller handles authentication in Morio
@@ -351,6 +364,7 @@ Controller.prototype.login = async function (req, res, form = false) {
       provider: req.body.provider,
       node: utils.getNodeUuid(),
       cluster: utils.getClusterUuid(),
+      ...(await epochClaim()),
     },
     key: utils.getKeys().private,
     passphrase: utils.getKeys().unseal,
@@ -395,6 +409,23 @@ Controller.prototype.renewToken = async function (req, res) {
    */
   if (payload) {
     /*
+     * Re-validate the underlying account/key before issuing a fresh token.
+     * This ensures that disabling an account or expiring an API key takes
+     * effect at renewal time even if the old token has not expired yet.
+     */
+    if (payload.provider === 'local') {
+      const username = payload.user.split('.').slice(1).join('.')
+      const account = await loadAccount('local', username)
+      if (!account || account.status !== 'active')
+        return utils.sendErrorResponse(res, 'morio.api.authentication.required', req.url)
+    } else if (payload.provider === 'apikey') {
+      const keyId = payload.user.split('.').slice(1).join('.')
+      const key = await loadApikey(keyId)
+      if (!key || key.status !== 'active' || (key.expires_at && new Date(key.expires_at) < new Date()))
+        return utils.sendErrorResponse(res, 'morio.api.authentication.required', req.url)
+    }
+
+    /*
      * Generate JSON Web Token
      */
     const jwt = await generateJwt({
@@ -404,6 +435,7 @@ Controller.prototype.renewToken = async function (req, res) {
         available_roles: availableRoles(payload.highest_role),
         highest_role: payload.highest_role,
         provider: payload.provider,
+        ...(await epochClaim()),
       },
       key: utils.getKeys().private,
       passphrase: utils.getKeys().unseal,
@@ -519,6 +551,7 @@ Controller.prototype.getCcdbToken = async function (req, res) {
       role: 'ccdb',
       node: utils.getNodeUuid(),
       cluster: utils.getClusterUuid(),
+      ...(await epochClaim()),
     },
     key: utils.getKeys().private,
     passphrase: utils.getKeys().unseal,
@@ -635,6 +668,7 @@ Controller.prototype.getCustomToken = async function (req, res) {
     api_key: credKey,
     node: utils.getNodeUuid(),
     cluster: utils.getClusterUuid(),
+    ...(await epochClaim()),
     ...container,
   }
   if (body.sub) data.sub = body.sub
@@ -668,25 +702,51 @@ Controller.prototype.getCustomToken = async function (req, res) {
  *
  * @param {object} token - The token to verify
  */
-export const verifyToken = (token) => {
+export const verifyToken = async (token) => {
   if (!token || typeof token !== 'string' || token.length < 24) return false
   const publicKey = utils.getKeys()?.public
+  if (!publicKey) return false
 
-  return publicKey
-    ? new Promise((resolve) =>
-        jwt.verify(
-          token,
-          publicKey.trim(),
-          {
-            cluster: utils.getClusterUuid(),
-          },
-          (err, payload) => {
-            if (err) log.warn(err)
-            return resolve(err ? false : payload)
-          }
-        )
-      )
-    : false
+  const payload = await new Promise((resolve) =>
+    jwt.verify(
+      token,
+      publicKey.trim(),
+      { cluster: utils.getClusterUuid() },
+      (err, payload) => {
+        if (err) log.warn(err)
+        return resolve(err ? false : payload)
+      }
+    )
+  )
+
+  if (!payload) return false
+
+  /*
+   * Epoch check — rejects all tokens issued before the last rotation.
+   * Only enforced once the KV store is available (not in ephemeral mode).
+   */
+  if (utils.kv) {
+    const currentEpoch = await utils.getTokenEpoch()
+    if (currentEpoch && payload.epoch !== currentEpoch) {
+      log.debug('JWT rejected: epoch mismatch')
+      return false
+    }
+  }
+
+  return payload
+}
+
+/**
+ * Rotate the token epoch, immediately invalidating all currently issued JWTs.
+ *
+ * @param {object} req - The request object from Express
+ * @param {object} res - The response object from Express
+ */
+Controller.prototype.rotateTokenEpoch = async function (req, res) {
+  const newEpoch = randomString(32)
+  await utils.setTokenEpoch(newEpoch)
+  log.info('Token epoch rotated — all previously issued JWTs are now invalid')
+  return res.status(200).send({ rotated: true })
 }
 
 function redirectPath(req, to) {

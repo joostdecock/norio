@@ -49,6 +49,11 @@ export function routes(app) {
   app.post(`/token/custom`, Auth.getCustomToken)
 
   /*
+   * Rotate the token epoch — immediately invalidates all currently issued JWTs
+   */
+  app.post(`/token/epoch/rotate`, abac.operator, Auth.rotateTokenEpoch)
+
+  /*
    * Whoami/ping check
    */
   app.get(`/whoami`, abac.user, Auth.whoami)

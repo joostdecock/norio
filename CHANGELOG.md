@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- [api] Added token epoch support
+
 ### Changed
 - [api] Require API key on custom token endpoint
 
