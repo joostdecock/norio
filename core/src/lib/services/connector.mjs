@@ -77,16 +77,10 @@ export const service = {
     restart: (hookParams) => defaultRestartServiceHook('connector', hookParams),
     /**
      * Lifecycle hook for anything to be done prior to creating the container
-     *
-     * Write out the logstash.yml file as it will be volume-mapped,
-     * so we need to write it to disk first so it's available
      */
     precreate: ensureLocalPrerequisites,
     /**
      * Lifecycle hook for anything to be done prior to creating the container
-     *
-     * Write out the logstash.yml file as it will be volume-mapped,
-     * so we need to write it to disk first so it's available
      */
     predefer: ensureLocalPrerequisites,
     prestart: async () => {
@@ -102,21 +96,6 @@ async function ensureLocalPrerequisites() {
    * Generate key and certificate for mTLS
    */
   await ensureServiceCertificate('connector', false)
-
-  /*
-   * Write out vector.yaml based on the settings
-  const config = utils.getMorioServiceConfig('connector', false)
-  if (config) {
-    const file = '/etc/morio/connector/vector.yaml'
-    log.debug('Connector: Creating config file')
-    await writeJsonFile(file, {
-      ...config.vector,
-      sources: utils.getSettings('connector.sources', {}),
-      transforms: utils.getSettings('connector.transforms', {}),
-      sinks: utils.getSettings('connector.sinks', {}),
-    }, log, 0o644)
-  }
-   */
 
   /*
    * Make sure the data directory exists, and is writable
