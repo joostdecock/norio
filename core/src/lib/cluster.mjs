@@ -1,6 +1,6 @@
 // Shared imports
 import { testUrl } from '#shared/network'
-import { attempt } from '#shared/utils'
+import { attempt, cloneAsPojo } from '#shared/utils'
 import { serviceCodes } from '#shared/errors'
 import { serviceOrder, ephemeralServiceOrder } from '#config'
 // Core imports
@@ -11,10 +11,13 @@ import {
   dataWithChecksum,
   validDataWithChecksum,
   loadClusterDataFromDisk,
+  writeStateFile,
 } from './services/core.mjs'
 import { validate } from '#lib/validation'
 import { reload } from '../reload.mjs'
 import { writeJsonFile } from '#shared/fs'
+import { hash } from '#shared/crypto'
+import { applyOverlayFiles } from '#shared/loaders'
 
 /*
  * Helper method to update the cluster state
@@ -793,21 +796,23 @@ export async function pullClusterData(remote) {
     }
 
     log.info(`Updating cluster config from sync result`)
-    log.debug(`Writing updated key data to morio.keys`)
     let written = false
     try {
-      await writeJsonFile(
-        `/etc/morio/keys.${incomingKeysSerial}.json`,
-        result.data.keys,
-        log,
-        0o600
-      )
-      await writeJsonFile(
-        `/etc/morio/settings.${incomingSettingsSerial}.json`,
-        result.data.settings,
-        log,
-        0o600
-      )
+      await writeJsonFile('/etc/morio/keys.json', result.data.keys, log, 0o600)
+      await writeJsonFile('/etc/morio/settings.json', result.data.settings, log, 0o600)
+
+      /*
+       * Update the state file so the serial and hash are consistent with what
+       * loadSettingsFromDisk will compute on the next reload.
+       */
+      const resolved = await applyOverlayFiles(cloneAsPojo(result.data.settings), log)
+      const settingsHash = hash(JSON.stringify(resolved))
+      await writeStateFile({
+        keys_serial: incomingKeysSerial,
+        settings_serial: incomingSettingsSerial,
+        settings_hash: settingsHash,
+      })
+
       written = true
     } catch (err) {
       log.error(err, `Failed to write synced data to disk`)

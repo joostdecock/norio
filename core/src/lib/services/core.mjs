@@ -25,6 +25,17 @@ import { forceUpdateRunningServicesState } from '../docker.mjs'
 import { createDbClient } from '#shared/db'
 import { createKvClient } from '#shared/kv'
 
+const STATE_FILE = '/etc/morio/morio.state.json'
+
+async function readStateFile() {
+  return (await readJsonFile(STATE_FILE)) || {}
+}
+
+export async function writeStateFile(patch) {
+  const current = await readStateFile()
+  return await writeJsonFile(STATE_FILE, { ...current, ...patch })
+}
+
 /*
  * This service object holds the service name,
  * and a hooks property with the various lifecycle hook methods
@@ -195,110 +206,172 @@ export const service = {
 }
 
 /*
- * Find the most recent timestamp config file that exists on disk
- */
-async function getConfigFileSerial(filename = 'settings') {
-  // Do not allow reading anything else but what we expect
-  const files = ['settings', 'keys', 'subca']
-  if (!files.includes(filename)) throw `Not reading ${filename} from disk. Rather die instead.`
-
-  const serial = ((await readDirectory(`/etc/morio`)) || [])
-    .filter((file) => new RegExp(`${filename}.[0-9]+.json`).test(file))
-    .map((file) => file.split('.')[1])
-    .sort()
-    .pop()
-
-  return Number(serial)
-}
-
-/*
- * Find the most recent settings serial file that exists on disk
+ * Read the settings serial from the state file
  */
 async function getSettingsSerial(updateState = true) {
-  const serial = await getConfigFileSerial('settings')
+  const state = await readStateFile()
+  const serial = state.settings_serial || false
   if (updateState) utils.setSettingsSerial(serial)
-
   return serial
 }
 
 /*
- * Find the most recent keys serial file that exists on disk
+ * Read the keys serial from the state file
  */
 async function getKeysSerial(updateState = true) {
-  const serial = await getConfigFileSerial('keys')
+  const state = await readStateFile()
+  const serial = state.keys_serial || false
   if (updateState) utils.setKeysSerial(serial)
-
   return serial
 }
 
 /*
- * Find the most recent subca serial file that exists on disk
+ * Find the most recent subca serial file that exists on disk.
+ * Subca files retain timestamp-based naming since multiple pending CSRs can coexist.
  */
 async function getSubcaSerial() {
-  return await getConfigFileSerial('subca')
+  const serial = ((await readDirectory('/etc/morio')) || [])
+    .filter((file) => /^subca\.[0-9]+\.json$/.test(file))
+    .map((file) => Number(file.split('.')[1]))
+    .sort((a, b) => a - b)
+    .pop()
+  return serial || false
+}
+
+/*
+ * One-time migration from legacy timestamped filenames (settings.N.json, keys.N.json)
+ * to the canonical fixed filenames (settings.json, keys.json) introduced in this version.
+ * Safe to call on every boot — exits immediately once settings.json exists.
+ */
+async function migrateSettingsFilesIfNeeded() {
+  const alreadyMigrated = await readJsonFile('/etc/morio/settings.json')
+  if (alreadyMigrated) return
+
+  const allFiles = (await readDirectory('/etc/morio')) || []
+
+  const oldSettingsSerial = allFiles
+    .filter((f) => /^settings\.[0-9]+\.json$/.test(f))
+    .map((f) => Number(f.split('.')[1]))
+    .sort((a, b) => a - b)
+    .pop()
+
+  if (!oldSettingsSerial) return // Fresh install, nothing to migrate
+
+  log.info(`Migrating settings.${oldSettingsSerial}.json → settings.json`)
+  const oldSettings = await readJsonFile(`/etc/morio/settings.${oldSettingsSerial}.json`)
+  if (oldSettings) await writeJsonFile('/etc/morio/settings.json', oldSettings)
+
+  const oldKeysSerial = allFiles
+    .filter((f) => /^keys\.[0-9]+\.json$/.test(f))
+    .map((f) => Number(f.split('.')[1]))
+    .sort((a, b) => a - b)
+    .pop()
+
+  if (oldKeysSerial) {
+    log.info(`Migrating keys.${oldKeysSerial}.json → keys.json`)
+    const oldKeys = await readJsonFile(`/etc/morio/keys.${oldKeysSerial}.json`)
+    if (oldKeys) await writeJsonFile('/etc/morio/keys.json', oldKeys, log, 0o600)
+  }
+
+  /*
+   * Pre-compute the hash so the first load after migration does not trigger a
+   * spurious serial bump (the hash check in loadSettingsFromDisk needs a baseline).
+   */
+  if (oldSettings) {
+    const resolved = await applyOverlayFiles(cloneAsPojo(oldSettings), log)
+    const settingsHash = hash(JSON.stringify(resolved))
+    await writeStateFile({
+      settings_serial: oldSettingsSerial,
+      settings_hash: settingsHash,
+      ...(oldKeysSerial ? { keys_serial: oldKeysSerial } : {}),
+    })
+  }
+
+  log.info('Migration to new settings format complete. Legacy timestamped files can be removed manually.')
 }
 
 /**
- * Loads the most recent Morio settings file from disk
+ * Loads the Morio settings from disk.
+ *
+ * Uses fixed filenames (settings.json, keys.json) with serials tracked in
+ * morio.state.json. If the settings file content has changed since the last
+ * recorded hash (e.g. dropped via infrastructure-as-code), a new serial is
+ * automatically assigned so the cluster can detect the update.
  */
 async function loadSettingsFromDisk(updateState = true) {
-  const serial = await getSettingsSerial(updateState)
+  /*
+   * One-time migration from legacy timestamped filenames on first boot after upgrade.
+   */
+  await migrateSettingsFilesIfNeeded()
 
   /*
    * Node data is created even in ephemeral mode
    */
-  const node = await readJsonFile(`/etc/morio/node.json`)
+  const node = await readJsonFile('/etc/morio/node.json')
 
   /*
-   * If there's no settings on disk, we're in ephemeral mode
+   * Read from the canonical fixed-name settings file
    */
-  if (!serial)
-    return {
-      settings: {},
-      serial: false,
-    }
+  const rawSettings = await readJsonFile('/etc/morio/settings.json')
 
   /*
-   * Now read the settings file
+   * No settings file → ephemeral mode
    */
-  const settings = await readJsonFile(`/etc/morio/settings.${serial}.json`)
-
-  /*
-   * If the settings file holds invalid JSON, we better be loud about it
-   */
-  if (!settings) {
-    const raw = await readFile(`/etc/morio/settings.${serial}.json`)
-    if (!raw) log.fatal(`Unable to load settings from disk: Failed to load settings.${serial}.json`)
-    else {
-      // We have a file, perhaps it's not valid JSON?
+  if (!rawSettings) {
+    /*
+     * Distinguish "file missing" (ephemeral) from "file invalid" (fatal).
+     */
+    const raw = await readFile('/etc/morio/settings.json')
+    if (raw) {
       try {
         JSON.parse(raw)
       } catch (err) {
-        log.fatal(err, `Unable to load settings from disk. Please ensure they are valid JSON.`)
+        log.fatal(err, 'Unable to load settings from disk. Please ensure they are valid JSON.')
       }
+      throw 'Unable to load settings. Cannot continue.'
     }
-    // Bail out
-    throw 'Unable to load settings. Cannot continue.'
+    if (updateState) utils.setSettingsSerial(false)
+    return { settings: {}, node, serial: false }
   }
 
   /*
-   * If there are any overlays on disk, handle those too
+   * Apply overlays — the return value must be captured (bug fix: was discarded).
+   * The resolved object is post-overlay, pre-decryption: the correct hash input.
    */
-  await applyOverlayFiles(settings, log)
+  const settings = await applyOverlayFiles(rawSettings, log)
+
+  /*
+   * Hash the fully-resolved settings to detect external changes
+   * (e.g. a new settings.json or overlay file deployed via Ansible/Chef).
+   */
+  const currentHash = hash(JSON.stringify(settings))
+  const state = await readStateFile()
+  let serial = state.settings_serial
+
+  if (!serial || currentHash !== state.settings_hash) {
+    serial = Date.now()
+    if (state.settings_hash && currentHash !== state.settings_hash) {
+      log.info(`Settings changed on disk (external update detected). New serial: ${serial}`)
+    } else {
+      log.debug(`Initialising settings serial: ${serial}`)
+    }
+    await writeStateFile({ settings_serial: serial, settings_hash: currentHash })
+  }
+
+  if (updateState) utils.setSettingsSerial(serial)
 
   return { settings, node, serial }
 }
 
 /**
- * Loads the most recent Morio keys file from disk
+ * Loads the Morio keys file from disk
  */
 export async function loadKeysFromDisk(updateState = true) {
-  const serial = await getKeysSerial(updateState)
+  const state = await readStateFile()
+  const serial = state.keys_serial || false
+  if (updateState) utils.setKeysSerial(serial)
 
-  /*
-   * Now read the keys file
-   */
-  const keys = await readJsonFile(`/etc/morio/keys.${serial}.json`)
+  const keys = await readJsonFile('/etc/morio/keys.json')
 
   return { keys, serial }
 }
@@ -421,14 +494,17 @@ export const autoGeneratedHeader =
   '/*\n * This file is auto-generated by Morio Core\n * Any manual changes will be overwritten\n */\n'
 
 export async function writeKeyData(keys, serial) {
-  log.debug(`Writing key data to keys.${serial}.json`)
+  log.debug(`Writing key data to keys.json (serial: ${serial})`)
   const keydata = {
     data: await utils.encrypt(keys),
     key: keys.private,
     seal: keys.seal,
   }
 
-  return await writeJsonFile(`/etc/morio/keys.${serial}.json`, keydata, log, 0o600)
+  const result = await writeJsonFile('/etc/morio/keys.json', keydata, log, 0o600)
+  if (result) await writeStateFile({ keys_serial: serial })
+
+  return result
 }
 
 export async function writeNodeData(node) {
@@ -453,7 +529,18 @@ export async function writeSettingsData(settings, serial) {
     utils.setSettings(saveSettings)
   }
 
-  log.debug(`Writing settings to settings.${serial}.json`)
+  log.debug(`Writing settings to settings.json (serial: ${serial})`)
 
-  return await writeJsonFile(`/etc/morio/settings.${serial}.json`, saveSettings)
+  const result = await writeJsonFile('/etc/morio/settings.json', saveSettings)
+  if (result) {
+    /*
+     * Hash the overlay-applied content — this is what loadSettingsFromDisk
+     * will see on the next reload, so it must match to avoid a spurious serial bump.
+     */
+    const resolved = await applyOverlayFiles(cloneAsPojo(saveSettings), log)
+    const settingsHash = hash(JSON.stringify(resolved))
+    await writeStateFile({ settings_serial: serial, settings_hash: settingsHash })
+  }
+
+  return result
 }

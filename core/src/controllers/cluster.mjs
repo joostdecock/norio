@@ -3,13 +3,16 @@ import { verifyHeartbeatRequest, pullClusterData } from '../lib/cluster.mjs'
 import { validate } from '#lib/validation'
 import { writeJsonFile } from '#shared/fs'
 import { reload } from '../reload.mjs'
-import { uuid } from '#shared/crypto'
+import { hash, uuid } from '#shared/crypto'
+import { cloneAsPojo } from '#shared/utils'
+import { applyOverlayFiles } from '#shared/loaders'
 import { ensureCaConfig } from '../lib/services/ca.mjs'
 import {
   dataWithChecksum,
   validDataWithChecksum,
   unsealKeyData,
   loadClusterDataFromDisk,
+  writeStateFile,
 } from '../lib/services/core.mjs'
 
 /**
@@ -200,15 +203,21 @@ Controller.prototype.join = async function (req, res) {
     return utils.sendErrorResponse(res, 'morio.core.schema.violation', req.url)
   }
 
-  log.debug(`Joining cluster, writing new settings to settings.${settings_serial}.json`)
-  let result = await writeJsonFile(
-    `/etc/morio/settings.${settings_serial}.json`,
-    valid.settings.data
-  )
+  log.debug(`Joining cluster, writing settings.json (serial: ${settings_serial})`)
+  let result = await writeJsonFile('/etc/morio/settings.json', valid.settings.data)
   if (!result) return utils.sendErrorResponse(res, 'morio.core.fs.write.failed', req.url)
-  log.debug(`Writing key data to keys.${keys_serial}.json`)
-  result = await writeJsonFile(`/etc/morio/keys.${keys_serial}.json`, valid.keys.data)
+  log.debug(`Writing keys.json (serial: ${keys_serial})`)
+  result = await writeJsonFile('/etc/morio/keys.json', valid.keys.data, log, 0o600)
   if (!result) return utils.sendErrorResponse(res, 'morio.core.fs.write.failed', req.url)
+
+  /*
+   * Compute the settings hash from the overlay-applied content so it matches
+   * what loadSettingsFromDisk will see on the next reload, preventing a
+   * spurious serial bump.
+   */
+  const resolved = await applyOverlayFiles(cloneAsPojo(valid.settings.data), log)
+  const settingsHash = hash(JSON.stringify(resolved))
+  await writeStateFile({ settings_serial, settings_hash: settingsHash, keys_serial })
   log.debug(`Writing node data to node.json`)
   const nodeUuid = uuid()
   let nodeSerial = false

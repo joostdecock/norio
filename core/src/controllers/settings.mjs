@@ -675,25 +675,9 @@ const generateCryptographicRoots = async function (valid, serial) {
 }
 
 const deployNewSettings = async function (settings) {
-  /*
-   * Generate serial for use in file names
-   */
   const serial = Date.now()
-  log.info(`New settings will be tracked as: ${serial}`)
-
-  /*
-   * Handle secrets
-   */
-  if (settings.tokens?.secrets)
-    settings.tokens.secrets = utils.ensureTokenSecrecy(settings.tokens.secrets)
-
-  /*
-   * Write the protected settings to disk
-   */
-  log.debug(`Writing new settings to settings.${serial}.json`)
-  const result = await writeJsonFile(`/etc/morio/settings.${serial}.json`, settings)
-
-  return result
+  log.info(`New settings serial: ${serial}`)
+  return await writeSettingsData(settings, serial)
 }
 
 const preseedHandler = async function (preseedSettings = false, force = false) {

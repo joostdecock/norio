@@ -5,6 +5,7 @@ import { schemaViolation } from '#lib/response'
 import { keypairAsJwk, hashPassword } from '#shared/crypto'
 import { generateRootToken, formatRootTokenResponseData } from '../lib/crypto.mjs'
 import { writeJsonFile } from '#shared/fs'
+import { writeStateFile } from '../lib/services/core.mjs'
 import forge from 'node-forge'
 
 /**
@@ -124,7 +125,7 @@ Controller.prototype.rotateRootToken = async function (req, res) {
   /*
    * Do not update the (hash of the) Root Token in-memory before it is written to disk
    */
-  log.debug(`Writing updated key data to morio.keys`)
+  log.debug(`Writing updated key data to keys.json`)
   const keys = utils.getKeys()
   keys.mrt = hashPassword(mrt)
   const newKeysSerial = Date.now()
@@ -133,17 +134,17 @@ Controller.prototype.rotateRootToken = async function (req, res) {
     key: keys.private,
     seal: keys.seal,
   }
-  const result = await writeJsonFile(`/etc/morio/keys.${newKeysSerial}.json`, keydata, log, 0o600)
+  const result = await writeJsonFile('/etc/morio/keys.json', keydata, log, 0o600)
   if (!result)
     return res.status(500).send({ errors: ['Failed to write key data. Root token not updated.'] })
 
   /*
-   * If it was written to disk, also update the (hash of the) Root Token in memory
-   * as well as the keys_serial value
-   * Then return the new Root Token
+   * If it was written to disk, also update the (hash of the) Root Token in memory,
+   * persist the new serial to the state file, and return the new Root Token.
    */
   utils.setKeysMrt(keys.mrt)
   utils.setKeysSerial(newKeysSerial)
+  await writeStateFile({ keys_serial: newKeysSerial })
 
   return res.send({ root_token: formatRootTokenResponseData(mrt) })
 }
