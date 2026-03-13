@@ -30,7 +30,7 @@ export async function local(id, data) {
      * Look up the account
      */
     const account = await loadAccount('local', data.username)
-    if (!account) return [false, 'morio.api.account.unknown']
+    if (!account) return [false, 'morio.api.account.credentials.mismatch']
 
     /*
      * Only active accounts can log in

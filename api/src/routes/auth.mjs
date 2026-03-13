@@ -43,8 +43,8 @@ export function routes(app) {
   // app.get(`/token/ccdbauth`, Auth.getCcdbToken)
 
   /*
-   * Request a custom token (used by EdA)
-   * (not accessible from outside the docker network)
+   * Request a custom token (used by EdA).
+   * Requires Basic auth with a valid API key — accessible to any API key holder.
    */
   app.post(`/token/custom`, Auth.getCustomToken)
 

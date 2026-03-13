@@ -622,44 +622,11 @@ Controller.prototype.getCustomToken = async function (req, res) {
   }
 
   /*
-   * People with access to EdA can configure the entire request.
-   * When running multiple EdA instances, this makes it impossible
-   * to know for certain from which instance this request comes
-   * and that in turn makes it impossible to write different Vault
-   * policies for each of them.
-   * For this reason, we grab the client IP address as it is the one
-   * thing that cannot be faked from within EdA. In addition, we attempt
-   * to match this to a running EdA instance and include this information
-   * in the token. This way, you can write your Vault policies and use this
-   * data to differentiate between EdA instances.
+   * We record the requesting IP in the token so Vault policies can
+   * differentiate between EdA instances when multiple are running.
    */
   const ip = utils.getIpFromRequest(req)
-  const result = await utils.coreClient.get(`/docker/containers`)
-  const containers =
-    result && Array.isArray(result) && result[0] === 200
-      ? result[1]
-          .filter(
-            (container) =>
-              container.NetworkSettings?.Networks?.[utils.getNetworkName()]?.IPAddress === ip
-          )
-          .map((container) => {
-            const info = {
-              container_id: container.Id,
-              container_name: container.Names[0],
-              container_image: container.Image,
-              container_image_id: container.ImageID,
-            }
-            if (container.Labels?.['morio.service'])
-              info.container_morio_service = container.Labels['morio.service']
-
-            return info
-          })
-      : []
-  /*
-   * If there is one and only one match for this IP, we add the container info to the JWT
-   * In all other cases, we do not
-   */
-  const container = containers.length === 1 ? containers.pop() : {}
+  const container = { container_ip: ip }
 
   // Prepare JWT - only include validated body fields, never let user override system fields
   const data = {
@@ -711,9 +678,14 @@ export const verifyToken = async (token) => {
     jwt.verify(
       token,
       publicKey.trim(),
-      { cluster: utils.getClusterUuid() },
+      // Explicitly whitelist RS256 to prevent algorithm-confusion attacks
+      { algorithms: ['RS256'] },
       (err, payload) => {
-        if (err) log.warn(err)
+        if (err) {
+          // TokenExpiredError is fine, anything else is worth logging
+          if (err.name === 'TokenExpiredError') log.debug(`JWT rejected: ${err.message}`)
+          else log.warn(`JWT verification failed: ${err.message}`)
+        }
         return resolve(err ? false : payload)
       }
     )
@@ -722,8 +694,18 @@ export const verifyToken = async (token) => {
   if (!payload) return false
 
   /*
+   * Cluster check — reject tokens issued by a different Morio cluster.
+   * The RSA key already makes cross-cluster token replay impossible, but
+   * an explicit check here enforces the intent and catches edge cases.
+   */
+  if (payload.cluster && payload.cluster !== utils.getClusterUuid()) {
+    log.warn('JWT rejected: cluster mismatch')
+    return false
+  }
+
+  /*
    * Epoch check — rejects all tokens issued before the last rotation.
-   * Only enforced once the KV store is available (not in ephemeral mode).
+   * Only enforced once the KV store is available (so not in ephemeral mode).
    */
   if (utils.kv) {
     const currentEpoch = await utils.getTokenEpoch()
