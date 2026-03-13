@@ -22,11 +22,16 @@ Controller.prototype.createCertificate = async function (req, res) {
    * Since we use mTLS on Kafka, we need to prevent people from generating
    * a certificate that will give them superpowers (unless they are engineer or root)
    */
+  const cn = req.body?.certificate?.cn
+  if (typeof cn !== 'string' || cn.length === 0)
+    return utils.sendErrorResponse(res, 'morio.api.schema.violation', req.url, {
+      schema_violation: 'certificate.cn is required and must be a non-empty string',
+    })
+
   const suffix = `${utils.getClusterUuid()}.morio.internal`
   if (
     !['engineer', 'root'].includes(req.headers['x-morio-role']) &&
-    (req.body.certificate.cn === `root.${suffix}` ||
-      req.body.certificate.cn.includes(`infra.${suffix}`))
+    (cn === `root.${suffix}` || cn.includes(`infra.${suffix}`))
   ) {
     return utils.sendErrorResponse(res, 'morio.api.rbac.denied', req.url)
   }
