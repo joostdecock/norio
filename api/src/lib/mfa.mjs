@@ -60,6 +60,6 @@ export const mfa = {
         return [true, hashedScratchCodes.filter((val) => val !== hashed)]
     }
 
-    return false
+    return [false, hashedScratchCodes || []]
   },
 }
