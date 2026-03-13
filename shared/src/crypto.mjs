@@ -429,15 +429,21 @@ const x509Extentions = {
  *
  * These utility methods are used inside core to encrypt/decrypt
  * sensitive configuration values like passwords and so on.
+ *
+ * Envelope format (v2):
+ *   { v: 2, iv: "<hex>", ct: "<hex>", tag: "<hex>" }
+ *
+ * v  - version, allows future cipher migrations without wiping stored data
+ * iv - 96-bit initialisation vector (recommended size for AES-256-GCM)
+ * ct - ciphertext
+ * tag - 128-bit GCM authentication tag; decryption throws before producing
+ *       any plaintext if the ciphertext or tag has been tampered with
  */
 export function encryptionMethods(stringKey, salt, logger) {
   // Keep the logger around
   const log = logger
 
-  // Shout-out to the OG crypto bros Joan and Vincent
-  const algorithm = 'aes-256-cbc'
-
-  // Key and (optional) salt are passed in, prep them for aes-256
+  // Key and (optional) salt are passed in, prep them for aes-256-gcm
   const key = Buffer.from(scryptSync(stringKey, salt, 32))
 
   return {
@@ -448,7 +454,7 @@ export function encryptionMethods(stringKey, salt, logger) {
        * lead to confusing bugs when people think they pass in data and instead
        * get an encrypted default. So instead, let's bail out loudly
        */
-      if (typeof data === 'undefined') throw 'Undefined cannot be uncrypted'
+      if (typeof data === 'undefined') throw 'Undefined cannot be encrypted'
 
       /*
        * One type of bug that is particularly hard to troubleshoot is when a
@@ -460,11 +466,10 @@ export function encryptionMethods(stringKey, salt, logger) {
       if (
         typeof data === 'object' &&
         !Array.isArray(data) &&
-        Object.keys(data).length === 2 &&
-        data.iv &&
-        data.ct &&
+        data.v === 2 &&
         typeof data.iv === 'string' &&
-        typeof data.ct === 'string'
+        typeof data.ct === 'string' &&
+        typeof data.tag === 'string'
       ) {
         log.warn(`About to encrypt data that is already encrypted. This is almost certainly a bug`)
       }
@@ -482,25 +487,31 @@ export function encryptionMethods(stringKey, salt, logger) {
       }
 
       /*
-       * Even with the same salt, this initialization vector avoids that
-       * two identical input strings would generate the same ciphertext
-       * (which is also why we don't care too much about the salt)
+       * 96-bit IV is the recommended size for AES-256-GCM.
+       * Even with the same key, a fresh random IV per encryption means
+       * two identical plaintexts produce different ciphertexts.
        */
-      const iv = randomBytes(16)
+      const iv = randomBytes(12)
 
       /*
-       * The thing that does the encrypting
+       * AES-256-GCM: authenticated encryption (AEAD).
+       * The 128-bit authentication tag produced after final() covers both
+       * the ciphertext and any associated data, so any tampering is detected
+       * at decrypt time before any plaintext is released.
        */
-      const cipher = createCipheriv(algorithm, key, iv)
+      const cipher = createCipheriv('aes-256-gcm', key, iv)
+      const ct = Buffer.concat([cipher.update(data), cipher.final()])
+      const tag = cipher.getAuthTag()
 
       /*
-       * Always return a string so we can store this in all sorts of ways
+       * Always return a string so we can store this in all sorts of ways.
+       * v:2 identifies this as the AES-256-GCM envelope format.
        */
       return JSON.stringify({
-        // iv = Initialization Vector
+        v: 2,
         iv: iv.toString('hex'),
-        // ct = CipherText
-        ct: Buffer.concat([cipher.update(data), cipher.final()]).toString('hex'),
+        ct: ct.toString('hex'),
+        tag: tag.toString('hex'),
       })
     },
     decrypt: (data) => {
@@ -520,17 +531,21 @@ export function encryptionMethods(stringKey, salt, logger) {
       } catch (err) {
         throw 'Could not parse encrypted data in decrypt() call'
       }
-      if (!data.iv || typeof data.ct === 'undefined') {
+      if (data.v !== 2 || !data.iv || !data.ct || !data.tag) {
         throw 'Encrypted data passed to decrypt() was malformed'
       }
-      /*
-       * The thing that does the decrypting
-       */
-      const decipher = createDecipheriv(algorithm, key, Buffer.from(data.iv, 'hex'))
 
       /*
-       * Parse this string as JSON
-       * so we return the same type as what was passed to encrypt()
+       * Set the authentication tag before calling final().
+       * If the ciphertext or tag has been tampered with, final() will throw
+       * before producing any plaintext.
+       */
+      const decipher = createDecipheriv('aes-256-gcm', key, Buffer.from(data.iv, 'hex'))
+      decipher.setAuthTag(Buffer.from(data.tag, 'hex'))
+
+      /*
+       * Parse the plaintext as JSON so we return the same type
+       * as what was passed to encrypt()
        */
       return JSON.parse(
         Buffer.concat([decipher.update(Buffer.from(data.ct, 'hex')), decipher.final()]).toString(
@@ -548,11 +563,11 @@ export function encryptionMethods(stringKey, salt, logger) {
       }
       if (
         typeof data === 'object' &&
-        data.iv &&
-        data.ct &&
+        data.v === 2 &&
         typeof data.iv === 'string' &&
         typeof data.ct === 'string' &&
-        Object.keys(data).length === 2
+        typeof data.tag === 'string' &&
+        Object.keys(data).length === 4
       )
         return true
 
