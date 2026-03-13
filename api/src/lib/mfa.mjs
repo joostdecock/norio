@@ -46,9 +46,10 @@ export const mfa = {
   verify: async function (token, secret, hashedScratchCodes) {
     let result = authenticator.check(token, secret)
     /*
-     *  If it's good, return early
+     *  If it's good, return early.
+     *  Always return an array so callers can uniformly use mfaOk[0] / mfaOk[1].
      */
-    if (result) return hashedScratchCodes ? [true, hashedScratchCodes] : true
+    if (result) return [true, hashedScratchCodes || []]
 
     /*
      *  If it fails, it could be a scratch code if we have any

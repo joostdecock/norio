@@ -140,13 +140,14 @@ Controller.prototype.authenticate = async function (req, res) {
    */
   if (!payload && req.headers.authorization && req.headers.authorization.includes('Basic ')) {
     header = true
-    const credentials = Buffer.from(req.headers.authorization.split('Basic ')[1].trim(), 'base64')
+    const [credKey, ...credRest] = Buffer.from(req.headers.authorization.split('Basic ')[1].trim(), 'base64')
       .toString('utf-8')
       .split(':')
+    const credSecret = credRest.join(':')
     const idpResult =
-      credentials[0] === 'root'
-        ? await idps.mrt('mrt', { role: 'root', mrt: credentials[1] })
-        : await idps.apikey('apikey', { api_key: credentials[0], api_key_secret: credentials[1] })
+      credKey === 'root'
+        ? await idps.mrt('mrt', { role: 'root', mrt: credSecret })
+        : await idps.apikey('apikey', { api_key: credKey, api_key_secret: credSecret })
     if (Array.isArray(idpResult) && idpResult[0] === true) payload = idpResult[1]
   }
 
@@ -446,13 +447,14 @@ Controller.prototype.whoami = async function (req, res) {
    * If there's no Bearer token, check the Authorization header for Basic auth
    */
   if (req.headers.authorization && req.headers.authorization.includes('Basic ')) {
-    const credentials = Buffer.from(req.headers.authorization.split('Basic ')[1].trim(), 'base64')
+    const [credKey, ...credRest] = Buffer.from(req.headers.authorization.split('Basic ')[1].trim(), 'base64')
       .toString('utf-8')
       .split(':')
+    const credSecret = credRest.join(':')
     const idpResult =
-      credentials[0] === 'root'
-        ? await idps.mrt('mrt', { role: 'root', mrt: credentials[1] })
-        : await idps.apikey('apikey', { api_key: credentials[0], api_key_secret: credentials[1] })
+      credKey === 'root'
+        ? await idps.mrt('mrt', { role: 'root', mrt: credSecret })
+        : await idps.apikey('apikey', { api_key: credKey, api_key_secret: credSecret })
     if (idpResult && idpResult[0] === true) return res.send(idpResult[1]).end()
   }
 

@@ -97,7 +97,8 @@ export function ldap(id, data, req) {
       }
 
       if (!user) {
-        log.info(err, `Login failed for user '${req.body.data.username}' on LDAP provider '${id}'`)
+        const safeUsername = String(req.body?.data?.username ?? '').replace(/[\r\n\t]/g, ' ').slice(0, 255)
+        log.info(`Login failed for user '${safeUsername}' on LDAP provider '${id}'`)
         return resolve([false, 'morio.api.account.credentials.mismatch'])
       } else {
         /*
@@ -152,14 +153,17 @@ export function checkRole(requestedRole = false, config = false, data = false) {
    */
   let approvedLevel = -1
   for (const level in roles) {
-    if (
-      level >= roles.indexOf(requestedRole) &&
-      config[roles[level]] &&
-      new RegExp(config[roles[level]].regex).test(
-        caseInsensitiveGet(config[roles[level]].attribute, data)
-      )
-    ) {
-      approvedLevel = Number(level)
+    if (level >= roles.indexOf(requestedRole) && config[roles[level]]) {
+      let matches = false
+      try {
+        matches = new RegExp(config[roles[level]].regex).test(
+          caseInsensitiveGet(config[roles[level]].attribute, data)
+        )
+      } catch (err) {
+        log.warn(`Invalid regex in LDAP RBAC config for role '${roles[level]}': ${err.message}`)
+        continue
+      }
+      if (matches) approvedLevel = Number(level)
     }
   }
 

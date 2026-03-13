@@ -48,7 +48,7 @@ export async function local(id, data) {
         'morio.api.account.role.unavailable',
         {
           requested_role: data.role,
-          available_roles: availableRoles(data.role),
+          available_roles: availableRoles(account.role),
         },
       ]
 

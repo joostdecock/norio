@@ -99,6 +99,12 @@ export async function oidcCallbackHandler(req, res) {
   if (!client || !provider || !pkce) return res.redirect(`/?error=morio.api.oidc.callback.mismatch`)
 
   /*
+   * Consume the PKCE state immediately — it is single-use.
+   * This prevents replay attacks and avoids an in-memory leak.
+   */
+  utils.clearOidcPkce(req.params.provider_id, req.query.state)
+
+  /*
    * Perform the callback for the Authorization Server's authorization response
    */
   let tokenSet
@@ -122,7 +128,13 @@ export async function oidcCallbackHandler(req, res) {
   /*
    * Use the tokenSet to get user information
    */
-  const userInfo = await client.userinfo(tokenSet.access_token)
+  let userInfo
+  try {
+    userInfo = await client.userinfo(tokenSet.access_token)
+  } catch (err) {
+    log.warn(err, `OIDC userinfo request failed for provider ${req.params.provider_id}`)
+    return res.redirect(`/?error=morio.api.oidc.userinfo.unavailable`)
+  }
   if (!userInfo.email) return res.redirect(`/?error=morio.api.oidc.userinfo.unavailable`)
 
   /*
@@ -167,10 +179,10 @@ export async function oidcCallbackHandler(req, res) {
    */
   res.cookie('morio', jwt, {
     path: '/',
-    maxAge: 3600000, // FIXME: Is 1 hour enough?
+    maxAge: 3600000,
     secure: true,
     sameSite: 'Strict',
-    httpOnly: false,
+    httpOnly: true,
   })
 
   /*
