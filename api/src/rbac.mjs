@@ -19,11 +19,17 @@ export function currentUser(req, noProvider = false) {
   const user = req.headers['x-morio-user']
   /*
    * Is the user and provider something that makes sense?
+   * The user header always carries the full provider.username form,
+   * so the minimum sensible length is provider + '.' + one char = 3.
    */
   if (!provider || !user || typeof user !== 'string' || user.length < 3 || user.length > 255)
     return false
 
-  return noProvider ? user : `${provider}.${user}`
+  /*
+   * The header value is already in provider.username form.
+   * When the caller wants just the username, strip the provider prefix.
+   */
+  return noProvider ? user.split('.').slice(1).join('.') : user
 }
 
 /**

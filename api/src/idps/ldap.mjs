@@ -117,7 +117,7 @@ export function ldap(id, data, req) {
          * Create data object to return
          */
         const info = {
-          user: username,
+          user: `${id}.${username}`,
           role: req.body.data.role,
           highest_role: roles[maxLevel],
           provider: id,

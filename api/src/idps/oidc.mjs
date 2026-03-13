@@ -159,7 +159,7 @@ export async function oidcCallbackHandler(req, res) {
    */
   const epoch = utils.kv ? await utils.getTokenEpoch() : null
   const data = {
-    user: username,
+    user: `${req.params.provider_id}.${username}`,
     role: pkce.role,
     highest_role: roles[maxLevel],
     provider: req.params.provider_id,

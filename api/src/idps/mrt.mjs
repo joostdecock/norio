@@ -53,7 +53,7 @@ export async function mrt(id, data) {
     return [
       true,
       {
-        user: 'root',
+        user: `${id}.root`,
         role: data.role || 'user',
         available_roles: roles,
         highest_role: 'root',
