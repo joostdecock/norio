@@ -22,7 +22,7 @@ export const service = {
         }
       )
 
-      const status = result && result.indexOf('node ok') ? 0 : 1
+      const status = result && result.includes('node ok') ? 0 : 1
       utils.setServiceStatus('db', status)
 
       return status === 0 ? true : false
