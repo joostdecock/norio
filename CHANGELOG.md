@@ -25,8 +25,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## Removed
 - [api] Removed the OIDC provider funtionality
 - [api] Removed the client listener endpoints
+- [api] Remove docker pass-through endpoints
 - [db] Removed the client listener tables
 - [client] Removed the client listener capability
+- [core] Remove docker pass-through endpoints
 
 ## [0.10.1] - 2026-02-25
 

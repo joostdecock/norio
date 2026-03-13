@@ -12,60 +12,6 @@ import { hashPassword } from '#shared/crypto'
 export function Controller() {}
 
 /**
- * Gets Docker data from core
- *
- * @param {object} req - The request object from Express
- * @param {object} res - The response object from Express
- * @param {string} path - The core api path
- */
-Controller.prototype.getDockerData = async function (req, res, path) {
-  const [status, result] = await utils.coreClient.get(`/docker/${path}`)
-
-  return res.status(status).send(result)
-}
-
-/**
- * Gets container data from core
- *
- * @param {object} req - The request object from Express
- * @param {object} res - The response object from Express
- * @param {string} path - The core api path
- */
-Controller.prototype.getContainerData = async function (req, res, path = false) {
-  const [status, result] = await utils.coreClient.get(
-    `/docker/containers/${req.params.id}${path ? '/' + path : ''}`
-  )
-
-  return res.status(status).send(result)
-}
-
-/**
- * Updates container data via core
- *
- * @param {object} req - The request object from Express
- * @param {object} res - The response object from Express
- * @param {string} path - The core api path
- */
-Controller.prototype.updateContainer = async function (req, res, path) {
-  const [status, result] = await utils.coreClient.put(`/docker/containers/${req.params.id}/${path}`)
-
-  return res.status(status).send(result)
-}
-
-/**
- * Creates Docker resource via core
- *
- * @param {object} req - The request object from Express
- * @param {object} res - The response object from Express
- * @param {string} path - The core api path
- */
-Controller.prototype.createDockerResource = async function (req, res, path) {
-  const [status, result] = await utils.coreClient.post(`/docker/${path}`, bodyPlusHeaders(req))
-
-  return res.status(status).send(result)
-}
-
-/**
  * Creates a certificate (passed to core which gets it from the CA)
  *
  * @param {object} req - The request object from Express
@@ -89,36 +35,6 @@ Controller.prototype.createCertificate = async function (req, res) {
    * Now pass it on to core
    */
   const [status, result] = await utils.coreClient.post(`/ca/certificate`, bodyPlusHeaders(req))
-
-  return res.status(status).send(result)
-}
-
-/**
- * Gets docker image data from core
- *
- * @param {object} req - The request object from Express
- * @param {object} res - The response object from Express
- * @param {string} path - The core api path
- */
-Controller.prototype.getDockerImageData = async function (req, res, path = false) {
-  const [status, result] = await utils.coreClient.get(
-    `/docker/images/${req.params.id}${path ? '/' + path : ''}`
-  )
-
-  return res.status(status).send(result)
-}
-
-/**
- * Gets Docker network data from core
- *
- * @param {object} req - The request object from Express
- * @param {object} res - The response object from Express
- * @param {string} path - The core api path
- */
-Controller.prototype.getDockerNetworkData = async function (req, res, path = false) {
-  const [status, result] = await utils.coreClient.get(
-    `/docker/networks/${req.params.id}${path ? '/' + path : ''}`
-  )
 
   return res.status(status).send(result)
 }

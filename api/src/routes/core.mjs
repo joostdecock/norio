@@ -12,45 +12,6 @@ const Core = new Controller()
 export function routes(app) {
 
   /*
-   * API routes to get data from a specific container
-   */
-  app.get(`/docker/containers/:id`,       abac.operator, (req, res) => Core.getContainerData(req, res))
-  app.get(`/docker/containers/:id/logs`,  abac.operator, (req, res) => Core.getContainerData(req, res, 'logs'))
-  app.get(`/docker/containers/:id/stats`, abac.operator, (req, res) => Core.getContainerData(req, res, 'stats'))
-
-  /*
-   * API routes to get data from a specific image
-   */
-  app.get(`/docker/images/:id`,           abac.operator, (req, res) => Core.getDockerImageData(req, res))
-  app.get(`/docker/images/:id/history`,   abac.operator, (req, res) => Core.getDockerImageData(req, res, 'history'))
-
-  /*
-   * API routes to get data from a specific network
-   */
-  app.get(`/docker/networks/:id`, abac.operator, (req, res) => Core.getDockerNetworkData(req, res))
-
-  /*
-   * API routes to make changes to a specific container
-   */
-  app.put(`/docker/containers/:id/kill`,    abac.operator, (req, res) => Core.updateContainer(req, res, 'kill'))
-  app.put(`/docker/containers/:id/pause`,   abac.operator, (req, res) => Core.updateContainer(req, res, 'pause'))
-  app.put(`/docker/containers/:id/restart`, abac.operator, (req, res) => Core.updateContainer(req, res, 'restart'))
-  app.put(`/docker/containers/:id/start`,   abac.operator, (req, res) => Core.updateContainer(req, res, 'start'))
-  app.put(`/docker/containers/:id/stop`,    abac.operator, (req, res) => Core.updateContainer(req, res, 'stop'))
-  app.put(`/docker/containers/:id/unpause`, abac.operator, (req, res) => Core.updateContainer(req, res, 'unpause'))
-
-  /*
-   * API routes to get data from Docker
-   */
-  app.get(`/docker/info`,               abac.operator, (req, res) => Core.getDockerData(req, res, 'info'))
-  app.get(`/docker/containers`,         abac.operator, (req, res) => Core.getDockerData(req, res, 'containers'))
-  app.get(`/docker/df`,                 abac.operator, (req, res) => Core.getDockerData(req, res, 'df'))
-  app.get(`/docker/allcontainers`,      abac.operator, (req, res) => Core.getDockerData(req, res, 'all-containers'))
-  app.get(`/docker/images`,             abac.operator, (req, res) => Core.getDockerData(req, res, 'images'))
-  app.get(`/docker/networks`,           abac.operator, (req, res) => Core.getDockerData(req, res, 'networks'))
-  app.get(`/docker/version`,            abac.operator, (req, res) => Core.getDockerData(req, res, 'version'))
-
-  /*
    * API route for initial setup of a Morio instance
    * Note: This is a public/anonymous route, but will only work in ephemeral state
    */
