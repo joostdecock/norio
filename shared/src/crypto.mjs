@@ -271,7 +271,7 @@ export function generateCaCertificate(subjectAttributes, issuerAttributes, years
   const keys = forge.pki.rsa.generateKeyPair(4096)
   const cert = forge.pki.createCertificate()
   cert.publicKey = keys.publicKey
-  cert.serialNumber = '01'
+  cert.serialNumber = randomBytes(8).toString('hex')
   cert.validity.notBefore = new Date()
   cert.validity.notAfter = new Date()
   cert.validity.notAfter.setFullYear(cert.validity.notBefore.getFullYear() + years)
@@ -299,8 +299,9 @@ export function generateCaRoot(custom = {}) {
 
   /*
    * Load X509 Extensions for a CA certificate
+   * Shallow-copy the array so push() below doesn't mutate the module-level constant
    */
-  const extentions = x509Extentions.ca
+  const extentions = [...x509Extentions.ca]
 
   /*
    * Add names as SAN type 2 entries
@@ -364,7 +365,7 @@ export function generateCaRoot(custom = {}) {
     intermediate: {
       certificate: forge.pki.certificateToPem(intermediate.cert),
       keys: {
-        public: forge.pki.publicKeyToPem(root.keys.publicKey),
+        public: forge.pki.publicKeyToPem(intermediate.keys.publicKey),
         private: encryptPrivateKey(intermediate.keys.privateKey, password),
       },
     },
