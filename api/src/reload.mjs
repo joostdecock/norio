@@ -50,6 +50,10 @@ export async function reloadConfiguration(app) {
    * Update the state with relevant info
    */
   log.debug(`Reloaded data from core`)
+  /*
+   * Store the bootstrap secret so all subsequent Core requests are authenticated.
+   */
+  if (data.core_secret) utils.setCoreSecret(data.core_secret)
   utils.setEphemeral(data.node.ephemeral)
   utils.setPresets(data.presets)
   if (!utils.isEphemeral()) {

@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - [api] Require API key on custom token endpoint
 - [api] Consistently prefix user ID with provider ID 
 - [api] Expire OIDC client configuration to avoid stale config
+- [core] Protect internal routes from non-API access
 
 ### Fixed
 

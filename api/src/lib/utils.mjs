@@ -756,13 +756,29 @@ utils.initTokenEpoch = async () => {
   }
 }
 
+/*
+ * Shared headers object for the Core client — mutated in-place when the bootstrap
+ * secret is received from Core, so all subsequent requests carry the secret automatically.
+ */
+const coreClientHeaders = {}
+
 /**
- * Returns a pre-configured API client, itself on object
+ * Returns a pre-configured Core API client
  */
 utils.coreClient = restClient(
   `http://${getPreset('MORIO_CONTAINER_PREFIX')}core.internal:${getPreset('MORIO_CORE_PORT')}`,
-  coreErrorHandler
+  coreErrorHandler,
+  { headers: coreClientHeaders }
 )
+
+/**
+ * Store the Core bootstrap secret and inject it into all subsequent Core requests
+ *
+ * @param {string} secret - The bootstrap secret received from Core via GET /reload
+ */
+utils.setCoreSecret = (secret) => {
+  if (secret) coreClientHeaders['x-morio-core-secret'] = secret
+}
 
 /**
  * Add helper method for sending RFC7807 error responses

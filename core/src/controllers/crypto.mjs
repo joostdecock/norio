@@ -39,11 +39,17 @@ Controller.prototype.getJwks = async function (req, res) {
  * @param {object} res - The response object from Express
  */
 Controller.prototype.createCertificate = async function (req, res) {
-  const cert = await createX509Certificate(req.body)
+  /*
+   * Validate request against schema
+   */
+  const [valid, err] = await validate(`req.certificate.create`, req.body)
+  if (!valid) return schemaViolation(err, res)
+
+  const cert = await createX509Certificate(valid)
 
   return cert
     ? res.status(201).send(cert)
-    : res.status(500).send({ errors: ['Failed to generated X.509 certificate'] })
+    : res.status(500).send({ errors: ['Failed to generate X.509 certificate'] })
 }
 
 /**
@@ -65,7 +71,7 @@ Controller.prototype.decrypt = async function (req, res) {
   try {
     data = utils.decrypt(JSON.stringify(valid))
   } catch (err) {
-    return res.status(500).send({ errors: ['Failed to encrypt data'] })
+    return res.status(500).send({ errors: ['Failed to decrypt data'] })
   }
 
   return res.send({ data })
@@ -80,12 +86,15 @@ Controller.prototype.decrypt = async function (req, res) {
  * @param {object} res - The response object from Express
  */
 Controller.prototype.encrypt = async function (req, res) {
-  if (typeof req.body.data === 'undefined')
-    return res.status(400).send({ errors: ['No data in body'] })
+  /*
+   * Validate request against schema
+   */
+  const [valid, err] = await validate(`req.encrypt`, req.body)
+  if (!valid) return schemaViolation(err, res)
 
   let data
   try {
-    data = utils.encrypt(req.body.data)
+    data = utils.encrypt(valid.data)
   } catch (err) {
     return res.status(500).send({ errors: ['Failed to encrypt data'] })
   }

@@ -1,4 +1,5 @@
 import { restClient, resolveHostAsIp } from '#shared/network'
+import { randomString } from '#shared/crypto'
 import { Store, unshift } from '#shared/store'
 import { logger } from '#shared/logger'
 import { getPreset, inProduction } from '#config'
@@ -1475,3 +1476,34 @@ utils.dumpStore = () => {
  * Simple method to check whether two things are not the same
  */
 utils.isEqual = (a, b) => JSON.stringify(a) === JSON.stringify(b)
+
+/*
+ * Bootstrap secret — shared between Core and the API to authenticate internal requests.
+ *
+ * Core generates this at startup and returns it in the /reload response (which is
+ * IP-restricted to the API container). The API then includes it as
+ * X-Morio-Core-Secret on all subsequent sensitive Core requests.
+ */
+utils.generateBootstrapSecret = () => {
+  store.set('state.bootstrap_secret', randomString(32))
+  return utils
+}
+
+utils.getBootstrapSecret = () => store.get('state.bootstrap_secret', null)
+
+utils.validateBootstrapSecret = (req) => {
+  const secret = utils.getBootstrapSecret()
+  if (!secret) return false
+  return req.headers['x-morio-core-secret'] === secret
+}
+
+/**
+ * Get the IPv4 address from a request object
+ *
+ * @param {object} req - Express request object
+ * @return {string} ip - The IPv4 address of the caller
+ */
+utils.getIpFromRequest = (req) => {
+  const addr = req.socket?.remoteAddress || ''
+  return addr.startsWith('::ffff:') ? addr.slice(7) : addr
+}

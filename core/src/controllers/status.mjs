@@ -31,6 +31,11 @@ Controller.prototype.status = async function (req, res) {
  */
 Controller.prototype.getReloadData = async function (req, res) {
   const data = getStatus()
+  /*
+   * Include the bootstrap secret so the API can authenticate subsequent Core requests.
+   * This endpoint is IP-restricted to the API container (see routes/status.mjs).
+   */
+  data.core_secret = utils.getBootstrapSecret()
   if (!utils.isEphemeral()) {
     data.sanitized_settings = utils.getSanitizedSettings()
     data.settings = utils.getSettings()

@@ -58,9 +58,9 @@ export async function createX509Certificate(data) {
   }
 
   /*
-   * Merge data with defaults
+   * Merge defaults with caller-supplied values (caller takes precedence)
    */
-  const config = { ...data.certificate, ...defaults }
+  const config = { ...defaults, ...data.certificate }
 
   /*
    * Generate the CSR (and private key)

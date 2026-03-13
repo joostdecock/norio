@@ -1,4 +1,5 @@
 import { utils } from '../lib/utils.mjs'
+import { internalOnly } from '../middleware.mjs'
 import { Controller } from '#controllers/settings'
 
 const Settings = new Controller()
@@ -46,7 +47,7 @@ export function routes(app) {
   app.get('/reseed', (req, res) => Settings.reseed(req, res))
 
   /*
-   * Hit this route to export the key data
+   * Hit this route to export the key data (internal-only: API container + bootstrap secret)
    */
-  app.get('/export/keys', (req, res) => Settings.exportKeys(req, res))
+  app.get('/export/keys', internalOnly, (req, res) => Settings.exportKeys(req, res))
 }

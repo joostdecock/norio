@@ -772,18 +772,38 @@ export async function pullClusterData(remote) {
   const [valid, err] = await validate(`res.cluster.sync`, result)
   if (!valid) log.error(err, `Invalid sync response, discarding update`)
   else {
+    const incomingKeysSerial = Number(result.data.keys_serial)
+    const incomingSettingsSerial = Number(result.data.settings_serial)
+
+    /*
+     * Reject sync data that would downgrade our serials — this guards against
+     * replay attacks where an older (potentially compromised) config is re-sent.
+     */
+    if (incomingKeysSerial < Number(utils.getKeysSerial())) {
+      log.warn(
+        `Refusing sync from ${remote}: incoming keys_serial ${incomingKeysSerial} is older than local ${utils.getKeysSerial()}`
+      )
+      return
+    }
+    if (incomingSettingsSerial < Number(utils.getSettingsSerial())) {
+      log.warn(
+        `Refusing sync from ${remote}: incoming settings_serial ${incomingSettingsSerial} is older than local ${utils.getSettingsSerial()}`
+      )
+      return
+    }
+
     log.info(`Updating cluster config from sync result`)
     log.debug(`Writing updated key data to morio.keys`)
     let written = false
     try {
       await writeJsonFile(
-        `/etc/morio/keys.${result.data.keys_serial}.json`,
+        `/etc/morio/keys.${incomingKeysSerial}.json`,
         result.data.keys,
         log,
         0o600
       )
       await writeJsonFile(
-        `/etc/morio/settings.${result.data.settings_serial}.json`,
+        `/etc/morio/settings.${incomingSettingsSerial}.json`,
         result.data.settings,
         log,
         0o600

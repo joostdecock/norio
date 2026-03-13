@@ -455,5 +455,5 @@ export async function writeSettingsData(settings, serial) {
 
   log.debug(`Writing settings to settings.${serial}.json`)
 
-  return await writeJsonFile(`/etc/morio/settings.${serial}.json`, settings)
+  return await writeJsonFile(`/etc/morio/settings.${serial}.json`, saveSettings)
 }
