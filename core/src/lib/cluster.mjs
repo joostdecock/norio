@@ -385,18 +385,27 @@ function verifyHeartbeatResponse({ fqdn, data, rtt = 0, error = false }) {
     return
   } else if (data.status && data.status === 209) {
     /*
-     * If the node is busy, we just try again later
+     * Node is busy — mark as up but not ok, and do not process the response further.
      */
+    utils.setHeartbeatIn(fqdn, { up: true, ok: false, data })
+    return
   } else if (data.data && data.checksum) {
-    if (validDataWithChecksum(data)) data = data.data
-    else log.warn(`Heartbeat checksum failure`)
+    if (validDataWithChecksum(data)) {
+      data = data.data
+    } else {
+      log.warn(`Heartbeat checksum failure from ${fqdn} — discarding response`)
+      utils.setHeartbeatIn(fqdn, { up: true, ok: false })
+      return
+    }
   } else {
     /*
      * It is normal for nodes to not be able to properly sign/checksum the heartbeats
      * when the cluster just came up, since they may not have the required data yet
      * So below 1.5 minute of uptime, let's swallow these warnings
      */
-    if (utils.getUptime() > 90) log.warn(`Received an invalid heartbeat response`)
+    if (utils.getUptime() > 90) log.warn(`Received an invalid heartbeat response from ${fqdn}`)
+    utils.setHeartbeatIn(fqdn, { up: true, ok: false })
+    return
   }
   /*
    * Just because the request didn't error doesn't mean all is ok
@@ -477,8 +486,9 @@ export async function verifyHeartbeatRequest(data, type = 'heartbeat') {
   }
 
   /*
-   * Verify we know this node
-   * If there's a mismatch there is nothing we can do so this is lowest priority.
+   * Verify we know this node.
+   * A rogue cluster member cannot be resolved by syncing — return immediately
+   * to prevent the serial comparison below from triggering a sync to an unknown node.
    */
   if (!utils.getNodeFqdns().includes(data.from.fqdn)) {
     const err = 'ROGUE_CLUSTER_MEMBER'
@@ -486,6 +496,7 @@ export async function verifyHeartbeatRequest(data, type = 'heartbeat') {
     log.warn(
       `Rogue cluster member. Received heartbeat from ${data.from.fqdn} which is not a node of this cluster: ${err}`
     )
+    return { action: false, errors }
   }
 
   /*
@@ -578,16 +589,18 @@ export async function verifyHeartbeatRequest(data, type = 'heartbeat') {
   }
 
   /*
-   * Verify cluster
-   * If there's a mismatch, log an error because we can't fix this without human intervention.
+   * Verify cluster UUID.
+   * A cluster mismatch cannot be resolved by syncing — return immediately so that
+   * the serial comparison above cannot trigger a sync to a node from a different cluster.
    */
   if (data.cluster !== utils.getClusterUuid()) {
     const err = 'CLUSTER_MISMATCH'
     errors.push(err)
-    log.debug(
-      { localClusterUuid: utils.getClusterUuid() },
-      `Cluster mismatch in ${type} from node ${data.from.fqdn}: ${err}`
+    log.warn(
+      { localClusterUuid: utils.getClusterUuid(), remoteClusterUuid: data.cluster },
+      `Cluster UUID mismatch in ${type} from node ${data.from.fqdn}: ${err}`
     )
+    return { action: false, errors }
   }
 
   /*
@@ -688,7 +701,7 @@ export async function inviteClusterNode(remote) {
     const interval = utils.getPreset('MORIO_CORE_CLUSTER_HEARTBEAT_INTERVAL')
     attempt({
       every: interval,
-      timeout: interval * 0.9,
+      timeout: interval * 10,
       run: async () => await inviteClusterNodeAttempt(remote),
       onFailedAttempt: (s) =>
         log.debug(`Still waiting for Node ${remote} to join the cluster. It's been ${s} seconds.`),
@@ -709,12 +722,9 @@ async function inviteClusterNodeAttempt(remote) {
    * Load data from disk because what we sync between cluster nodes
    * is what is written to disk.
    */
-  const timestamp = utils.getSettingsSerial()
-  if (!timestamp)
-    log.err(
-      'Unable to load timestamp. This is unexpected and may impact cluster formation. Will try anyway.'
-    )
-  const clusterData = await loadClusterDataFromDisk(timestamp)
+  if (!utils.getSettingsSerial())
+    log.error('No settings serial found. This is unexpected and may impact cluster formation. Will try anyway.')
+  const clusterData = await loadClusterDataFromDisk()
 
   const result = await testUrl(`https://${remote}/-/core/cluster/join`, {
     method: 'POST',
@@ -775,6 +785,19 @@ export async function pullClusterData(remote) {
   const [valid, err] = await validate(`res.cluster.sync`, result)
   if (!valid) log.error(err, `Invalid sync response, discarding update`)
   else {
+    /*
+     * Verify the checksum.
+     * Note: the HMAC includes keys.rpwd, which may legitimately differ if the sync
+     * was triggered by a key rotation (MRT change). In that case the checksum will
+     * fail even though the data is authentic. We therefore log a warning rather than
+     * hard-rejecting, and still apply the update. A ROGUE_CLUSTER_MEMBER or
+     * CLUSTER_MISMATCH guard earlier in the flow prevents untrusted sources
+     * from reaching this point.
+     */
+    if (!validDataWithChecksum(result)) {
+      log.warn(`Sync response checksum mismatch from ${remote} — data may be a key rotation or tampered; proceeding with caution`)
+    }
+
     const incomingKeysSerial = Number(result.data.keys_serial)
     const incomingSettingsSerial = Number(result.data.settings_serial)
 
