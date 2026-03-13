@@ -90,6 +90,7 @@ export const resolveServiceConfiguration = ({ utils }) => {
          * The order in which middleware is loaded matters. Prefix shoud go first, auth last.
          */
         .set('http.routers.snmpproxy.middlewares', [
+          'strip-auth-headers@file',
           'snmpproxy-prefix@file',
           'snmpproxy-service-header@file',
           'snmpproxy-auth@file',

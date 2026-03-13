@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - [api] Added token epoch support
+- [proxy] Add middleware to strip Morio headers
 
 ### Changed
 - [api] Require API key on custom token endpoint

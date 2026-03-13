@@ -75,18 +75,30 @@ export const resolveServiceConfiguration = ({ utils }) => {
         utils.isDistributed() && utils.isBrokerNode() ? utils.getClusterFqdn() : utils.getNodeFqdn()
       )
       .set('tls.stores.default.defaultgeneratedcert.domain.sans', nodes.join(', '))
+      /*
+       * Strip all X-Morio-* headers that clients might inject before any forwardAuth check.
+       * Setting a customRequestHeader to an empty string removes it from the request.
+       * This is defence-in-depth: forwardAuth overwrites these headers anyway, but
+       * stripping them first prevents any ambiguity if the auth service ever omits one.
+       */
+      .set('http.middlewares.strip-auth-headers.headers.customRequestHeaders.X-Morio-Role', '')
+      .set('http.middlewares.strip-auth-headers.headers.customRequestHeaders.X-Morio-Roles', '')
+      .set('http.middlewares.strip-auth-headers.headers.customRequestHeaders.X-Morio-User', '')
+      .set('http.middlewares.strip-auth-headers.headers.customRequestHeaders.X-Morio-Provider', '')
+      .set('http.middlewares.strip-auth-headers.headers.customRequestHeaders.X-Morio-Access-Policy', '')
+      .set('http.middlewares.strip-auth-headers.headers.customRequestHeaders.X-Morio-Service', '')
       .set(
         'http.middlewares.api-auth.forwardAuth.address',
         `http://${utils.getPreset('MORIO_CONTAINER_PREFIX')}api.internal:${utils.getPreset('MORIO_API_PORT')}/auth`
       )
       .set('http.middlewares.api-auth.forwardAuth.authResponseHeadersRegex', `^X-Morio-`)
-      .set('http.routers.api.middlewares', ['api-auth@file', 'redirect-to-https@file'])
+      .set('http.routers.api.middlewares', ['strip-auth-headers@file', 'api-auth@file', 'redirect-to-https@file'])
       .set(
         'http.middlewares.ccdb-auth.forwardAuth.address',
         `http://${utils.getPreset('MORIO_CONTAINER_PREFIX')}api.internal:${utils.getPreset('MORIO_API_PORT')}/ccdbauth`
       )
       .set('http.middlewares.ccdb-auth.forwardAuth.authResponseHeadersRegex', `^X-Morio-`)
-      .set('http.routers.ccdb.middlewares', ['ccdb-auth@file'])
+      .set('http.routers.ccdb.middlewares', ['strip-auth-headers@file', 'ccdb-auth@file'])
     if (utils.getFlag('ENFORCE_HTTP_MTLS'))
       traefik.proxy
         .set('tls.options.default.clientAuth.caFiles', [

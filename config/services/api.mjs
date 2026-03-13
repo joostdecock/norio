@@ -61,6 +61,7 @@ export const resolveServiceConfiguration = ({ utils }) => {
        * The order in which middleware is loaded matters. Prefix shoud go first, auth last.
        */
       .set('http.routers.api.middlewares', [
+        'strip-auth-headers@file',
         'api-prefix@file',
         'api-service-header@file',
         'api-auth@file',
@@ -79,6 +80,7 @@ export const resolveServiceConfiguration = ({ utils }) => {
       traefik.api.set(`${lead}.accessControlMAxAge`, 86400) // Cache preflight for 24 hours
       traefik.api.set(`${lead}.addVaryHeader`, true)
       traefik.api.set('http.routers.api.middlewares', [
+        'strip-auth-headers@file',
         'api-prefix@file',
         'api-service-header@file',
         'api-cors-headers@file',
