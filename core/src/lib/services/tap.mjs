@@ -93,9 +93,9 @@ async function ensureLocalPrerequisites() {
   const config = {
     kafka: {
       clientId: 'morio-tap',
-      brokers: [
-        `${utils.getBrokerFqdns()}:${utils.getPreset('MORIO_BROKER_KAFKA_API_EXTERNAL_PORT')}`,
-      ],
+      brokers: utils
+        .getBrokerFqdns()
+        .map((fqdn) => `${fqdn}:${utils.getPreset('MORIO_BROKER_KAFKA_API_EXTERNAL_PORT')}`),
       ssl: {
         rejectUnauthorized: false,
         ca: await readFile('/etc/morio/tap/tls-ca.pem'),
@@ -119,7 +119,7 @@ async function ensureLocalPrerequisites() {
         ? false
         : {
             rejectUnauthorized: false,
-            ca: [keys.icrt, keys.rcert],
+            ca: [keys.icrt, keys.rcrt],
           },
     },
     tap: {
