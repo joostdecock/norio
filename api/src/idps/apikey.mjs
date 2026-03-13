@@ -36,14 +36,14 @@ export async function apikey(id, data) {
      */
     const apikey = await loadApikey(data.api_key)
     if (!apikey)
-      return [false, { success: false, reason: 'Authentication failed', error: 'No such API key' }]
+      return [false, { success: false, reason: 'Authentication failed' }]
 
     /*
      * Verify the password
      */
     const passwordOk = verifyPassword(data.api_key_secret, apikey.secret)
     if (!passwordOk)
-      return [false, { success: false, reason: 'Authentication failed', error: 'Invalid password' }]
+      return [false, { success: false, reason: 'Authentication failed' }]
 
     /*
      * Update apikey with last login time
@@ -66,5 +66,5 @@ export async function apikey(id, data) {
   /*
    * If we get here, it means authentication failed
    */
-  return [false, { success: false, reason: 'Authentication failed', error: 'Input is invalid' }]
+  return [false, { success: false, reason: 'Authentication failed' }]
 }

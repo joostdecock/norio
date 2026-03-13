@@ -46,8 +46,7 @@ export async function createCacheClient(utils, log) {
         port: utils.getPreset('MORIO_CACHE_PROXY_PORT'),
         tls: {
           ca: [keys.icrt, keys.rcrt],
-          // Required for the intial self-signed Traefik certificate
-          rejectUnauthorized: false,
+          rejectUnauthorized: true,
         },
       })
     )

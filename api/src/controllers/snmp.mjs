@@ -15,20 +15,20 @@ export function Controller() {}
  * @param {object} res - The response object from Express
  */
 Controller.prototype.read = async function (req, res) {
-  const url = [
-    'http://',
-    `morio-snmpproxy.internal:`,
-    utils.getPreset('MORIO_SNMPPROXY_HTTP_PORT'),
-    '/snmp',
-    '?',
-  ]
+  const base = `http://morio-snmpproxy.internal:${utils.getPreset('MORIO_SNMPPROXY_HTTP_PORT')}/snmp`
+  const params = new URLSearchParams()
   for (const param of ['auth', 'module', 'target']) {
-    if (req.query[param]) url.push(`${param}=${req.query[param]}&`)
+    if (req.query[param]) {
+      const val = String(req.query[param])
+      if (val.length > 255) return res.status(400).send({ error: `Parameter '${param}' too long` })
+      params.append(param, val)
+    }
   }
+  const url = params.size ? `${base}?${params.toString()}` : base
 
   let result
   try {
-    result = await axios.get(url.join(''))
+    result = await axios.get(url)
   } catch (err) {
     log.todo(err)
   }

@@ -218,6 +218,11 @@ Controller.prototype.delete = async function (req, res) {
   const key = await loadApikey(valid.key)
 
   /*
+   * Does the key exist?
+   */
+  if (!key) return utils.sendErrorResponse(res, 'morio.api.404', req.url)
+
+  /*
    * Is this is a key not created by the current user, you need
    * operator or higher as a role
    */

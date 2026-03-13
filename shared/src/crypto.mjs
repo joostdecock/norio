@@ -5,6 +5,7 @@ import {
   createCipheriv,
   createDecipheriv,
   scryptSync,
+  timingSafeEqual,
   createPrivateKey,
   randomUUID,
 } from 'crypto'
@@ -599,15 +600,21 @@ export function verifyPassword(userInput, storedPassword) {
   }
 
   /*
-   * Verify password
+   * Verify password using timing-safe comparison to prevent timing attacks
    */
   if (data?.hash && data?.salt) {
     const verify = hashPassword(userInput, data.salt)
-    if (data.hash === verify.hash && data.salt === verify.salt) {
-      /*
-       * Son of a bitch, you're in
-       */
-      return true
+    try {
+      const storedHashBuf = Buffer.from(data.hash, 'hex')
+      const computedHashBuf = Buffer.from(verify.hash, 'hex')
+      if (
+        storedHashBuf.length === computedHashBuf.length &&
+        timingSafeEqual(storedHashBuf, computedHashBuf)
+      ) {
+        return true
+      }
+    } catch {
+      return false
     }
   }
 

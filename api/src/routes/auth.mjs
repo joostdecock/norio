@@ -1,5 +1,5 @@
 import { Controller } from '#controllers/auth'
-import { abac } from '../middleware.mjs'
+import { abac, authLimits } from '../middleware.mjs'
 
 const Auth = new Controller()
 
@@ -20,14 +20,14 @@ export function routes(app) {
   app.get(`/ccdbauth`, Auth.authenticateCcdb)
 
   /*
-   * Public authentication / login route
+   * Public authentication / login route (rate-limited)
    */
-  app.post(`/login`, Auth.login)
+  app.post(`/login`, authLimits, Auth.login)
 
   /*
-   * Public authentication / login route for form-based authentication (OIDC)
+   * Public authentication / login route for form-based authentication (OIDC) (rate-limited)
    */
-  app.post(`/login-form`, (req, res) => Auth.login(req, res, true))
+  app.post(`/login-form`, authLimits, (req, res) => Auth.login(req, res, true))
 
   /*
    * Refresh token route

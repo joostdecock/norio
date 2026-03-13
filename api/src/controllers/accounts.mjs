@@ -1,3 +1,4 @@
+import { timingSafeEqual } from 'node:crypto'
 import { isRoleAvailable, currentUser } from '../rbac.mjs'
 import { randomString, hash, hashPassword } from '#shared/crypto'
 import { log, utils } from '../lib/utils.mjs'
@@ -227,9 +228,13 @@ Controller.prototype.activate = async function (req, res) {
     return utils.sendErrorResponse(res, 'morio.api.account.state.invalid', req.url)
 
   /*
-   * Does the invite match?
+   * Does the invite match? Use timing-safe comparison to resist brute-force timing attacks.
    */
-  if (pending.invite !== hash(req.body.invite))
+  const expectedInviteHash = hash(req.body.invite)
+  if (
+    pending.invite.length !== expectedInviteHash.length ||
+    !timingSafeEqual(Buffer.from(pending.invite), Buffer.from(expectedInviteHash))
+  )
     return utils.sendErrorResponse(res, 'morio.api.account.invite.mismatch', req.url)
 
   /*
@@ -282,9 +287,13 @@ Controller.prototype.activateMfa = async function (req, res) {
     return utils.sendErrorResponse(res, 'morio.api.account.state.invalid', req.url)
 
   /*
-   * Does the invite match?
+   * Does the invite match? Use timing-safe comparison to resist brute-force timing attacks.
    */
-  if (pending.invite !== hash(req.body.invite))
+  const expectedMfaInviteHash = hash(req.body.invite)
+  if (
+    pending.invite.length !== expectedMfaInviteHash.length ||
+    !timingSafeEqual(Buffer.from(pending.invite), Buffer.from(expectedMfaInviteHash))
+  )
     return utils.sendErrorResponse(res, 'morio.api.account.invite.mismatch', req.url)
 
   /*

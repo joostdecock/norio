@@ -256,7 +256,7 @@ function createRequestContextForAccessPolicy(payload, req) {
     url: req.headers['x-replaced-path'],
     method: req.headers['x-forwarded-method'],
   }
-  for (const field of ['user', 'provider', 'labels']) {
+  for (const field of ['user', 'provider', 'labels', 'role']) {
     if (payload[field]) context[field] = payload[field]
   }
 
@@ -483,9 +483,12 @@ Controller.prototype.authenticateCcdb = async function (req, res) {
   /*
    * These requests come with a JWT that we check
    */
+  if (!req.headers.authorization || !req.headers.authorization.includes('Bearer '))
+    return utils.sendErrorResponse(res, 'morio.ccdb.authentication.required', req.url)
+
   const valid = await verifyToken(req.headers.authorization.split('Bearer ')[1].trim())
 
-  if (valid.user === 'ccdb' && valid.role === 'ccdb' && valid.cluster === utils.getClusterUuid()) {
+  if (valid && valid.user === 'ccdb' && valid.role === 'ccdb' && valid.cluster === utils.getClusterUuid()) {
     /*
      * This is a legit cross-cluster Database connection
      */
@@ -553,6 +556,22 @@ Controller.prototype.getCcdbToken = async function (req, res) {
  */
 Controller.prototype.getCustomToken = async function (req, res) {
   /*
+   * Validate the request body - only allow known safe fields
+   * to prevent arbitrary claims from being injected into the JWT.
+   */
+  const allowedBodyFields = ['aud', 'sub', 'scope']
+  const body = {}
+  for (const field of allowedBodyFields) {
+    if (req.body?.[field] !== undefined) {
+      if (typeof req.body[field] !== 'string' || req.body[field].length > 255)
+        return utils.sendErrorResponse(res, 'morio.api.schema.violation', req.url, {
+          schema_violation: `Field "${field}" must be a string of at most 255 characters`,
+        })
+      body[field] = req.body[field]
+    }
+  }
+
+  /*
    * People with access to EdA can configure the entire request.
    * When running multiple EdA instances, this makes it impossible
    * to know for certain from which instance this request comes
@@ -592,15 +611,16 @@ Controller.prototype.getCustomToken = async function (req, res) {
    */
   const container = containers.length === 1 ? containers.pop() : {}
 
-  // Prepare JWT
+  // Prepare JWT - only include validated body fields, never let user override system fields
   const data = {
-    ...req.body,
     user: 'eda',
     role: 'eda',
     node: utils.getNodeUuid(),
     cluster: utils.getClusterUuid(),
     ...container,
   }
+  if (body.sub) data.sub = body.sub
+  if (body.scope) data.scope = body.scope
   const options = {
     /*
      * If this token expires, EdA will break.
@@ -610,10 +630,9 @@ Controller.prototype.getCustomToken = async function (req, res) {
      */
     expiresIn: '24h',
   }
-  if (data.aud) {
-    // Custom audience, remove it from data and move to options
-    options.audience = data.aud
-    delete data.aud
+  if (body.aud) {
+    // Custom audience, move to options
+    options.audience = body.aud
   }
 
   const jwt = await generateJwt({
@@ -632,7 +651,7 @@ Controller.prototype.getCustomToken = async function (req, res) {
  * @param {object} token - The token to verify
  */
 export const verifyToken = (token) => {
-  if (!token || !typeof token === 'string' || token.length < 24) return false
+  if (!token || typeof token !== 'string' || token.length < 24) return false
   const publicKey = utils.getKeys()?.public
 
   return publicKey
@@ -653,7 +672,9 @@ export const verifyToken = (token) => {
 }
 
 function redirectPath(req, to) {
-  return `${req.headers['x-forwarded-proto']}://${req.headers['x-forwarded-host']}:${
-    req.headers['x-forwarded-port']
-  }${to}?uri=${req.headers['x-forwarded-uri']}`
+  const proto = req.headers['x-forwarded-proto']
+  const host = req.headers['x-forwarded-host']
+  const port = req.headers['x-forwarded-port']
+  const uri = encodeURIComponent(req.headers['x-forwarded-uri'] || '')
+  return `${proto}://${host}:${port}${to}?uri=${uri}`
 }

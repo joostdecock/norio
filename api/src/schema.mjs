@@ -36,7 +36,7 @@ const username = Joi.string().min(2).max(255).description('The username of the a
 const overwrite = Joi.boolean()
   .valid(true, false)
   .description('Whether to overwrite the account, if one has a sufficiently high role')
-const password = Joi.string().min(3).max(1024).description(`The account's password`)
+const password = Joi.string().min(12).max(1024).description(`The account's password`)
 const token = Joi.string().min(3).max(64).description(`The TOTP token (one-time password)`)
 const jwt = Joi.string().base64().description(`The JSON Web Token`)
 const account = Joi.object({
@@ -54,13 +54,15 @@ const account = Joi.object({
 })
 const kv = {
   key: Joi.string()
+    .min(1)
+    .max(512)
     .pattern(/^(?!morio\/internal\/).+$/, 'no prefix')
     .required(),
   value: Joi.alternatives().try(
     Joi.boolean(),
-    Joi.array(),
+    Joi.array().max(1000),
     Joi.number(),
-    Joi.string(),
+    Joi.string().max(65536),
     Joi.object()
   ),
 }

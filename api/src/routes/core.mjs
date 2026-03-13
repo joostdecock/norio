@@ -100,13 +100,15 @@ export function routes(app) {
 
   /*
    * This route will cause core to do a soft restart
+   * Requires operator role or higher
    */
-  app.get(`/restart`, (req, res) => Core.restart(req, res))
+  app.get(`/restart`, abac.operator, (req, res) => Core.restart(req, res))
 
   /*
    * This route will cause core to reseed the configuration
+   * Requires operator role or higher
    */
-  app.get(`/reseed`, (req, res) => Core.reseed(req, res))
+  app.get(`/reseed`, abac.operator, (req, res) => Core.reseed(req, res))
 
   /*
    * This route will export the key data

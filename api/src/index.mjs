@@ -1,7 +1,7 @@
 // Dependencies
 import express from 'express'
 import { wrapExpress } from '#shared/utils'
-import { getPreset } from '#config'
+import { getPreset, inProduction } from '#config'
 import cookieParser from 'cookie-parser'
 // Routes
 import { routes } from '#routes/index'
@@ -16,6 +16,21 @@ import { log, utils } from './lib/utils.mjs'
  * Instantiate the Express app
  */
 const app = express()
+
+/*
+ * Add security headers to every response
+ */
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff')
+  res.setHeader('X-Frame-Options', 'DENY')
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
+  res.setHeader('X-XSS-Protection', '0') // Disabled: modern browsers use CSP instead
+  res.setHeader(
+    'Content-Security-Policy',
+    "default-src 'none'; frame-ancestors 'none'"
+  )
+  next()
+})
 
 /*
  * Add support for JSON with a limit to the request body
@@ -76,10 +91,12 @@ app.use('/login-form', express.urlencoded({ extended: true }))
 for (const type in routes) routes[type](app)
 
 /*
- * If not in production, allow access to coverage reports
+ * Only expose coverage reports in non-production environments
  */
-app.use(`/coverage/api`, express.static('/morio/api/coverage'))
-app.use(`/coverage/core`, express.static('/morio/core/coverage'))
+if (!inProduction()) {
+  app.use(`/coverage/api`, express.static('/morio/api/coverage'))
+  app.use(`/coverage/core`, express.static('/morio/core/coverage'))
+}
 
 /*
  * Add downloads folder for serving static files
