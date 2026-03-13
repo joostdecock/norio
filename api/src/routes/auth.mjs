@@ -35,10 +35,12 @@ export function routes(app) {
   app.get(`/token`, abac.user, Auth.renewToken)
 
   /*
-   * Request a token for ccdbauth
-   * (not accessible from outside the docker network)
+   * NOTE: /token/ccdbauth is commented out pending verification that it is unused.
+   * The shared db client (shared/src/db.mjs) generates its own CCDB JWT directly
+   * via generateJwt() rather than calling this endpoint. If something breaks, restore
+   * this route and add a subnet check to guard it (it has no authentication middleware).
    */
-  app.get(`/token/ccdbauth`, Auth.getCcdbToken)
+  // app.get(`/token/ccdbauth`, Auth.getCcdbToken)
 
   /*
    * Request a custom token (used by EdA)

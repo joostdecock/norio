@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- [api] Require API key on custom token endpoint
+
 ### Fixed
 
 - [api] Extend timeout when asking core to reseed

@@ -549,6 +549,30 @@ Controller.prototype.getCcdbToken = async function (req, res) {
  */
 Controller.prototype.getCustomToken = async function (req, res) {
   /*
+   * Require Basic auth with an API key.
+   * Bearer JWT tokens and the MRT root token are explicitly rejected —
+   * only a dedicated API key (service account) may call this endpoint.
+   */
+  if (!req.headers.authorization || !req.headers.authorization.startsWith('Basic '))
+    return utils.sendErrorResponse(res, 'morio.api.authentication.required', req.url)
+
+  const [credKey, ...credRest] = Buffer.from(
+    req.headers.authorization.slice(6).trim(),
+    'base64'
+  )
+    .toString('utf-8')
+    .split(':')
+  const credSecret = credRest.join(':')
+
+  // Reject root/MRT — only API keys are accepted here
+  if (!credKey || credKey === 'root' || !credSecret)
+    return utils.sendErrorResponse(res, 'morio.api.authentication.required', req.url)
+
+  const apikeyResult = await idps.apikey('apikey', { api_key: credKey, api_key_secret: credSecret })
+  if (!Array.isArray(apikeyResult) || apikeyResult[0] !== true)
+    return utils.sendErrorResponse(res, 'morio.api.authentication.required', req.url)
+
+  /*
    * Validate the request body - only allow known safe fields
    * to prevent arbitrary claims from being injected into the JWT.
    */
@@ -608,6 +632,7 @@ Controller.prototype.getCustomToken = async function (req, res) {
   const data = {
     user: 'eda',
     role: 'eda',
+    api_key: credKey,
     node: utils.getNodeUuid(),
     cluster: utils.getClusterUuid(),
     ...container,
