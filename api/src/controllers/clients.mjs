@@ -152,7 +152,7 @@ Controller.prototype.join = async function (req, res, rejoin = false) {
       created_by: currentUser(req),
       role: 'client',
       created_at: asTime(),
-      expires_at: asTime(Date.now() + Number(valid.expires) * 86400000 * 356 * 2), // ms in a day
+      expires_at: asTime(Date.now() + Number(valid.expires) * 86400000 * 365 * 2), // ms in a day
       secret: hashPassword(secret),
     },
     rejoin
