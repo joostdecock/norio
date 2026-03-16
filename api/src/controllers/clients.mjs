@@ -103,7 +103,7 @@ Controller.prototype.join = async function (req, res, rejoin = false) {
   /*
    * Figure out what UUID to use for the client
    */
-  let { uuid = false } = req.body
+  let { uuid = false } = valid
   if (uuid) {
     if (nodeUuid && uuid !== nodeUuid)
       return utils.sendErrorResponse(res, `morio.api.clients.uuid_mismatch`, req.url)
@@ -152,7 +152,7 @@ Controller.prototype.join = async function (req, res, rejoin = false) {
       created_by: currentUser(req),
       role: 'client',
       created_at: asTime(),
-      expires_at: asTime(Date.now() + Number(valid.expires) * 86400000 * 365 * 2), // ms in a day
+      expires_at: asTime(Date.now() + 365 * 2 * 86400000), // 2-year expiry for client keys
       secret: hashPassword(secret),
     },
     rejoin
