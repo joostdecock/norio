@@ -1,7 +1,7 @@
 // Dependencies
 import express from 'express'
 import { wrapExpress } from '#shared/utils'
-import { getPreset, inProduction } from '#config'
+import { getPreset } from '#config'
 import cookieParser from 'cookie-parser'
 // Routes
 import { routes } from '#routes/index'
@@ -89,14 +89,6 @@ app.use('/login-form', express.urlencoded({ extended: false }))
  * Load the API routes
  */
 for (const type in routes) routes[type](app)
-
-/*
- * Only expose coverage reports in non-production environments
- */
-if (!inProduction()) {
-  app.use(`/coverage/api`, express.static('/morio/api/coverage'))
-  app.use(`/coverage/core`, express.static('/morio/core/coverage'))
-}
 
 /*
  * Add downloads folder for serving static files

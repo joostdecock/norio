@@ -126,9 +126,9 @@ func joinCluster(args []string, rejoin bool) error {
 	// Create HTTP client for the join request.
 	// During join we don't yet have the cluster's internal CA cert, so we use the
 	// system CA pool (supports public CAs such as Let's Encrypt).
-	// For clusters with a private/self-signed CA the caller must supply --ca-cert,
-	// or as a last resort --insecure (which disables verification entirely and is
-	// vulnerable to man-in-the-middle attacks).
+	// For clusters with a private/self-signed CA the caller can supply --ca-cert,
+	// or pass --insecure which disables verification entirely
+  // (and this is vulnerable to man-in-the-middle attacks).
 	var joinTransport *http.Transport
 	if insecureJoin {
 		fmt.Fprintln(os.Stderr, "WARNING: TLS certificate verification is disabled. Your credentials may be intercepted by a man-in-the-middle attacker.")

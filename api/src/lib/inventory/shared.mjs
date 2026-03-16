@@ -28,9 +28,8 @@ export function addNonEnumProp(obj, name, value) {
  * Applies the shared base entity methods to a prototype.
  *
  * All inventory entity classes carry the same internal state (_id, _record,
- * _saved, error) and the same 10 accessors/mutators for it.  Calling this
- * helper once per prototype keeps that logic in one place instead of
- * duplicating it verbatim across every file.
+ * _saved, error) and the same 10 accessors/mutators for it.
+ * Calling this helper once per prototype keeps thing DRY.
  *
  * @param {object} proto - The prototype to augment (e.g. Ip.prototype)
  */
