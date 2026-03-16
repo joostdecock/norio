@@ -113,7 +113,7 @@ Controller.prototype.globReadKeys = async function (req, res) {
   const keys = await utils.cache.listKeys(req.params[0])
 
   // Don't bother if no keys were found
-  if (!Array.isArray(keys) || keys.length < 0) return res.send({})
+  if (!Array.isArray(keys) || keys.length === 0) return res.send({})
 
   // Now, read the keys
   const values = {}
