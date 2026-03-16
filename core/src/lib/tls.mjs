@@ -96,7 +96,7 @@ export async function createX509Certificate(data) {
       iss: 'admin',
       aud: `https://${utils.getPreset('MORIO_CONTAINER_PREFIX')}ca.internal:${utils.getPreset('MORIO_CA_PORT')}/1.0/sign`,
       nbf: Math.floor(Date.now() / 1000) - 1,
-      exp: Number(Date.now()) + 300000,
+      exp: Math.floor(Date.now() / 1000) + 300,
     },
     options: {
       keyid: kid,
@@ -245,9 +245,5 @@ export async function ensureServiceCertificate(service, internal = false, chain 
     ),
   })
 
-  // FIXME this is the incorrect return value
-  return {
-    cert: certAndKey.certificate.crt,
-    key: certAndKey.key,
-  }
+  return true
 }
