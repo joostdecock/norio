@@ -188,8 +188,8 @@ export async function updateLastLoginTime(id) {
  * Helper method to parse results into an array of objects
  */
 function apikeysAsList(result) {
-  const cols = result.results[0].columns
-  const list = (result.results[0].values || []).map((entry) => {
+  const cols = result?.results?.[0]?.columns
+  const list = (result?.results?.[0]?.values || []).map((entry) => {
     const apikey = {}
     for (const i in cols)
       apikey[cols[i]] =
