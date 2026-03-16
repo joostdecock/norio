@@ -83,7 +83,7 @@ app.use(`/callback/oidc/:provider_id`, session)
 /*
  * Add content type for full page form requests to routes who handle this
  */
-app.use('/login-form', express.urlencoded({ extended: true }))
+app.use('/login-form', express.urlencoded({ extended: false }))
 
 /*
  * Load the API routes
