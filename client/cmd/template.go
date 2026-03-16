@@ -450,10 +450,10 @@ func GetConfigFilePath(parts ...string) string {
 	return filepath.Join(append([]string{GetMorioConfigDir()}, parts...)...)
 }
 
-// WriteConfigFile writes content to a file in the config directory
+// WriteConfigFile writes content to a file in the config directory with
+// restrictive 0600 permissions so that only the owner (root) can read it.
 func WriteConfigFile(filename string, content string) error {
-	// Open file
-	file, err := os.Create(GetConfigFilePath(filename))
+	file, err := os.OpenFile(GetConfigFilePath(filename), os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0600)
 	check(err)
 	defer file.Close()
 

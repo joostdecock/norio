@@ -7,9 +7,26 @@ import (
 	"log"
 	"net/http"
 	"path/filepath"
+	"strings"
 
 	"github.com/spf13/cobra"
 )
+
+// isCleanRelativePath returns true only for non-empty relative paths that
+// contain no ".." components and are not absolute.  It is used to validate
+// file paths received from the server before writing them to disk.
+func isCleanRelativePath(p string) bool {
+	if p == "" || filepath.IsAbs(p) {
+		return false
+	}
+	cleaned := filepath.Clean(p)
+	// filepath.Clean collapses ".." — if the result starts with ".." the
+	// original path tried to escape the base directory.
+	if cleaned == ".." || strings.HasPrefix(cleaned, ".."+string(filepath.Separator)) {
+		return false
+	}
+	return true
+}
 
 type PullFile struct {
 	File    string `json:"file"`
@@ -110,10 +127,18 @@ func FetchConfig() error {
 
 	// Write vars
 	for _, variable := range successResp.Vars {
+		if !isValidVarKey(variable.Key) {
+			fmt.Printf("Skipping var with invalid key: %q\n", variable.Key)
+			continue
+		}
 		fmt.Printf("Setting var: %s\n", variable.Key)
 		SetVar(variable.Key, variable.Val)
 	}
 	for _, file := range successResp.Files {
+		if !isCleanRelativePath(file.Folder) || !isCleanRelativePath(file.File) {
+			fmt.Printf("Skipping file with invalid path: %q / %q\n", file.Folder, file.File)
+			continue
+		}
 		WriteConfigFile(filepath.Join(file.Folder, file.File), file.Content)
 		fmt.Printf("Writing file: %s/%s\n", file.Folder, file.File)
 	}

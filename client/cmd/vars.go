@@ -10,9 +10,19 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
 )
+
+// validVarKeyPattern restricts variable names to alphanumeric characters,
+// underscores, and hyphens.  This prevents the key being used as a filename
+// from escaping the vars directory via path traversal sequences.
+var validVarKeyPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_-]*$`)
+
+func isValidVarKey(key string) bool {
+	return validVarKeyPattern.MatchString(key)
+}
 
 // morio vars
 var varsCmd = &cobra.Command{
@@ -352,6 +362,9 @@ func isJSONValue(s string) bool {
 // SetJSONVar writes a JSON value to a .json var file.
 // It validates the JSON before writing.
 func SetJSONVar(key string, value string) {
+	if !isValidVarKey(key) {
+		log.Fatalf("Invalid var key %q: only alphanumeric characters, underscores, and hyphens are allowed", key)
+	}
 	if !json.Valid([]byte(value)) {
 		log.Fatalf("Invalid JSON provided for var %s", key)
 	}
@@ -391,6 +404,9 @@ func parseYAMLValue(input string) (interface{}, error) {
 
 // Write a value to a variable
 func SetVar(key string, value string) {
+	if !isValidVarKey(key) {
+		log.Fatalf("Invalid var key %q: only alphanumeric characters, underscores, and hyphens are allowed", key)
+	}
 	// Open file with 0600 permissions (read/write for owner only)
 	file, err := os.OpenFile(filepath.Join(CustomVarFolder, key), os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0600)
 	check(err)
@@ -406,8 +422,11 @@ func SetVar(key string, value string) {
 
 // Write a value to a default variable
 func SetDefaultVar(key string, value string) {
+	if !isValidVarKey(key) {
+		log.Fatalf("Invalid var key %q: only alphanumeric characters, underscores, and hyphens are allowed", key)
+	}
 	// Open file
-	file, err := os.Create(filepath.Join(DefaultVarFolder, key))
+	file, err := os.OpenFile(filepath.Join(DefaultVarFolder, key), os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0600)
 	check(err)
 	defer file.Close()
 
@@ -421,6 +440,9 @@ func SetDefaultVar(key string, value string) {
 
 // Remove a (custom) variable, both plain and .json variants
 func RmVar(key string) {
+	if !isValidVarKey(key) {
+		log.Fatalf("Invalid var key %q: only alphanumeric characters, underscores, and hyphens are allowed", key)
+	}
 	// Remove file
 	for _, filename := range []string{key, key + ".json"} {
 		err := os.Remove(filepath.Join(CustomVarFolder, filename))
