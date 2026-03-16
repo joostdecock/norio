@@ -231,13 +231,17 @@ async function validateSubcaCertificate(serial, certificate) {
       report.success.push(`The certificate's keyUsage extension includes the cRLSign ability`)
     } else {
       report.valid = false
-      if (!keyUsage.keyCertSign)
-        report.error.push(`The certificate's keyUsage extension lacks the keyCertSign ability`)
-      else
-        report.success.push(`The certificate's keyUsage extension includes the keyCertSign ability`)
-      if (!keyUsage.cRLSign)
-        report.error.push(`The certificate's keyUsage extension lacks the cRLSign ability`)
-      else report.success.push(`The certificate's keyUsage extension includes the cRLSign ability`)
+      if (!keyUsage)
+        report.error.push(`The certificate has no keyUsage extension`)
+      else {
+        if (!keyUsage.keyCertSign)
+          report.error.push(`The certificate's keyUsage extension lacks the keyCertSign ability`)
+        else
+          report.success.push(`The certificate's keyUsage extension includes the keyCertSign ability`)
+        if (!keyUsage.cRLSign)
+          report.error.push(`The certificate's keyUsage extension lacks the cRLSign ability`)
+        else report.success.push(`The certificate's keyUsage extension includes the cRLSign ability`)
+      }
 
       return report
     }
