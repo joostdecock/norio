@@ -84,9 +84,16 @@ export async function loadProcessorSeedData(settings, log, utils) {
 }
 
 export function findTargetFile(file, topFolder = false) {
-  return topFolder
-    ? [topFolder].concat(file.split('/').slice(5)).join('/')
-    : file.split('/').slice(5).join('/')
+  const parts = topFolder
+    ? [topFolder].concat(file.split('/').slice(5))
+    : file.split('/').slice(5)
+
+  // Reject any path component that would escape the target directory.
+  // This prevents a malicious git repository from writing files outside
+  // of the intended seeded-processors folder.
+  if (parts.some((p) => p === '..' || p === '.')) return false
+
+  return parts.join('/')
 }
 
 async function loadStreamProcessorFile(sourceFile, targetFile, repo, settings, report) {

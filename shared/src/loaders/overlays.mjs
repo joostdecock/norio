@@ -3,6 +3,18 @@ import unset from 'lodash/unset.js'
 import merge from 'lodash/merge.js'
 import { readDirectory, readJsonFile, readYamlFile } from '../fs.mjs'
 
+/*
+ * Keys that must never appear as path segments when mutating settings.
+ * Allowing them would enable prototype-pollution attacks via overlay files.
+ */
+const DANGEROUS_PATH_KEYS = new Set(['__proto__', 'constructor', 'prototype'])
+
+function isSafePath(path) {
+  return !String(path)
+    .split('.')
+    .some((key) => DANGEROUS_PATH_KEYS.has(key))
+}
+
 export function applyOverlays(settings, overlays, log) {
   const count = overlays.length
   let i = 0
@@ -20,13 +32,13 @@ export function applyOverlays(settings, overlays, log) {
  */
 async function getSettingsOverlayFiles() {
   const overlayFiles = {
-    // Find JSON files
+    // Find JSON files — anchored regex with escaped dot to prevent false matches
     json: ((await readDirectory(`/etc/morio/overlays.d`)) || [])
-      .filter((file) => new RegExp(`[a-z._-]+.json`).test(file))
+      .filter((file) => /^[a-z][a-z0-9._-]*\.json$/.test(file))
       .sort(),
     // Find YAML files
     yaml: ((await readDirectory(`/etc/morio/overlays.d`)) || [])
-      .filter((file) => new RegExp(`[a-z._-]+.yaml`).test(file))
+      .filter((file) => /^[a-z][a-z0-9._-]*\.yaml$/.test(file))
       .sort(),
   }
 
@@ -71,11 +83,13 @@ export async function applyOverlayFiles(settings, log) {
  * So we have 3 methods: soft-add, hard-add, and (hard-)remove
  * and this both for objects and arrays.
  *
+ * NOTE: This is exported for unit tests
+ *
  * @param {object} settings - The settings object to mutate
  * @param {object} overlay - The overlay to apply
  * @return {object} settings - The mutated settings
  */
-function applyOverlay(settings, overlay = {}) {
+export function applyOverlay(settings, overlay = {}) {
   // Merge goes first, this is the soft add for methods
   if (overlay.merge) {
     const todo = Array.isArray(overlay.merge) ? [...overlay.merge] : [overlay.merge]
@@ -86,20 +100,23 @@ function applyOverlay(settings, overlay = {}) {
   // Then we have the soft array method
   if (overlay.ensure) {
     for (const [path, val] of Object.entries(overlay.ensure)) {
+      if (!isSafePath(path)) continue
       const current = get(settings, path, [])
       if (!current.includes(val)) set(settings, path, [...current, val])
     }
   }
   // Then the hard array method to add
   if (overlay.push) {
-    for (const [path, val] of Object.entries(overlay.ensure)) {
+    for (const [path, val] of Object.entries(overlay.push)) {  // was: overlay.ensure (bug)
+      if (!isSafePath(path)) continue
       const current = get(settings, path, [])
       set(settings, path, [...current, val])
     }
   }
   // Then the hard array method to remove
   if (overlay.drop) {
-    for (const [path, val] of Object.entries(overlay.ensure)) {
+    for (const [path, val] of Object.entries(overlay.drop)) {  // was: overlay.ensure (bug)
+      if (!isSafePath(path)) continue
       const current = get(settings, path, false)
       if (Array.isArray(current) && current.includes(val)) {
         set(
@@ -113,12 +130,14 @@ function applyOverlay(settings, overlay = {}) {
   // Set goes second to last, hard method to add
   if (overlay.set) {
     for (const [path, value] of Object.entries(overlay.set)) {
+      if (!isSafePath(path)) continue
       set(settings, path, value)
     }
   }
   // Unset goes last, hard method to remove
   if (overlay.unset) {
     for (const [path, value] of Object.entries(overlay.unset)) {
+      if (!isSafePath(path)) continue
       unset(settings, path, value)
     }
   }

@@ -26,7 +26,6 @@ import {
 } from '../lib/services/core.mjs'
 import {
   applyOverlayFiles,
-  loadPreseededSettings,
   ensurePreseededContent,
   loadChartSeedData,
   loadModuleSeedData,
@@ -389,19 +388,9 @@ const localNodeInfo = async function (body) {
 
 const initialSetup = async function (req, settings) {
   /*
-   * If settings.preseed.base is set, resolve the settings first
+   * Validate the settings
    */
-  let valid, err
-  if (settings.preseed?.base) {
-    /*
-     * Load the preseeded settings so we can validate them
-     */
-    const preseededSettings = await loadPreseededSettings(settings.preseed, settings, log)
-    if (!preseededSettings) err = { message: 'Failed to construct settings from preseed data' }
-    else [valid, err] = await utils.validate(`req.settings.setup`, preseededSettings)
-  } else {
-    ;[valid, err] = await utils.validate(`req.settings.setup`, settings)
-  }
+  const [valid, err] = await utils.validate(`req.settings.setup`, settings)
 
   if (!valid?.cluster)
     return [
@@ -714,15 +703,7 @@ const reseedHandler = async function (newSettings = false) {
    * Now template the settings
    */
   const templatedSettings = await templateSettings(newSettings)
-
-  /*
-   * Load the preseeded settings
-   */
-  let settings = await loadPreseededSettings(
-    templatedSettings.preseed ? templatedSettings.preseed : utils.getSettings('preseed'),
-    templatedSettings ? templatedSettings : utils.getSettings(),
-    log
-  )
+  const settings = cloneAsPojo(templatedSettings || utils.getSettings())
 
   /*
    * Load seeded content

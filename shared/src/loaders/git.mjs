@@ -67,9 +67,10 @@ export async function loadGitRepo(gitroot, id, config, log) {
   let url
 
   if (config.url.slice(0, 7) === 'http://' && config.user && config.token) {
-    url = `http://${config.user}:${config.token}@${config.url.slice(7)}`
-  } else if (config.url.slice(0, 8) === 'https://') {
-    url = `https://${config.user}:${config.token}@${config.url.slice(8)}`
+    // URL-encode credentials so that special characters (@ : /) don't break the URL
+    url = `http://${encodeURIComponent(config.user)}:${encodeURIComponent(config.token)}@${config.url.slice(7)}`
+  } else if (config.url.slice(0, 8) === 'https://' && config.user && config.token) {
+    url = `https://${encodeURIComponent(config.user)}:${encodeURIComponent(config.token)}@${config.url.slice(8)}`
   } else url = config.url
 
   /*
@@ -88,7 +89,7 @@ export async function loadGitRepo(gitroot, id, config, log) {
    */
   try {
     const cloneOptions = ['--depth=1', '--recurse-submodules', '--shallow-submodules']
-    if (config.ref) cloneOptions.push([`--branch=${config.ref}`])
+    if (config.ref) cloneOptions.push(`--branch=${config.ref}`)
     await git.clone(url, dir, cloneOptions)
   } catch (err) {
     log.warn(err, `Unable to clone git repo ${config.id}: ${config.url}`)

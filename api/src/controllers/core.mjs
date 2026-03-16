@@ -1,7 +1,6 @@
 import { validateSettings } from '#lib/validate-settings'
 import { utils, log } from '../lib/utils.mjs'
 import { reload } from '../index.mjs'
-import { loadPreseededSettings } from '#shared/loaders'
 import { hashPassword } from '#shared/crypto'
 
 /**
@@ -64,19 +63,9 @@ Controller.prototype.setup = async function (req, res) {
   delete body.headers
 
   /*
-   * If preseed.base is set, resolve the settings first
+   * Validate the request body
    */
-  let valid, err
-  if (body.preseed?.base) {
-    /*
-     * Load the preseeded settings so we can validate them
-     */
-    const settings = await loadPreseededSettings(body.preseed, false, log, '/tmp')
-    if (!settings) err = { message: 'Failed to construct settings from preseed data' }
-    else [valid, err] = await utils.validate(`req.setup`, settings)
-  } else {
-    ;[valid, err] = await utils.validate(`req.setup`, body)
-  }
+  const [valid, err] = await utils.validate(`req.setup`, body)
 
   if (!valid) {
     return utils.sendErrorResponse(res, 'morio.api.schema.violation', req.url, {

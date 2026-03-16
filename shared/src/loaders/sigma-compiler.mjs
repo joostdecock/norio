@@ -2,6 +2,31 @@ import { isError } from '../utils.mjs'
 
 // Some contants to use
 const STRING_MODIFIERS = new Set(['contains', 'startswith', 'endswith', 're', 'windash', 'cidr'])
+
+/**
+ * Rudimentary ReDoS safety check for user-supplied regex patterns.
+ *
+ * This is not a complete solution — provably-safe regex analysis is
+ * undecidable in general — but it rejects the most common patterns that
+ * cause catastrophic backtracking:
+ *   • Nested quantifiers:  (a+)+  (.*)* etc.
+ *   • Adjacent quantifiers on groups: (a|b)+(a|b)+
+ *   • Very long patterns (> 500 chars)
+ *
+ * @param {string} source - The regex source string (without delimiters or flags)
+ * @returns {boolean} true if the pattern looks safe enough to use
+ */
+export function isSafeRegexPattern(source) {
+  if (typeof source !== 'string' || source.length > 500) return false
+  // Detect nested quantifiers: a group (or atom) followed by a quantifier,
+  // which is itself followed by another quantifier.
+  // Patterns like (a+)+, (.*)*, (a|b?)+  all match this heuristic.
+  if (/\([^)]*[+*?{][^)]*\)[+*?{]/.test(source)) return false
+  // Detect a repeated alternation: (x|y)+
+  if (/\([^)]*\|[^)]*\)[+*{]/.test(source)) return false
+
+  return true
+}
 const NUMERIC_MODIFIERS = new Set(['lt', 'lte', 'gt', 'gte'])
 const UNSUPPORTED_MODIFIERS = new Set(['base64', 'base64offset', 'utf16le', 'utf16be', 'wide'])
 const TOKEN = {
@@ -187,10 +212,20 @@ function compileSingleValue(fExpr, value, modifiers, report) {
       if (inlineFlags[1].includes('m')) flags += 'm'
       // 'x' (verbose/extended) has no JS equivalent and is silently dropped
     }
+    // Validate syntax and perform a basic ReDoS safety check before accepting
+    // the pattern.  A malicious or badly written Sigma rule could otherwise
+    // introduce a pattern that hangs the stream-processor event loop.
     try {
       new RegExp(source, flags)
     } catch (err) {
-      report.warn(`Invalid regex: ${value} | ${err.message}`)
+      report.warn(`Invalid regex in Sigma rule, skipping: ${value} | ${err.message}`)
+      return 'false'
+    }
+    if (!isSafeRegexPattern(source)) {
+      report.warn(
+        `Sigma rule regex rejected due to potential ReDoS risk: ${value}`
+      )
+      return 'false'
     }
     return `(typeof ${fExpr} === 'string' && new RegExp(${JSON.stringify(source)}, ${JSON.stringify(flags)}).test(${fExpr}))`
   }
