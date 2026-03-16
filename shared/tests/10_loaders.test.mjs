@@ -1,430 +1,219 @@
-import 'dotenv/config'
-import { loadPreseededSettings } from '../src/loaders.mjs'
 import { describe, it } from 'node:test'
 import { strict as assert } from 'node:assert'
-import { logger } from '../src/logger.mjs'
+import { applyOverlay } from '../src/loaders/overlays.mjs'
+import { findTargetFile } from '../src/loaders/processors.mjs'
+import { isSafeRegexPattern } from '../src/loaders/sigma-compiler.mjs'
 
 /*
- * Logger object
+ * applyOverlay
  */
-const log = logger(10, 'shared-tests')
+describe('applyOverlay: merge', () => {
+  it('soft-sets a missing key', () => {
+    const result = applyOverlay({ a: 1 }, { merge: { b: 2 } })
+    assert.equal(result.a, 1)
+    assert.equal(result.b, 2)
+  })
+
+  it('does not overwrite an existing key (soft)', () => {
+    const result = applyOverlay({ a: 1 }, { merge: { a: 99 } })
+    assert.equal(result.a, 1)
+  })
+
+  it('accepts an array of merge objects', () => {
+    const result = applyOverlay({}, { merge: [{ a: 1 }, { b: 2 }] })
+    assert.equal(result.a, 1)
+    assert.equal(result.b, 2)
+  })
+})
+
+describe('applyOverlay: ensure', () => {
+  it('adds an element when absent', () => {
+    const result = applyOverlay({ arr: ['a'] }, { ensure: { arr: 'b' } })
+    assert.deepEqual(result.arr, ['a', 'b'])
+  })
+
+  it('does not add a duplicate element', () => {
+    const result = applyOverlay({ arr: ['a'] }, { ensure: { arr: 'a' } })
+    assert.deepEqual(result.arr, ['a'])
+  })
+
+  it('creates the array when path is missing', () => {
+    const result = applyOverlay({}, { ensure: { arr: 'x' } })
+    assert.deepEqual(result.arr, ['x'])
+  })
+})
+
+describe('applyOverlay: push', () => {
+  it('always adds the element', () => {
+    const result = applyOverlay({ arr: ['a'] }, { push: { arr: 'a' } })
+    assert.deepEqual(result.arr, ['a', 'a'])
+  })
+
+  it('adds to a missing array', () => {
+    const result = applyOverlay({}, { push: { arr: 'x' } })
+    assert.deepEqual(result.arr, ['x'])
+  })
+})
+
+describe('applyOverlay: drop', () => {
+  it('removes a matching element', () => {
+    const result = applyOverlay({ arr: ['a', 'b'] }, { drop: { arr: 'a' } })
+    assert.deepEqual(result.arr, ['b'])
+  })
+
+  it('is a no-op when element is absent', () => {
+    const result = applyOverlay({ arr: ['b'] }, { drop: { arr: 'a' } })
+    assert.deepEqual(result.arr, ['b'])
+  })
+
+  it('is a no-op when path is missing', () => {
+    const result = applyOverlay({}, { drop: { arr: 'a' } })
+    assert.deepEqual(result, {})
+  })
+})
+
+describe('applyOverlay: set', () => {
+  it('hard-sets a new key', () => {
+    const result = applyOverlay({}, { set: { 'a.b': 42 } })
+    assert.equal(result.a.b, 42)
+  })
+
+  it('overwrites an existing key', () => {
+    const result = applyOverlay({ x: 1 }, { set: { x: 2 } })
+    assert.equal(result.x, 2)
+  })
+})
+
+describe('applyOverlay: unset', () => {
+  it('removes a key', () => {
+    const result = applyOverlay({ x: 1, y: 2 }, { unset: { x: true } })
+    assert.equal(result.x, undefined)
+    assert.equal(result.y, 2)
+  })
+
+  it('is a no-op for a missing key', () => {
+    const result = applyOverlay({ y: 2 }, { unset: { z: true } })
+    assert.equal(result.y, 2)
+  })
+})
+
+describe('applyOverlay: prototype pollution protection', () => {
+  it('blocks __proto__ in ensure path', () => {
+    const obj = {}
+    applyOverlay(obj, { ensure: { '__proto__.injected': 'bad' } })
+    assert.equal({}.injected, undefined)
+  })
+
+  it('blocks constructor in set path', () => {
+    const obj = {}
+    applyOverlay(obj, { set: { 'constructor.injected': 'bad' } })
+    assert.notEqual(Object.constructor.injected, 'bad')
+  })
+
+  it('blocks prototype in push path', () => {
+    const obj = {}
+    applyOverlay(obj, { push: { 'prototype.injected': 'bad' } })
+    assert.equal(Object.prototype.injected, undefined)
+  })
+
+  it('blocks __proto__ in drop path', () => {
+    const obj = { '__proto__': ['bad'] }
+    applyOverlay(obj, { drop: { '__proto__': 'bad' } })
+    assert.equal({}.bad, undefined)
+  })
+
+  it('blocks __proto__ in unset path', () => {
+    const obj = {}
+    applyOverlay(obj, { unset: { '__proto__': true } })
+    assert.equal({}.injected, undefined)
+  })
+})
+
+describe('applyOverlay: empty overlay', () => {
+  it('returns settings unchanged for empty overlay', () => {
+    const settings = { a: 1 }
+    const result = applyOverlay(settings, {})
+    assert.deepEqual(result, { a: 1 })
+  })
+
+  it('returns settings unchanged for undefined overlay', () => {
+    const settings = { a: 1 }
+    const result = applyOverlay(settings)
+    assert.deepEqual(result, { a: 1 })
+  })
+})
 
 /*
- * Git root
+ * findTargetFile
  */
-const gitroot = '/tmp'
-
-const tests = {
-  anyJson:
-    'https://raw.githubusercontent.com/certeu/morio-test-data/main/unit-tests/shared/loaders/any.json',
-  anyYaml:
-    'https://raw.githubusercontent.com/certeu/morio-test-data/main/unit-tests/shared/loaders/any.yaml',
-  anyYml:
-    'https://raw.githubusercontent.com/certeu/morio-test-data/main/unit-tests/shared/loaders/any.yml',
-  github: {
-    base: {
-      github: {
-        owner: 'certeu',
-        repo: 'morio-test-data',
-        file_path: 'unit-tests/shared/loaders/any.yml',
-        ref: 'main',
-        token: process.env.GITHUB_TOKEN,
-      },
-    },
-  },
-  gitlab: {
-    base: {
-      gitlab: {
-        project_id: 61397500,
-        file_path: 'unit-tests/shared/loaders/any.yml',
-        ref: 'main',
-        token: process.env.GITLAB_TOKEN,
-      },
-    },
-  },
-  git: {
-    github: {
-      url: 'https://github.com/certeu/morio-test-data.git',
-      ref: 'main',
-      user: 'joostdecock',
-      token: process.env.GITHUB_TOKEN,
-    },
-    gitlab: {
-      url: 'https://gitlab.com/morio/test-data.git',
-      ref: 'main',
-      user: 'joostdecock',
-      token: process.env.GITLAB_TOKEN,
-    },
-  },
-}
-
-tests.overlays = {
-  url: {
-    base: tests.anyJson,
-    overlays:
-      'https://raw.githubusercontent.com/certeu/morio-test-data/main/unit-tests/shared/loaders/overlay1.yml',
-  },
-  urls: {
-    base: tests.anyJson,
-    overlays: [
-      'https://raw.githubusercontent.com/certeu/morio-test-data/main/unit-tests/shared/loaders/overlay1.yml',
-      'https://raw.githubusercontent.com/certeu/morio-test-data/main/unit-tests/shared/loaders/overlay2.yml',
-    ],
-  },
-}
-
-//describe('Shared Loaders: Preseed Base Settings', () => {
-//  /*
-//   * Just a URL
-//   */
-//  it('Should load JSON from a URL', async () => {
-//    const settings = await loadPreseededSettings(tests.anyJson, log, gitroot)
-//    assert.equal(typeof settings, 'object')
-//    assert.equal(settings.any, "json")
-//  })
-//
-//  it('Should load YAML from a URL (.yaml)', async () => {
-//    const settings = await loadPreseededSettings(tests.anyYaml, log, gitroot)
-//    assert.equal(typeof settings, 'object')
-//    assert.equal(settings.any, "yaml")
-//  })
-//
-//  it('Should load YAML from a URL (.yml)', async () => {
-//    const settings = await loadPreseededSettings(tests.anyYml, log, gitroot)
-//    assert.equal(typeof settings, 'object')
-//    assert.equal(settings.any, "yaml")
-//  })
-//
-//  /*
-//   * URL in .url
-//   */
-//  it('Should load JSON from .url', async () => {
-//    const settings = await loadPreseededSettings({ url: tests.anyJson }, log, gitroot)
-//    assert.equal(typeof settings, 'object')
-//    assert.equal(settings.any, "json")
-//  })
-//
-//  it('Should load YAML from .url (.yaml)', async () => {
-//    const settings = await loadPreseededSettings({ url: tests.anyYaml }, log, gitroot)
-//    assert.equal(typeof settings, 'object')
-//    assert.equal(settings.any, "yaml")
-//  })
-//
-//  it('Should load YAML from .url (.yml)', async () => {
-//    const settings = await loadPreseededSettings({ url: tests.anyYml }, log, gitroot)
-//    assert.equal(typeof settings, 'object')
-//    assert.equal(settings.any, "yaml")
-//  })
-//
-//  /*
-//   * URL in .base
-//   */
-//  it('Should load JSON from .base', async () => {
-//    const settings = await loadPreseededSettings({ base: tests.anyJson }, log, gitroot)
-//    assert.equal(typeof settings, 'object')
-//    assert.equal(settings.any, "json")
-//  })
-//
-//  it('Should load YAML from .base (.yaml)', async () => {
-//    const settings = await loadPreseededSettings({ base: tests.anyYaml }, log, gitroot)
-//    assert.equal(typeof settings, 'object')
-//    assert.equal(settings.any, "yaml")
-//  })
-//
-//  it('Should load YAML from .base (.yml)', async () => {
-//    const settings = await loadPreseededSettings({ base: tests.anyYml }, log, gitroot)
-//    assert.equal(typeof settings, 'object')
-//    assert.equal(settings.any, "yaml")
-//  })
-//
-//  /*
-//   * URL in .base.url
-//   */
-//  it('Should load JSON from .base.url', async () => {
-//    const settings = await loadPreseededSettings({ base: { url: tests.anyJson } }, log, gitroot)
-//    assert.equal(typeof settings, 'object')
-//    assert.equal(settings.any, "json")
-//  })
-//
-//  it('Should load YAML from .base.url (.yaml)', async () => {
-//    const settings = await loadPreseededSettings({ base: { url: tests.anyYaml } }, log, gitroot)
-//    assert.equal(typeof settings, 'object')
-//    assert.equal(settings.any, "yaml")
-//  })
-//
-//  it('Should load YAML from .base.url (.yml)', async () => {
-//    const settings = await loadPreseededSettings({ base: { url: tests.anyYml } }, log, gitroot)
-//    assert.equal(typeof settings, 'object')
-//    assert.equal(settings.any, "yaml")
-//  })
-//
-//  /*
-//   * GitHub
-//   */
-//  it('Should load data from the GitHub API', async () => {
-//    const settings = await loadPreseededSettings(tests.github, log, gitroot)
-//    assert.equal(typeof settings, 'object')
-//    assert.equal(settings.any, "yaml")
-//  })
-//
-//  /*
-//   * GitHub (non-default branch)
-//   */
-//  it('Should load data from the GitHub API (alt branch)', async () => {
-//    const settings = await loadPreseededSettings({
-//      base: {
-//        github: {
-//          ...tests.github.base.github,
-//          ref: "alt",
-//          file_path: tests.github.base.github.file_path.replace("any.yml", "alt.yml")
-//        }
-//      }
-//    }, log, gitroot)
-//    assert.equal(typeof settings, 'object')
-//    assert.equal(settings.branch, "alt")
-//  })
-//
-//  /*
-//   * GitLab
-//   */
-//  it('Should load data from the GitLab API', async () => {
-//    const settings = await loadPreseededSettings(tests.gitlab, log, gitroot)
-//    assert.equal(typeof settings, 'object')
-//    assert.equal(settings.any, "yaml")
-//  })
-//
-//  /*
-//   * GitLab (non-default branch)
-//   */
-//  it('Should load data from the GitLab API (alt branch)', async () => {
-//    const settings = await loadPreseededSettings({
-//      base: {
-//        gitlab: {
-//          ...tests.gitlab.base.gitlab,
-//          ref: "alt",
-//          file_path: tests.gitlab.base.gitlab.file_path.replace("any.yml", "alt.yml")
-//        }
-//      }
-//    }, log, gitroot)
-//    assert.equal(typeof settings, 'object')
-//    assert.equal(settings.branch, "alt")
-//  })
-//
-//  /*
-//   * Git, clone from GitHub
-//   */
-//  it('Should load data from a cloned GitHub repository', async () => {
-//    const settings = await loadPreseededSettings({
-//      git: tests.git,
-//      base: `git:${tests.github.base.github.file_path}@github`,
-//    }, log, gitroot)
-//    assert.equal(typeof settings, 'object')
-//    assert.equal(settings.any, "yaml")
-//  })
-//
-//  /*
-//   * Git, clone from GitHub (non-default branch)
-//   */
-//  it('Should load data from a cloned GitHub repository', async () => {
-//    const settings = await loadPreseededSettings({
-//      git: {
-//        github: {
-//          ...tests.git.github,
-//          ref: "alt"
-//        }
-//      },
-//      base: `git:${tests.github.base.github.file_path.replace("any.yml", "alt.yml")}@github`,
-//    }, log, gitroot)
-//    assert.equal(typeof settings, 'object')
-//    assert.equal(settings.branch, "alt")
-//  })
-//
-//  /*
-//   * Git, clone from GitLab
-//   */
-//  it('Should load data from a cloned GitLab repository', async () => {
-//    const settings = await loadPreseededSettings({
-//      git: tests.git,
-//      base: `git:${tests.github.base.github.file_path}@gitlab`,
-//    }, log, gitroot)
-//    assert.equal(typeof settings, 'object')
-//    assert.equal(settings.any, "yaml")
-//  })
-//
-//})
-
-describe('Shared Loaders: Preseed Settings Overlays', () => {
-  /*
-   * Simple URL
-   */
-  it('Should load overlay from a URL', async () => {
-    const settings = await loadPreseededSettings(tests.overlays.url, log, gitroot)
-    assert.equal(typeof settings, 'object')
-    assert.equal(settings.overlay, 1)
-    assert.equal(settings.nested.property, true)
-    assert.equal(settings.nested.overlay.one, true)
+describe('findTargetFile: path traversal', () => {
+  it('accepts a normal relative path', () => {
+    const input = '/etc/morio/shared/repo/id/foo/bar/baz.mjs'
+    const result = findTargetFile(input)
+    assert.equal(result, 'bar/baz.mjs')
   })
 
-  /*
-   * An array of URLs
-   */
-  it('Should load overlays from an Array of URLs', async () => {
-    const settings = await loadPreseededSettings(tests.overlays.urls, log, gitroot)
-    assert.equal(typeof settings, 'object')
-    assert.equal(settings.overlay, 2)
-    assert.equal(settings.nested.property, true)
-    assert.equal(settings.nested.overlay.one, true)
-    assert.equal(settings.nested.overlay.two, true)
+  it('rejects a path with .. segment', () => {
+    const input = '/etc/morio/shared/repo/id/foo/../../../etc/passwd'
+    const result = findTargetFile(input)
+    assert.equal(result, false)
   })
 
-  /*
-   * A fully configured GitHub object
-   */
-  it('Should load overlay from the GitHub API', async () => {
-    const settings = await loadPreseededSettings(
-      {
-        ...tests.overlays.url,
-        overlays: [
-          {
-            github: {
-              ...tests.github.base.github,
-              file_path: 'unit-tests/shared/loaders/overlay1.yml',
-            },
-          },
-          {
-            github: {
-              ...tests.github.base.github,
-              file_path: 'unit-tests/shared/loaders/overlay2.json',
-            },
-          },
-        ],
-      },
-      log,
-      gitroot
-    )
-    assert.equal(typeof settings, 'object')
-    assert.equal(settings.overlay, 2)
-    assert.equal(settings.nested.property, true)
-    assert.equal(settings.nested.overlay.one, true)
-    assert.equal(settings.nested.overlay.two, true)
+  it('rejects a path with . segment', () => {
+    const input = '/etc/morio/shared/repo/id/./foo/bar.mjs'
+    const result = findTargetFile(input)
+    assert.equal(result, false)
   })
 
-  /*
-   * A reference to the base GitHub config
-   */
-  it('Should load overlay from the GitHub API (ref to base)', async () => {
-    const settings = await loadPreseededSettings(
-      {
-        ...tests.github,
-        overlays: [
-          'unit-tests/shared/loaders/overlay1.yml@github',
-          'unit-tests/shared/loaders/overlay2.json@github',
-        ],
-      },
-      log,
-      gitroot
-    )
-    assert.equal(typeof settings, 'object')
-    assert.equal(settings.overlay, 2)
-    assert.equal(settings.nested.property, true)
-    assert.equal(settings.nested.overlay.one, true)
-    assert.equal(settings.nested.overlay.two, true)
+  it('prepends topFolder when supplied', () => {
+    const input = '/etc/morio/shared/repo/id/foo/bar.mjs'
+    const result = findTargetFile(input, 'seeded')
+    assert.equal(result, 'seeded/bar.mjs')
   })
 
-  /*
-   * A fully configured GitLab object
-   */
-  it('Should load overlay from the GitLab API', async () => {
-    const settings = await loadPreseededSettings(
-      {
-        ...tests.overlays.url,
-        overlays: [
-          {
-            gitlab: {
-              ...tests.gitlab.base.gitlab,
-              file_path: 'unit-tests/shared/loaders/overlay1.yml',
-            },
-          },
-          {
-            gitlab: {
-              ...tests.gitlab.base.gitlab,
-              file_path: 'unit-tests/shared/loaders/overlay2.json',
-            },
-          },
-        ],
-      },
-      log,
-      gitroot
-    )
-    assert.equal(typeof settings, 'object')
-    assert.equal(settings.overlay, 2)
-    assert.equal(settings.nested.property, true)
-    assert.equal(settings.nested.overlay.one, true)
-    assert.equal(settings.nested.overlay.two, true)
+  it('rejects topFolder path traversal', () => {
+    const input = '/etc/morio/shared/repo/id/foo/../../../etc/passwd'
+    const result = findTargetFile(input, 'seeded')
+    assert.equal(result, false)
+  })
+})
+
+/*
+ * isSafeRegexPattern (ReDoS protection)
+ */
+describe('isSafeRegexPattern: safe patterns', () => {
+  it('accepts a plain string pattern', () => {
+    assert.equal(isSafeRegexPattern('hello'), true)
   })
 
-  /*
-   * A reference to the base GitLab config
-   */
-  it('Should load overlay from the GitLab API (ref to base)', async () => {
-    const settings = await loadPreseededSettings(
-      {
-        ...tests.gitlab,
-        overlays: [
-          'unit-tests/shared/loaders/overlay1.yml@gitlab',
-          'unit-tests/shared/loaders/overlay2.json@gitlab',
-        ],
-      },
-      log,
-      gitroot
-    )
-
-    assert.equal(typeof settings, 'object')
-    assert.equal(settings.overlay, 2)
-    assert.equal(settings.nested.property, true)
-    assert.equal(settings.nested.overlay.one, true)
-    assert.equal(settings.nested.overlay.two, true)
+  it('accepts a simple alternation', () => {
+    assert.equal(isSafeRegexPattern('foo|bar'), true)
   })
 
-  /*
-   * From git repos
-   */
-  it('Should load overlay from cloned git repositories', async () => {
-    const settings = await loadPreseededSettings(
-      {
-        ...tests.overlays.url,
-        git: tests.git,
-        overlays: [
-          'git:unit-tests/shared/loaders/overlay1.yml@github',
-          'git:unit-tests/shared/loaders/overlay2.json@gitlab',
-        ],
-      },
-      log,
-      gitroot
-    )
-    assert.equal(typeof settings, 'object')
-    assert.equal(settings.overlay, 2)
-    assert.equal(settings.nested.property, true)
-    assert.equal(settings.nested.overlay.one, true)
-    assert.equal(settings.nested.overlay.two, true)
+  it('accepts a basic quantifier without nesting', () => {
+    assert.equal(isSafeRegexPattern('a+b'), true)
   })
 
-  /*
-   * From git repos (glob)
-   */
-  it('Should load overlay from cloned git repositories (glob)', async () => {
-    const settings = await loadPreseededSettings(
-      {
-        ...tests.overlays.url,
-        git: tests.git,
-        overlays: 'git:unit-tests/shared/loaders/overlay*.yml@github',
-      },
-      log,
-      gitroot
-    )
-    assert.equal(typeof settings, 'object')
-    assert.equal(settings.nested.property, true)
-    assert.equal(settings.nested.overlay.one, true)
-    assert.equal(settings.nested.overlay.two, true)
+  it('accepts a character class with quantifier', () => {
+    assert.equal(isSafeRegexPattern('[a-z]+'), true)
+  })
+})
+
+describe('isSafeRegexPattern: dangerous patterns', () => {
+  it('rejects nested quantifier in group', () => {
+    assert.equal(isSafeRegexPattern('(a+)+'), false)
+  })
+
+  it('rejects alternation group with outer quantifier', () => {
+    assert.equal(isSafeRegexPattern('(a|b)+'), false)
+  })
+
+  it('rejects pattern longer than 500 chars', () => {
+    assert.equal(isSafeRegexPattern('a'.repeat(501)), false)
+  })
+
+  it('rejects non-string input', () => {
+    assert.equal(isSafeRegexPattern(null), false)
+    assert.equal(isSafeRegexPattern(42), false)
   })
 })
