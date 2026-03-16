@@ -30,12 +30,13 @@ Controller.prototype.read = async function (req, res) {
   try {
     result = await axios.get(url)
   } catch (err) {
-    log.todo(err)
+    log.warn(err, 'SNMP proxy request failed')
+    return utils.sendErrorResponse(res, 'morio.api.internal.error', req.url)
   }
 
   const pojo = result && result.data ? prometheusToPojo(result.data) : false
 
-  return res.status(200).send(pojo)
+  return pojo ? res.status(200).send(pojo) : utils.sendErrorResponse(res, 'morio.api.internal.error', req.url)
 }
 
 /**
