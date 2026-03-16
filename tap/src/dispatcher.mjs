@@ -6,9 +6,9 @@ import { config } from '../config/tap.mjs'
  * and routes them through the (stream) processors
  * that have subscribed to them
  */
-export function dispatch({ topic, message }, tools) {
-  tools.count(['total', 'messages'])
-  tools.count(['topics', topic])
+export function dispatch({ topic, message }, tools, utils) {
+  utils.count(['total', 'messages'])
+  utils.count(['topics', topic])
   /*
    * Extract message data from raw RedPanda message
    */
@@ -18,7 +18,7 @@ export function dispatch({ topic, message }, tools) {
    * Return early if there's no data
    */
   if (!parsedMessage.data) {
-    tools.count(['total', 'noData'])
+    utils.count(['total', 'noData'])
     return
   }
 
@@ -32,7 +32,7 @@ export function dispatch({ topic, message }, tools) {
    * Dispatch to stream processors subscribed to this topic/module/dataset
    */
   for (const processor of getProcessors(topic, module, dataset)) {
-    tools.count(['processors', processor.id])
+    utils.count(['processors', processor.id])
     processor.handler({
       tools,
       settings: config.tap.settings?.[processor.id] || {},
@@ -41,7 +41,7 @@ export function dispatch({ topic, message }, tools) {
       dataset,
       processor,
       ...parsedMessage,
-      hostId: tools.extract.host(parsedMessage.data),
+      host: tools.extract.hostid(parsedMessage.data),
     })
   }
 }
@@ -50,7 +50,7 @@ export function dispatch({ topic, message }, tools) {
  * This parses an incoming message into structured data
  *
  * @param {object} message - The message as received from Kafka
- * @param {object} tools - The tools object
+ * @param {object} tools - The tools object, so we can cache a note
  * @return {object} data - The structured data
  */
 function parseMessageData(message, tools) {
@@ -61,7 +61,18 @@ function parseMessageData(message, tools) {
   try {
     data.data = JSON.parse(message.value)
   } catch (err) {
-    tools.note(`Failed to parse message value as JSON`, message)
+    /*
+     * We log only safe metadata,
+     * not the raw message value as it could contain secrets
+     */
+    tools.cache.note(`Failed to parse message value as JSON`, {
+      topic: data.topic,
+      partition: data.partition,
+      offset: data.offset,
+      valueType: typeof message.value,
+      valueLength: message?.value != null ? String(message.value).length : 0,
+      error: err.message,
+    })
     data.data = message?.value ? message.value : null
   }
 

@@ -2,11 +2,30 @@ import process from 'node:process'
 import http from 'node:http'
 import { exec } from 'node:child_process'
 import { promisify } from 'node:util'
+import axios from 'axios'
 import get from 'lodash/get.js'
 import set from 'lodash/set.js'
+import { log } from './log.mjs'
 
 // Add async exec
 const execAsync = promisify(exec)
+
+/*
+ * Optional bearer-token protection for the metrics endpoints.
+ * Set MORIO_TAP_METRICS_TOKEN to a secret string to require
+ * callers to present:  Authorization: Bearer <token>
+ */
+const METRICS_TOKEN = process.env.MORIO_TAP_METRICS_TOKEN || false
+
+/*
+ * Security headers attached to every HTTP response.
+ */
+const SECURITY_HEADERS = {
+  'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'DENY',
+  'Cache-Control': 'no-store',
+  'Referrer-Policy': 'no-referrer',
+}
 
 // Keep track of message counts
 const counters = {}
@@ -21,18 +40,18 @@ const instance = {
 /*
  * Starts a HTTP listener for the health and metrics endpoints
  *
- * @param {object} tools - The tools helper object
+ * @param {object} utils - The utils helper object
  * @return {object} server - The server object
  */
-export function startMetrics(tools) {
-  const metricsPort = (tools.config?.tap?.metricsPort || 9666) + instance.id
-  const server = http.createServer((req, res) => handleMetricsRequest(req, res, tools))
+export function startMetrics(utils) {
+  const metricsPort = (utils.config?.tap?.metricsPort || 9666) + instance.id
+  const server = http.createServer((req, res) => handleMetricsRequest(req, res, utils))
   server.listen(metricsPort, () => {
-    tools.log.info(`Metrics endpoint listening on http://localhost:${metricsPort}/metrics`)
+    log.info(`Metrics endpoint listening on http://localhost:${metricsPort}/metrics`)
   })
 
-  // Attach metrics count handler to tools object
-  tools.count = increaseCounter
+  // Attach metrics count handler to utils object
+  utils.count = increaseCounter
 
   return server
 }
@@ -42,41 +61,57 @@ export function startMetrics(tools) {
  *
  * @param {object} req - The NodeJS request object
  * @param {object} res - The NodeJS response object
- * @param {object} tools - The tools helper object
+ * @param {object} utils - The utils helper object
  */
-async function handleMetricsRequest(req, res, tools) {
-  const url = new URL(req.url, `http://${req.headers.host}`)
+async function handleMetricsRequest(req, res, utils) {
+  // Use a fixed base URL instead of the untrusted Host header so that
+  // a crafted Host header cannot influence URL parsing.
+  const url = new URL(req.url, 'http://localhost')
+
+  // Enforce bearer-token authentication when a token is configured.
+  if (METRICS_TOKEN) {
+    const auth = req.headers['authorization'] || ''
+    if (auth !== `Bearer ${METRICS_TOKEN}`) {
+      res.writeHead(401, {
+        'Content-Type': 'application/json',
+        'WWW-Authenticate': 'Bearer',
+        ...SECURITY_HEADERS,
+      })
+      res.end(JSON.stringify({ error: 'Unauthorized' }))
+      return
+    }
+  }
 
   // Metrics endpoint
   if (url.pathname === '/metrics') {
-    const metrics = await getLocalMetrics(tools)
-    res.writeHead(200, { 'Content-Type': 'application/json' })
+    const metrics = await getLocalMetrics(utils)
+    res.writeHead(200, { 'Content-Type': 'application/json', ...SECURITY_HEADERS })
     res.end(JSON.stringify(metrics))
   }
   // Health endpoint
   else if (url.pathname === '/health') {
-    const lhb = Date.now() - tools.status.consumer.heartbeat
-    res.writeHead(200, { 'Content-Type': 'application/json' })
+    const lhb = Date.now() - utils.status.consumer.heartbeat
+    res.writeHead(200, { 'Content-Type': 'application/json', ...SECURITY_HEADERS })
     res.end(
       JSON.stringify({
         status: 'healthy',
         consumer: {
-          ...tools.status.consumer,
+          ...utils.status.consumer,
           last_heartbeat: lhb ? lhb : -1,
         },
-        producer: tools.status.producer,
+        producer: utils.status.producer,
       })
     )
   }
   // Consolidated metrics endpoint (consolidated for all instances/threads)
   else if (url.pathname === '/metrics/all') {
-    const metrics = await getAllMetrics(tools)
-    res.writeHead(200, { 'Content-Type': 'application/json' })
+    const metrics = await getAllMetrics(utils)
+    res.writeHead(200, { 'Content-Type': 'application/json', ...SECURITY_HEADERS })
     res.end(JSON.stringify(metrics))
   }
   // 404 for everything else
   else {
-    res.writeHead(404, { 'Content-Type': 'text/plain' })
+    res.writeHead(404, { 'Content-Type': 'text/plain', ...SECURITY_HEADERS })
     res.end('Not Found')
   }
 }
@@ -84,11 +119,10 @@ async function handleMetricsRequest(req, res, tools) {
 /*
  * Gets the local metrics (this thread)
  *
- * @param {object} tools - The tools helper object
  * @return {object} metrics - The local metrics
  */
-async function getLocalMetrics(tools) {
-  const pm2 = await getPM2Stats(tools)
+async function getLocalMetrics() {
+  const pm2 = await getPM2Stats()
 
   return { counters, pm2, instance }
 }
@@ -97,10 +131,9 @@ async function getLocalMetrics(tools) {
  * Grabs the output of `pm2 jlist` and parse it
  * This gives us metrics of the process.
  *
- * @param {object} tools - The tools helper object
  * @return {object} metrics - The pm2 metrics
  */
-async function getPM2Stats(tools) {
+async function getPM2Stats() {
   let processes
   let proc
   // Grab the list of processes
@@ -108,7 +141,7 @@ async function getPM2Stats(tools) {
     const { stdout } = await execAsync('pm2 jlist')
     processes = JSON.parse(stdout)
   } catch (err) {
-    tools.log.debug(err, 'Failed to load PM2 processes')
+    log.debug(err, 'Failed to load PM2 processes')
     return null
   }
 
@@ -116,7 +149,7 @@ async function getPM2Stats(tools) {
   try {
     proc = processes.find((p) => p.pm2_env.pm_id === instance.id)
   } catch (err) {
-    tools.log.debug(err, 'Failed to parse PM2 processes')
+    log.debug(err, 'Failed to parse PM2 processes')
     return null
   }
 
@@ -153,19 +186,19 @@ async function getPM2Stats(tools) {
  * threads that are not this one.
  *
  * @param {number} instanceId - The id of the instance to target
- * @param {object} tools - The tools helper object
+ * @param {object} utils - The utils helper object
  * @return {object} metrics - The metrics of that instance
  */
-async function getRemoteMetrics(instanceId, tools) {
+async function getRemoteMetrics(instanceId, utils) {
   let result
   try {
-    result = await tools.axios.get(
-      `http://localhost:${(tools.config?.tap?.metricsPort || 9666) + instanceId}/metrics`,
+    result = await axios.get(
+      `http://localhost:${(utils.config?.tap?.metricsPort || 9666) + instanceId}/metrics`,
       { timeout: 3000 }
     )
     if (result.data?.pm2) return result.data
   } catch (err) {
-    tools.log.warn(err, `Failed to load metrics from tap instance ${instanceId}`)
+    log.warn(err, `Failed to load metrics from tap instance ${instanceId}`)
   }
 
   return false
@@ -175,14 +208,14 @@ async function getRemoteMetrics(instanceId, tools) {
  * Aggregate metrics from all instances
  *
  * @param {number} instanceId - The id of the instance to target
- * @param {object} tools - The tools helper object
+ * @param {object} utils - The utils helper object
  * @return {object} metrics - The metrics of that instance
  */
-async function getAllMetrics(tools) {
+async function getAllMetrics(utils) {
   const metrics = { instance, instances: {} }
   for (let i = 0; i < instance.count; i++)
     metrics.instances[i] =
-      i === instance.id ? await getLocalMetrics(tools) : await getRemoteMetrics(i, tools)
+      i === instance.id ? await getLocalMetrics() : await getRemoteMetrics(i, utils)
 
   return metrics
 }
@@ -194,20 +227,22 @@ async function getAllMetrics(tools) {
  *
  * Using this lifecycle event prevents us from having to run
  * an interval for this.
+ *
+ * @param {object} utils - The utils object
  */
-export async function consumerHeartbeatHandler(tools) {
+export async function consumerHeartbeatHandler(utils) {
   const now = Date.now()
-  tools.status.consumer.heartbeat = now
+  utils.status.consumer.heartbeat = now
   if (now - (counters.lag?.lastUpdate || 0) < 30000) return false
 
   // Load topics from counters
   const topics = Object.keys(counters.topics || {})
 
   try {
-    const admin = tools.kafkaClient.admin()
+    const admin = utils.client.admin()
     await admin.connect()
 
-    const groupId = tools.config.kafka.clientId
+    const groupId = utils.config.kafka.clientId
     let totalLag = 0
     const lagByTopic = {}
 
@@ -238,7 +273,7 @@ export async function consumerHeartbeatHandler(tools) {
         lagByTopic[topic] = topicLag
         totalLag += topicLag
       } catch (err) {
-        tools.log.debug(`Could not fetch lag for topic ${topic}: ${err.message}`)
+        log.debug(`Could not fetch lag for topic ${topic}: ${err.message}`)
         lagByTopic[topic] = -1 // Indicate error
       }
     }
@@ -251,7 +286,7 @@ export async function consumerHeartbeatHandler(tools) {
       lastUpdate: now,
     }
   } catch (err) {
-    tools.log.warn(err, 'Error fetching consumer lag')
+    log.warn(err, 'Error fetching consumer lag')
     return null
   }
 }

@@ -4,3 +4,4 @@
  */
 export const lut = {}
 export const topics = []
+export const processors = {}

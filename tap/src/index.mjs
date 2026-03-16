@@ -1,6 +1,8 @@
 import process from 'process'
 import { Kafka } from 'kafkajs'
-import { log, tools } from './tools.mjs'
+import get from 'lodash/get.js'
+import { log } from './log.mjs'
+import { tools } from './tools.mjs'
 import { topics } from '../config/processors/index.mjs'
 import { dispatch } from './dispatcher.mjs'
 import { startMetrics, consumerHeartbeatHandler } from './metrics.mjs'
@@ -20,6 +22,25 @@ process.on('SIGUSR2', exitGracefully.bind())
 subscribe()
 
 /*
+ * Utils is a container object like tools, but for internal use
+ * It will be populated at startup
+ */
+const utils = {
+  config,
+  node,
+  status: {
+    consumer: {
+      connected: false,
+      crashed: false,
+    },
+    producer: {
+      connected: false,
+      crashed: false,
+    },
+  },
+}
+
+/*
  * Subscribe to topics and dispatch messages
  *
  * @see https://kafka.js.org/
@@ -36,30 +57,38 @@ export async function subscribe() {
    */
   const clientId = `${config.kafka.clientId}.${node.uuid}`
   const client = createClient(clientId)
-  const consumer = await createConsumer(client, topics)
+  const consumer = await createConsumer(client, topics, utils)
   const producer = await createProducer(client)
+
+  /*
+   * Extend utils object
+   */
+  utils.kafkaClient = client // Required for lag check
+  utils.note = tools.cache.note // Avoid having need for the tools object to cache a note
 
   /*
    * Extend tools object
    */
-  tools.kafkaClient = client // Required for lag check
-  tools.consumer = consumer // Low-level consumer access
-  tools.producer = producer // Low-level producer access
-  tools.config = config // Tap configuration
-  tools.node = node // Morio node info
-  tools.settings = config.tap // Morio settings
-  tools.getSettings = (path, dflt) => tools.get(tools.config, path, dflt) // Morio settings getter
+  tools.kafka = {
+    consumer, // Low-level consumer access
+    producer, // Low-level producer access
+  }
+  tools.settings = {
+    node, // Morio node info
+    tap: config.tap, // Morio settings
+    get: (path, dflt) => get(config, path, dflt), // Morio settings getter
+  }
 
   /*
    * Start metrics/healthcheck listener
    */
-  startMetrics(tools)
+  startMetrics(utils)
 
   /*
    * Invoke dispatch method on each message
    * and pass along the tools object
    */
-  await consumer.run({ eachMessage: (data) => dispatch(data, tools) })
+  await consumer.run({ eachMessage: (data) => dispatch(data, tools, utils) })
 }
 
 /*
@@ -96,22 +125,22 @@ async function createConsumer(client, topics) {
    * Add logging on specific events emitted by the consumer
    */
   consumer.on(consumer.events.CONNECT, () => {
-    tools.status.consumer.connected = true
+    utils.status.consumer.connected = true
     return log.info('Kafka consumer connected')
   })
   consumer.on(consumer.events.DISCONNECT, () => {
-    tools.status.consumer.connected = false
+    utils.status.consumer.connected = false
     log.info('Kafka consumer disconnected')
   })
   consumer.on(consumer.events.CRASH, (err) => {
-    tools.status.consumer.connected = false
-    tools.status.consumer.crashed = true
+    utils.status.consumer.connected = false
+    utils.status.consumer.crashed = true
     log.warn(err, 'Kafka consumer crash')
   })
   consumer.on(consumer.events.REQUEST_TIMEOUT, (err) =>
     log.warn(err, 'Kafka consumer request timeout')
   )
-  consumer.on(consumer.events.HEARTBEAT, () => consumerHeartbeatHandler(tools))
+  consumer.on(consumer.events.HEARTBEAT, () => consumerHeartbeatHandler(utils))
   /*
    * This would be hard to debug if we do not log it
    * It happens when a consumer group has multiple consumers subscribing
@@ -139,21 +168,21 @@ async function createConsumer(client, topics) {
  */
 async function createProducer(client) {
   /*
-   * Attach a Kafka producer to tools
+   * Create Kafka producer
    */
   const producer = client.producer()
   log.debug(`Connecting Kafka producer`)
   await producer.connect()
 
   /*
-   * Let people know when the Kafka consumer is connected & ready
+   * Let people know when the Kafka producer is connected & ready
    */
   producer.on(producer.events.CONNECT, () => {
-    tools.status.producer.connected = true
+    utils.status.producer.connected = true
     return log.info('Kafka producer connected')
   })
   producer.on(producer.events.DISCONNECT, () => {
-    tools.status.producer.connected = false
+    utils.status.producer.connected = false
     return log.info('Kafka producer disconnected')
   })
   producer.on(producer.events.REQUEST_TIMEOUT, () => log.warn('Kafka producer request timeout'))
@@ -166,10 +195,9 @@ async function createProducer(client) {
  */
 async function exitGracefully() {
   log.info('Exiting; Closing Kafka connection...')
-  //clearInterval(tools.counter)
   try {
-    await tools.consumer.disconnect()
-    await tools.producer.disconnect()
+    await tools.kafka.consumer.disconnect()
+    await tools.kafka.producer.disconnect()
   } catch (err) {
     log.warn(err, 'Error when closing connection')
   } finally {
