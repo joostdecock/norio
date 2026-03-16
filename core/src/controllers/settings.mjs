@@ -340,7 +340,7 @@ Controller.prototype.wipeSubca = async function (req, res) {
 
 async function getSubcaFiles() {
   return ((await readDirectory(`/etc/morio`)) || [])
-    .filter((file) => new RegExp(`subca.[0-9]+.json`).test(file))
+    .filter((file) => new RegExp(`subca\\.[0-9]+\\.json`).test(file))
     .sort()
 }
 
