@@ -131,7 +131,8 @@ function matchCondition(contextValue, conditionDef, isArray = false) {
  * @param {boolean} isArray - Whether contextValue is an array (for labels)
  * @returns {boolean} - true if the rule matches
  */
-function matchOr(contextValue, conditions, isArray) {
+// Exported for unit testing only
+export function matchOr(contextValue, conditions, isArray) {
   // Ensure conditions is alway an array
   if (!Array.isArray(conditions)) conditions = [conditions]
 
@@ -155,7 +156,8 @@ function matchOr(contextValue, conditions, isArray) {
  * @param {boolean} isArray - Whether contextValue is an array (for labels)
  * @returns {boolean} - true if the rule matches
  */
-function matchAnd(contextValue, conditions, isArray) {
+// Exported for unit testing only
+export function matchAnd(contextValue, conditions, isArray) {
   // Ensure conditions is alway an array
   if (!Array.isArray(conditions)) conditions = [conditions]
 
@@ -180,7 +182,8 @@ function matchAnd(contextValue, conditions, isArray) {
  * @param {boolean} isArray - Whether contextValue is an array
  * @returns {boolean}
  */
-function matchPattern(contextValue, pattern, negate = false, isArray = false) {
+// Exported for unit testing only
+export function matchPattern(contextValue, pattern, negate = false, isArray = false) {
   const matchFn = (value) => {
     // Exact match
     if (pattern.is !== undefined) return value === pattern.is
@@ -211,7 +214,7 @@ function matchPattern(contextValue, pattern, negate = false, isArray = false) {
 
   if (isArray) {
     // For arrays (labels), check if ANY element matches
-    const result = contextValue && contextValue.some(matchFn)
+    const result = !!(contextValue && contextValue.some(matchFn))
     return negate ? !result : result
   } else {
     const result = matchFn(contextValue)
