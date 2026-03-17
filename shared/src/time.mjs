@@ -43,7 +43,7 @@ export function timeSince(timestamp) {
      * Report in hours + minutes if it is below 6 hours
      */
     const hours = Math.floor(seconds_since / 3600)
-    const minutes = Math.floor(seconds_since - (3600 * hours) / 60)
+    const minutes = Math.floor((seconds_since - 3600 * hours) / 60)
     time_since = `${hours} hours and ${minutes} minutes`
   } else if (seconds_since < 75 * 60 * 60) {
     /*
