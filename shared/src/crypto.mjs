@@ -225,8 +225,9 @@ export async function generateGpgKeyPair(uuid) {
  * @return {object} key - The forge key object
  */
 export function pemKeyAsForgeKey(pem) {
-  if (pem.includes('PUBLIC') || pem.includes('BEGIN CERTIFICATE'))
-    return forge.pki.publicKeyFromPem(pem)
+  if (pem.includes('BEGIN CERTIFICATE'))
+    return forge.pki.certificateFromPem(pem).publicKey
+  if (pem.includes('PUBLIC')) return forge.pki.publicKeyFromPem(pem)
   if (pem.includes('PRIVATE')) return forge.pki.privateKeyFromPem(pem)
 
   return false
