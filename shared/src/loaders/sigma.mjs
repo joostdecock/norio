@@ -39,10 +39,12 @@ export async function loadSigmaSeedData(settings, log, utils) {
  * it will not be loaded. This way, we can load a large bunch
  * of Sigma rules, but only load the ones that are relevant to our data.
  *
+ * Exported for unit tests only
+ *
  * @param {object} utils - The utils object
  * @return {array} modules - The list of modules in scope
  */
-async function getModulesInScope(utils, report) {
+export async function getModulesInScope(utils, report) {
   // Load explicit modules from the settings
   const settingsModules = utils.getSettings(`services.tap.scope.modules`, [])
 
@@ -64,12 +66,13 @@ async function getModulesInScope(utils, report) {
  * This will load Sigma field mappings.
  *
  * These map Sigma field names to ECS as used by Morio
+ * Exported for unit tests only
  *
  * @param {object} setting - The settings object, we need access to preseed settings
  * @param {object} report - The report object
  * @return {object} fields - The sigma field mapping data
  */
-async function loadSigmaFieldData(settings, report) {
+export async function loadSigmaFieldData(settings, report) {
   const fields = {}
   const globs = loadSigmaSeedGlobs('fields', settings, report)
   await sigmaGlobIterator(
@@ -99,11 +102,13 @@ async function loadSigmaFieldData(settings, report) {
  * Since the _include can point to something that itself has an _include
  * we cannot do this in a single pass.
  *
+ * Exported for unit tests only
+ *
  * @param {object} fields - The fields data as loaded from YAML
  * @param {object} report - The report object
  * @return {object} fields - The (mutated) sigma field mapping data
  */
-function resolveYamlIncludes(fields, report) {
+export function resolveYamlIncludes(fields, report) {
   let pre = true
   let post = false
   let passes = 0
@@ -139,11 +144,13 @@ function resolveYamlIncludes(fields, report) {
  *
  * These map Sigma rules to a Morio topic/module/dataset
  *
+ * Exported for unit tests only
+ *
  * @param {object} setting - The settings object, we need access to preseed settings
  * @param {object} report - The report object
  * @return {object} subs - The sigma subs mapping data
  */
-async function loadSigmaSubsData(settings, report) {
+export async function loadSigmaSubsData(settings, report) {
   const subs = [] //new Set()
   const globs = loadSigmaSeedGlobs('subs', settings, report)
   await sigmaGlobIterator(
@@ -165,6 +172,8 @@ async function loadSigmaSubsData(settings, report) {
 /**
  * This will ensure Sigma rule mappings are on disk.
  *
+ * Exported for unit tests only
+ *
  * @param {object} setting - The settings object, we need access to preseed settings
  * @param {object} data
  * @param {object} data.fields - The sigma field mapping data
@@ -172,7 +181,7 @@ async function loadSigmaSubsData(settings, report) {
  * @param {object} report - The report object
  * @return {object} result - The rules data as well as processor file data
  */
-async function ensureSigmaRulesData(settings, data, report, log) {
+export async function ensureSigmaRulesData(settings, data, report, log) {
   // Load rules data
   const { rules, files } = await loadSigmaRulesData(settings, data, report, log)
 
@@ -189,6 +198,8 @@ async function ensureSigmaRulesData(settings, data, report, log) {
  *
  * These Sigma rules will be transformed to Morio stream processor code
  *
+ * Exported for unit tests only
+ *
  * @param {object} setting - The settings object, we need access to preseed settings
  * @param {object} data
  * @param {object} data.fields - The sigma field mapping data
@@ -197,7 +208,7 @@ async function ensureSigmaRulesData(settings, data, report, log) {
  * @param {object} report - The report object we will mutate
  * @return {object} result - The rules data as well as processor file data
  */
-async function loadSigmaRulesData(settings, { fields, subs, modulesInScope }, report, log) {
+export async function loadSigmaRulesData(settings, { fields, subs, modulesInScope }, report, log) {
   const rules = {}
   const files = {}
 
@@ -248,7 +259,8 @@ async function loadSigmaRulesData(settings, { fields, subs, modulesInScope }, re
   return { rules, files }
 }
 
-async function sigmaRuleAsStreamProcessor(rule, subscription, fieldmap, report) {
+// Exported for unit tests only
+export async function sigmaRuleAsStreamProcessor(rule, subscription, fieldmap, report) {
   const processor = await compileSigmaRule(rule, subscription, fieldmap, report)
   if (!processor || isError(processor)) return processor
 
@@ -288,7 +300,8 @@ async function sigmaRuleAsStreamProcessor(rule, subscription, fieldmap, report) 
   return typeof pretty === 'string' ? pretty : false
 }
 
-function formatSigmaRuleProcessor(info, processor, report) {
+// Exported for unit tests only
+export function formatSigmaRuleProcessor(info, processor, report) {
   // Some vars we'll use in our code output
   const safeTitle = info.title.replace(/`/g, "'") // A closing ` to avoid code highlighting issues
   const tagsComment = info.tags.length ? `\n * Tags:   ${info.tags.join(', ')}` : ''
@@ -331,10 +344,12 @@ export default {
  *
  * This turns `topic: 'example'` into `topics: ['example']`
  *
+ * Exported for unit tests only
+ *
  * @param {object} rule - The Sigma rule data
  * @return {array} topics - A list of topics to subscribe to
  */
-function normalizeSubscription(subscription, report) {
+export function normalizeSubscription(subscription, report) {
   const sub = {
     topics: normalizeSubscriptionTopics(subscription.topic || subscription.topics, report),
     modules: normalizeSubscriptionModules(subscription.module || subscription.modules, report),
@@ -349,10 +364,12 @@ function normalizeSubscription(subscription, report) {
 /*
  * Extracts topics subscription info from a Sigma rule and formats it properly
  *
+ * Exported for unit tests only
+ *
  * @param {object} data - The data to normalize
  * @return {array} topics - A list of topics to subscribe to
  */
-function normalizeSubscriptionTopics(data, report) {
+export function normalizeSubscriptionTopics(data, report) {
   if (data) {
     if (typeof data === 'string') return [data]
     if (Array.isArray(data)) return data
@@ -365,10 +382,12 @@ function normalizeSubscriptionTopics(data, report) {
 /*
  * Extracts modules subscription info from a Sigma rule and formats it properly
  *
+ * Exported for unit tests only
+ *
  * @param {object} modules - The module(s) rule data
  * @return {array} topics - A list of topics to subscribe to
  */
-function normalizeSubscriptionModules(data, report) {
+export function normalizeSubscriptionModules(data, report) {
   if (data) {
     if (typeof data === 'string') return [data]
     if (Array.isArray(data)) return data
@@ -381,10 +400,12 @@ function normalizeSubscriptionModules(data, report) {
 /*
  * Extracts dataset subscription info from a Sigma rule and formats it properly
  *
+ * Exported for unit tests only
+ *
  * @param {object} data - The dataset(s) to normalize
  * @return {array} topics - A list of topics to subscribe to
  */
-function normalizeSubscriptionDatasets(data) {
+export function normalizeSubscriptionDatasets(data) {
   if (data) {
     if (typeof data === 'string') return [data]
     if (Array.isArray(data)) return data
@@ -396,11 +417,13 @@ function normalizeSubscriptionDatasets(data) {
 /**
  * A helper method to determine if a subscription is in scope
  *
+ * Exported for unit tests only
+ *
  * @param {object} subscription - The subscription data
  * @param {array} modulesInScope - The list of in-scope modules
  * @return {bool} inScope - true if in scope, false if not
  */
-function isModuleInScope(subscription, modulesInScope) {
+export function isModuleInScope(subscription, modulesInScope) {
   if (typeof subscription.module === 'string') {
     return modulesInScope.includes(subscription.module) ? true : false
   }
@@ -502,7 +525,8 @@ export function resolveSigmaRuleFieldMapping(rule = {}, fields = {}, report) {
   }
 }
 
-async function writeSigmaArtifact(file, data, report) {
+// Exported for unit tests only
+export async function writeSigmaArtifact(file, data, report) {
   const targetFolder = '/etc/morio/shared/sigma'
   // Recreate folder to start with a clean slate
   let ok = await rm(targetFolder, { force: true, recursive: true })
@@ -520,7 +544,8 @@ async function writeSigmaArtifact(file, data, report) {
   return ok
 }
 
-async function writeSigmaProcessors(files, report) {
+// Exported for unit tests only
+export async function writeSigmaProcessors(files, report) {
   const targetFolder = '/etc/morio/tap/processors/sigma'
   // Recreate folder to start with a clean slate
   let ok = await rm(targetFolder, { force: true, recursive: true })
@@ -562,11 +587,13 @@ async function writeSigmaProcessors(files, report) {
 /**
  * Helper method to keep things DRY, returns globs from the seed config
  *
+ * Exported for unit tests only
+ *
  * @param {string} type - The type of (sigma) seed config to check
  * @param {object} settings - The settings to check
  * @param {object} report - The report object
  */
-function loadSigmaSeedGlobs(type, settings, report) {
+export function loadSigmaSeedGlobs(type, settings, report) {
   const globs = settings?.preseed?.sigma?.[type]
   if (!Array.isArray(globs) || globs.length < 1) {
     if (type === 'fields') report.warn(`No Sigma field mapping sources are configured`)
@@ -581,11 +608,13 @@ function loadSigmaSeedGlobs(type, settings, report) {
 /**
  * Helper method to keep things DRY, iterates over files in a repo based on the globs
  *
+ * Exported for unit tests only
+ *
  * @param {array} globs - The list of globs from the seed settings
  * @param {function} handler - The function to call on each iteration
  * @param {object} report - The report object
  */
-async function sigmaGlobIterator(globs, handler, report) {
+export async function sigmaGlobIterator(globs, handler, report) {
   for (const entry of globs) {
     if (entry.slice(0, 4) === 'git:') {
       const [pattern, repo] = entry.slice(4).split('@')

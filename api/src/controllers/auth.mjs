@@ -1,5 +1,5 @@
 import { log, utils } from '../lib/utils.mjs'
-import { generateJwt } from '#shared/crypto'
+import { generateJwt, randomString } from '#shared/crypto'
 import jwt from 'jsonwebtoken'
 import { idps } from '../idps/index.mjs'
 import { availableRoles, isRoleAvailable } from '../rbac.mjs'
@@ -7,17 +7,13 @@ import { checkAccessPolicy } from '../abac.mjs'
 import { oidcCallbackHandler } from '../idps/oidc.mjs'
 import { isInSubnet } from 'is-in-subnet'
 import { Buffer } from 'node:buffer'
+import { loadAccount } from '../lib/account.mjs'
+import { loadApikey } from '../lib/apikey.mjs'
 
 /**
  * List of allowListed URLs that do not require authentication
  */
 const allowedUrisBase = [
-  `/oidc/.well-known/openid-configuration`,
-  `/oidc/jwks`,
-  `/oidc/me`,
-  `/oidc/token`,
-  `/oidc/session/end`,
-  `/oidc/session/end/confirm`,
   `/activate-account`,
   `/activate-mfa`,
   `/ca/certificates`,
@@ -61,10 +57,18 @@ const allowedUriPatterns = [
   /^\/docs/,
   /^\/coverage/,
   /^\/callback\/oidc\/.*/,
-  /^\/oidc\/auth.*/,
-  /^\/oidc\/interaction\/.*/,
-  /^\/interaction\/.*/,
 ]
+
+/**
+ * Returns the current token epoch as a JWT claim object.
+ * Returns an empty object when the KV store is not yet available (e.g. ephemeral mode)
+ * so that JWT issuance never fails due to a missing epoch.
+ */
+async function epochClaim() {
+  if (!utils.kv) return {}
+  const epoch = await utils.getTokenEpoch()
+  return epoch ? { epoch } : {}
+}
 
 /**
  * This auth controller handles authentication in Morio
@@ -149,13 +153,14 @@ Controller.prototype.authenticate = async function (req, res) {
    */
   if (!payload && req.headers.authorization && req.headers.authorization.includes('Basic ')) {
     header = true
-    const credentials = Buffer.from(req.headers.authorization.split('Basic ')[1].trim(), 'base64')
+    const [credKey, ...credRest] = Buffer.from(req.headers.authorization.split('Basic ')[1].trim(), 'base64')
       .toString('utf-8')
       .split(':')
+    const credSecret = credRest.join(':')
     const idpResult =
-      credentials[0] === 'root'
-        ? await idps.mrt('mrt', { role: 'root', mrt: credentials[1] })
-        : await idps.apikey('apikey', { api_key: credentials[0], api_key_secret: credentials[1] })
+      credKey === 'root'
+        ? await idps.mrt('mrt', { role: 'root', mrt: credSecret })
+        : await idps.apikey('apikey', { api_key: credKey, api_key_secret: credSecret })
     if (Array.isArray(idpResult) && idpResult[0] === true) payload = idpResult[1]
   }
 
@@ -256,7 +261,7 @@ function createRequestContextForAccessPolicy(payload, req) {
     url: req.headers['x-replaced-path'],
     method: req.headers['x-forwarded-method'],
   }
-  for (const field of ['user', 'provider', 'labels']) {
+  for (const field of ['user', 'provider', 'labels', 'role']) {
     if (payload[field]) context[field] = payload[field]
   }
 
@@ -359,6 +364,7 @@ Controller.prototype.login = async function (req, res, form = false) {
       provider: req.body.provider,
       node: utils.getNodeUuid(),
       cluster: utils.getClusterUuid(),
+      ...(await epochClaim()),
     },
     key: utils.getKeys().private,
     passphrase: utils.getKeys().unseal,
@@ -403,6 +409,23 @@ Controller.prototype.renewToken = async function (req, res) {
    */
   if (payload) {
     /*
+     * Re-validate the underlying account/key before issuing a fresh token.
+     * This ensures that disabling an account or expiring an API key takes
+     * effect at renewal time even if the old token has not expired yet.
+     */
+    if (payload.provider === 'local') {
+      const username = payload.user.split('.').slice(1).join('.')
+      const account = await loadAccount('local', username)
+      if (!account || account.status !== 'active')
+        return utils.sendErrorResponse(res, 'morio.api.authentication.required', req.url)
+    } else if (payload.provider === 'apikey') {
+      const keyId = payload.user.split('.').slice(1).join('.')
+      const key = await loadApikey(keyId)
+      if (!key || key.status !== 'active' || (key.expires_at && new Date(key.expires_at) < new Date()))
+        return utils.sendErrorResponse(res, 'morio.api.authentication.required', req.url)
+    }
+
+    /*
      * Generate JSON Web Token
      */
     const jwt = await generateJwt({
@@ -412,6 +435,7 @@ Controller.prototype.renewToken = async function (req, res) {
         available_roles: availableRoles(payload.highest_role),
         highest_role: payload.highest_role,
         provider: payload.provider,
+        ...(await epochClaim()),
       },
       key: utils.getKeys().private,
       passphrase: utils.getKeys().unseal,
@@ -455,13 +479,14 @@ Controller.prototype.whoami = async function (req, res) {
    * If there's no Bearer token, check the Authorization header for Basic auth
    */
   if (req.headers.authorization && req.headers.authorization.includes('Basic ')) {
-    const credentials = Buffer.from(req.headers.authorization.split('Basic ')[1].trim(), 'base64')
+    const [credKey, ...credRest] = Buffer.from(req.headers.authorization.split('Basic ')[1].trim(), 'base64')
       .toString('utf-8')
       .split(':')
+    const credSecret = credRest.join(':')
     const idpResult =
-      credentials[0] === 'root'
-        ? await idps.mrt('mrt', { role: 'root', mrt: credentials[1] })
-        : await idps.apikey('apikey', { api_key: credentials[0], api_key_secret: credentials[1] })
+      credKey === 'root'
+        ? await idps.mrt('mrt', { role: 'root', mrt: credSecret })
+        : await idps.apikey('apikey', { api_key: credKey, api_key_secret: credSecret })
     if (idpResult && idpResult[0] === true) return res.send(idpResult[1]).end()
   }
 
@@ -483,9 +508,12 @@ Controller.prototype.authenticateCcdb = async function (req, res) {
   /*
    * These requests come with a JWT that we check
    */
+  if (!req.headers.authorization || !req.headers.authorization.includes('Bearer '))
+    return utils.sendErrorResponse(res, 'morio.ccdb.authentication.required', req.url)
+
   const valid = await verifyToken(req.headers.authorization.split('Bearer ')[1].trim())
 
-  if (valid.user === 'ccdb' && valid.role === 'ccdb' && valid.cluster === utils.getClusterUuid()) {
+  if (valid && valid.user === 'ccdb' && valid.role === 'ccdb' && valid.cluster === utils.getClusterUuid()) {
     /*
      * This is a legit cross-cluster Database connection
      */
@@ -523,6 +551,7 @@ Controller.prototype.getCcdbToken = async function (req, res) {
       role: 'ccdb',
       node: utils.getNodeUuid(),
       cluster: utils.getClusterUuid(),
+      ...(await epochClaim()),
     },
     key: utils.getKeys().private,
     passphrase: utils.getKeys().unseal,
@@ -553,54 +582,64 @@ Controller.prototype.getCcdbToken = async function (req, res) {
  */
 Controller.prototype.getCustomToken = async function (req, res) {
   /*
-   * People with access to EdA can configure the entire request.
-   * When running multiple EdA instances, this makes it impossible
-   * to know for certain from which instance this request comes
-   * and that in turn makes it impossible to write different Vault
-   * policies for each of them.
-   * For this reason, we grab the client IP address as it is the one
-   * thing that cannot be faked from within EdA. In addition, we attempt
-   * to match this to a running EdA instance and include this information
-   * in the token. This way, you can write your Vault policies and use this
-   * data to differentiate between EdA instances.
+   * Require Basic auth with an API key.
+   * Bearer JWT tokens and the MRT root token are explicitly rejected —
+   * only a dedicated API key (service account) may call this endpoint.
+   */
+  if (!req.headers.authorization || !req.headers.authorization.startsWith('Basic '))
+    return utils.sendErrorResponse(res, 'morio.api.authentication.required', req.url)
+
+  const [credKey, ...credRest] = Buffer.from(
+    req.headers.authorization.slice(6).trim(),
+    'base64'
+  )
+    .toString('utf-8')
+    .split(':')
+  const credSecret = credRest.join(':')
+
+  // Reject root/MRT — only API keys are accepted here
+  if (!credKey || credKey === 'root' || !credSecret)
+    return utils.sendErrorResponse(res, 'morio.api.authentication.required', req.url)
+
+  const apikeyResult = await idps.apikey('apikey', { api_key: credKey, api_key_secret: credSecret })
+  if (!Array.isArray(apikeyResult) || apikeyResult[0] !== true)
+    return utils.sendErrorResponse(res, 'morio.api.authentication.required', req.url)
+
+  /*
+   * Validate the request body - only allow known safe fields
+   * to prevent arbitrary claims from being injected into the JWT.
+   */
+  const allowedBodyFields = ['aud', 'sub', 'scope']
+  const body = {}
+  for (const field of allowedBodyFields) {
+    if (req.body?.[field] !== undefined) {
+      if (typeof req.body[field] !== 'string' || req.body[field].length > 255)
+        return utils.sendErrorResponse(res, 'morio.api.schema.violation', req.url, {
+          schema_violation: `Field "${field}" must be a string of at most 255 characters`,
+        })
+      body[field] = req.body[field]
+    }
+  }
+
+  /*
+   * We record the requesting IP in the token so Vault policies can
+   * differentiate between EdA instances when multiple are running.
    */
   const ip = utils.getIpFromRequest(req)
-  const result = await utils.coreClient.get(`/docker/containers`)
-  const containers =
-    result && Array.isArray(result) && result[0] === 200
-      ? result[1]
-          .filter(
-            (container) =>
-              container.NetworkSettings?.Networks?.[utils.getNetworkName()]?.IPAddress === ip
-          )
-          .map((container) => {
-            const info = {
-              container_id: container.Id,
-              container_name: container.Names[0],
-              container_image: container.Image,
-              container_image_id: container.ImageID,
-            }
-            if (container.Labels?.['morio.service'])
-              info.container_morio_service = container.Labels['morio.service']
+  const container = { container_ip: ip }
 
-            return info
-          })
-      : []
-  /*
-   * If there is one and only one match for this IP, we add the container info to the JWT
-   * In all other cases, we do not
-   */
-  const container = containers.length === 1 ? containers.pop() : {}
-
-  // Prepare JWT
+  // Prepare JWT - only include validated body fields, never let user override system fields
   const data = {
-    ...req.body,
     user: 'eda',
     role: 'eda',
+    api_key: credKey,
     node: utils.getNodeUuid(),
     cluster: utils.getClusterUuid(),
+    ...(await epochClaim()),
     ...container,
   }
+  if (body.sub) data.sub = body.sub
+  if (body.scope) data.scope = body.scope
   const options = {
     /*
      * If this token expires, EdA will break.
@@ -610,10 +649,9 @@ Controller.prototype.getCustomToken = async function (req, res) {
      */
     expiresIn: '24h',
   }
-  if (data.aud) {
-    // Custom audience, remove it from data and move to options
-    options.audience = data.aud
-    delete data.aud
+  if (body.aud) {
+    // Custom audience, move to options
+    options.audience = body.aud
   }
 
   const jwt = await generateJwt({
@@ -631,29 +669,72 @@ Controller.prototype.getCustomToken = async function (req, res) {
  *
  * @param {object} token - The token to verify
  */
-export const verifyToken = (token) => {
-  if (!token || !typeof token === 'string' || token.length < 24) return false
+export const verifyToken = async (token) => {
+  if (!token || typeof token !== 'string' || token.length < 24) return false
   const publicKey = utils.getKeys()?.public
+  if (!publicKey) return false
 
-  return publicKey
-    ? new Promise((resolve) =>
-        jwt.verify(
-          token,
-          publicKey.trim(),
-          {
-            cluster: utils.getClusterUuid(),
-          },
-          (err, payload) => {
-            if (err) log.warn(err)
-            return resolve(err ? false : payload)
-          }
-        )
-      )
-    : false
+  const payload = await new Promise((resolve) =>
+    jwt.verify(
+      token,
+      publicKey.trim(),
+      // Explicitly whitelist RS256 to prevent algorithm-confusion attacks
+      { algorithms: ['RS256'] },
+      (err, payload) => {
+        if (err) {
+          // TokenExpiredError is fine, anything else is worth logging
+          if (err.name === 'TokenExpiredError') log.debug(`JWT rejected: ${err.message}`)
+          else log.warn(`JWT verification failed: ${err.message}`)
+        }
+        return resolve(err ? false : payload)
+      }
+    )
+  )
+
+  if (!payload) return false
+
+  /*
+   * Cluster check — reject tokens issued by a different Morio cluster.
+   * The RSA key already makes cross-cluster token replay impossible, but
+   * an explicit check here enforces the intent and catches edge cases.
+   */
+  if (payload.cluster && payload.cluster !== utils.getClusterUuid()) {
+    log.warn('JWT rejected: cluster mismatch')
+    return false
+  }
+
+  /*
+   * Epoch check — rejects all tokens issued before the last rotation.
+   * Only enforced once the KV store is available (so not in ephemeral mode).
+   */
+  if (utils.kv) {
+    const currentEpoch = await utils.getTokenEpoch()
+    if (currentEpoch && payload.epoch !== currentEpoch) {
+      log.debug('JWT rejected: epoch mismatch')
+      return false
+    }
+  }
+
+  return payload
+}
+
+/**
+ * Rotate the token epoch, immediately invalidating all currently issued JWTs.
+ *
+ * @param {object} req - The request object from Express
+ * @param {object} res - The response object from Express
+ */
+Controller.prototype.rotateTokenEpoch = async function (req, res) {
+  const newEpoch = randomString(32)
+  await utils.setTokenEpoch(newEpoch)
+  log.info('Token epoch rotated — all previously issued JWTs are now invalid')
+  return res.status(200).send({ rotated: true })
 }
 
 function redirectPath(req, to) {
-  return `${req.headers['x-forwarded-proto']}://${req.headers['x-forwarded-host']}:${
-    req.headers['x-forwarded-port']
-  }${to}?uri=${req.headers['x-forwarded-uri']}`
+  const proto = req.headers['x-forwarded-proto']
+  const host = req.headers['x-forwarded-host']
+  const port = req.headers['x-forwarded-port']
+  const uri = encodeURIComponent(req.headers['x-forwarded-uri'] || '')
+  return `${proto}://${host}:${port}${to}?uri=${uri}`
 }

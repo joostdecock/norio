@@ -164,10 +164,6 @@ Host.prototype.update = async function (
     }
   )
 
-  if (updateResult.rowCount === 0) {
-    return false
-  }
-
   return await this.read(id)
 }
 

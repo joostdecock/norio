@@ -65,6 +65,7 @@ export const resolveServiceConfiguration = ({ utils }) => ({
        * The order in which middleware is loaded matters. Auth should go last.
        */
       .set('http.routers.console.middlewares', [
+        'strip-auth-headers@file',
         'console-service-header@file',
         'console-auth@file',
         'pretty-errors@file',

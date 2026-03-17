@@ -26,7 +26,6 @@ import {
 } from '../lib/services/core.mjs'
 import {
   applyOverlayFiles,
-  loadPreseededSettings,
   ensurePreseededContent,
   loadChartSeedData,
   loadModuleSeedData,
@@ -340,7 +339,7 @@ Controller.prototype.wipeSubca = async function (req, res) {
 
 async function getSubcaFiles() {
   return ((await readDirectory(`/etc/morio`)) || [])
-    .filter((file) => new RegExp(`subca.[0-9]+.json`).test(file))
+    .filter((file) => new RegExp(`subca\\.[0-9]+\\.json`).test(file))
     .sort()
 }
 
@@ -389,19 +388,9 @@ const localNodeInfo = async function (body) {
 
 const initialSetup = async function (req, settings) {
   /*
-   * If settings.preseed.base is set, resolve the settings first
+   * Validate the settings
    */
-  let valid, err
-  if (settings.preseed?.base) {
-    /*
-     * Load the preseeded settings so we can validate them
-     */
-    const preseededSettings = await loadPreseededSettings(settings.preseed, settings, log)
-    if (!preseededSettings) err = { message: 'Failed to construct settings from preseed data' }
-    else [valid, err] = await utils.validate(`req.settings.setup`, preseededSettings)
-  } else {
-    ;[valid, err] = await utils.validate(`req.settings.setup`, settings)
-  }
+  const [valid, err] = await utils.validate(`req.settings.setup`, settings)
 
   if (!valid?.cluster)
     return [
@@ -675,25 +664,9 @@ const generateCryptographicRoots = async function (valid, serial) {
 }
 
 const deployNewSettings = async function (settings) {
-  /*
-   * Generate serial for use in file names
-   */
   const serial = Date.now()
-  log.info(`New settings will be tracked as: ${serial}`)
-
-  /*
-   * Handle secrets
-   */
-  if (settings.tokens?.secrets)
-    settings.tokens.secrets = utils.ensureTokenSecrecy(settings.tokens.secrets)
-
-  /*
-   * Write the protected settings to disk
-   */
-  log.debug(`Writing new settings to settings.${serial}.json`)
-  const result = await writeJsonFile(`/etc/morio/settings.${serial}.json`, settings)
-
-  return result
+  log.info(`New settings serial: ${serial}`)
+  return await writeSettingsData(settings, serial)
 }
 
 const preseedHandler = async function (preseedSettings = false, force = false) {
@@ -730,15 +703,7 @@ const reseedHandler = async function (newSettings = false) {
    * Now template the settings
    */
   const templatedSettings = await templateSettings(newSettings)
-
-  /*
-   * Load the preseeded settings
-   */
-  let settings = await loadPreseededSettings(
-    templatedSettings.preseed ? templatedSettings.preseed : utils.getSettings('preseed'),
-    templatedSettings ? templatedSettings : utils.getSettings(),
-    log
-  )
+  const settings = cloneAsPojo(templatedSettings || utils.getSettings())
 
   /*
    * Load seeded content

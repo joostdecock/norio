@@ -3,6 +3,7 @@ package cmd
 import (
 	"bytes"
 	"crypto/tls"
+	"crypto/x509"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -20,7 +21,9 @@ import (
 )
 
 var (
-	invite string
+	invite      string
+	insecureJoin bool
+	joinCACert  string
 )
 
 // Define structures for API responses
@@ -47,7 +50,11 @@ type SuccessResponseJoin struct {
 
 func init() {
 	joinCmd.Flags().StringVar(&invite, "invite", "", "Invitation code (optional)")
+	joinCmd.Flags().BoolVar(&insecureJoin, "insecure", false, "Skip TLS certificate verification (INSECURE: exposes credentials to MITM attacks)")
+	joinCmd.Flags().StringVar(&joinCACert, "ca-cert", "", "Path to a CA certificate file to trust for TLS verification")
 	rejoinCmd.Flags().StringVar(&invite, "invite", "", "Invitation code (optional)")
+	rejoinCmd.Flags().BoolVar(&insecureJoin, "insecure", false, "Skip TLS certificate verification (INSECURE: exposes credentials to MITM attacks)")
+	rejoinCmd.Flags().StringVar(&joinCACert, "ca-cert", "", "Path to a CA certificate file to trust for TLS verification")
 	RootCmd.AddCommand(joinCmd)
 	RootCmd.AddCommand(rejoinCmd)
 	RootCmd.AddCommand(unjoinCmd)
@@ -116,14 +123,37 @@ func joinCluster(args []string, rejoin bool) error {
 		return fmt.Errorf("failed to marshal request payload: %w", err)
 	}
 
-	// Create HTTP client with TLS skip verification
-	client := &http.Client{
-		Transport: &http.Transport{
-			TLSClientConfig: &tls.Config{
-				InsecureSkipVerify: true,
-			},
-		},
+	// Create HTTP client for the join request.
+	// During join we don't yet have the cluster's internal CA cert, so we use the
+	// system CA pool (supports public CAs such as Let's Encrypt).
+	// For clusters with a private/self-signed CA the caller can supply --ca-cert,
+	// or pass --insecure which disables verification entirely
+  // (and this is vulnerable to man-in-the-middle attacks).
+	var joinTransport *http.Transport
+	if insecureJoin {
+		fmt.Fprintln(os.Stderr, "WARNING: TLS certificate verification is disabled. Your credentials may be intercepted by a man-in-the-middle attacker.")
+		joinTransport = &http.Transport{
+			TLSClientConfig: &tls.Config{InsecureSkipVerify: true}, //nolint:gosec // explicit user opt-in
+		}
+	} else {
+		caCertPool, err := x509.SystemCertPool()
+		if err != nil {
+			caCertPool = x509.NewCertPool()
+		}
+		if joinCACert != "" {
+			caCertPEM, err := os.ReadFile(joinCACert)
+			if err != nil {
+				return fmt.Errorf("failed to read --ca-cert file: %w", err)
+			}
+			if !caCertPool.AppendCertsFromPEM(caCertPEM) {
+				return fmt.Errorf("failed to parse --ca-cert file (is it a valid PEM certificate?)")
+			}
+		}
+		joinTransport = &http.Transport{
+			TLSClientConfig: &tls.Config{RootCAs: caCertPool},
+		}
 	}
+	client := &http.Client{Transport: joinTransport}
 
 	// API endpoint
 	var endpoint string

@@ -210,7 +210,7 @@ export function routes(app) {
   /*
    * Update a Mac
    */
-  app.put(`/inventory/macs/:mac`, abac.user, inventory.updateMac)
+  app.put(`/inventory/macs/:mac`, abac.operator, inventory.updateMac)
 
   /*
    * Delete an Operating System
@@ -503,7 +503,7 @@ export function routes(app) {
   app.get(`/inventory/ansible.yaml`, abac.user, (req, res) =>
     inventory.ansibleInventory(req, res, 'yaml', false)
   )
-  app.get(`/inventory/ansible-with-secrets.yaml`, abac.user, (req, res) =>
+  app.get(`/inventory/ansible-with-secrets.yaml`, abac.operator, (req, res) =>
     inventory.ansibleInventory(req, res, 'yaml', true)
   )
 }

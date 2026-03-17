@@ -36,6 +36,7 @@
   },
   "homepage": "https://github.com/certeu/morio#readme",
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "glob": "^11.0.1"
   }
 }

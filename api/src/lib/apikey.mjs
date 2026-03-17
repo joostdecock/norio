@@ -123,7 +123,8 @@ export async function createApikey(data, recreate = false) {
     }
   }
 
-  if (columns.length === 0) {
+  // id is always added above; require at least one additional content field
+  if (columns.length <= 1) {
     log.warn('createApikey was called with no valid fields')
     return false
   }
@@ -188,8 +189,8 @@ export async function updateLastLoginTime(id) {
  * Helper method to parse results into an array of objects
  */
 function apikeysAsList(result) {
-  const cols = result.results[0].columns
-  const list = (result.results[0].values || []).map((entry) => {
+  const cols = result?.results?.[0]?.columns
+  const list = (result?.results?.[0]?.values || []).map((entry) => {
     const apikey = {}
     for (const i in cols)
       apikey[cols[i]] =

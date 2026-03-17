@@ -9,6 +9,13 @@ import (
 	"runtime"
 )
 
+func requireRoot(cmd *cobra.Command, args []string) error {
+	if runtime.GOOS != "windows" && os.Getuid() != 0 {
+		return fmt.Errorf("morio must be run as root")
+	}
+	return nil
+}
+
 var configFile string
 
 // This is the root command which will show the help
@@ -23,6 +30,13 @@ This client wraps different agents that each gather one type
 of observability data and ship it to a Morio collector.
 
 Use this to manage the various agents and their configuration.`,
+	PersistentPreRunE: func(cmd *cobra.Command, args []string) error {
+		// Allow 'morio version' without root for diagnostic purposes
+		if cmd.Name() == "version" {
+			return nil
+		}
+		return requireRoot(cmd, args)
+	},
 }
 
 // Execute adds all child commands to the root command and sets flags appropriately.

@@ -1,3 +1,4 @@
+import { timingSafeEqual } from 'node:crypto'
 import { isRoleAvailable, currentUser } from '../rbac.mjs'
 import { randomString, hash, hashPassword } from '#shared/crypto'
 import { log, utils } from '../lib/utils.mjs'
@@ -222,14 +223,21 @@ Controller.prototype.activate = async function (req, res) {
    * Does this account exist and is it in pending state??
    */
   const pending = await loadAccount('local', valid.username)
-  if (!pending) return utils.sendErrorResponse(res, 'morio.api.account.unknown', req.url)
-  if (pending.status !== 'pending')
+  /*
+   * Return the same error for "account not found" and "account not in pending state"
+   * to prevent username enumeration on this unauthenticated endpoint.
+   */
+  if (!pending || pending.status !== 'pending')
     return utils.sendErrorResponse(res, 'morio.api.account.state.invalid', req.url)
 
   /*
-   * Does the invite match?
+   * Does the invite match? Use timing-safe comparison to resist brute-force timing attacks.
    */
-  if (pending.invite !== hash(req.body.invite))
+  const expectedInviteHash = hash(req.body.invite)
+  if (
+    pending.invite.length !== expectedInviteHash.length ||
+    !timingSafeEqual(Buffer.from(pending.invite), Buffer.from(expectedInviteHash))
+  )
     return utils.sendErrorResponse(res, 'morio.api.account.invite.mismatch', req.url)
 
   /*
@@ -277,21 +285,28 @@ Controller.prototype.activateMfa = async function (req, res) {
    * Does this account exist and is it in pending state with an MFA secret set?
    */
   const pending = await loadAccount('local', valid.username)
-  if (!pending) return utils.sendErrorResponse(res, 'morio.api.account.unknown', req.url)
-  if (pending.status !== 'pending' || !pending.mfa)
+  /*
+   * Return the same error for "account not found" and "account not in pending state"
+   * to prevent username enumeration on this unauthenticated endpoint.
+   */
+  if (!pending || pending.status !== 'pending' || !pending.mfa)
     return utils.sendErrorResponse(res, 'morio.api.account.state.invalid', req.url)
 
   /*
-   * Does the invite match?
+   * Does the invite match? Use timing-safe comparison to resist brute-force timing attacks.
    */
-  if (pending.invite !== hash(req.body.invite))
+  const expectedMfaInviteHash = hash(req.body.invite)
+  if (
+    pending.invite.length !== expectedMfaInviteHash.length ||
+    !timingSafeEqual(Buffer.from(pending.invite), Buffer.from(expectedMfaInviteHash))
+  )
     return utils.sendErrorResponse(res, 'morio.api.account.invite.mismatch', req.url)
 
   /*
    * Verify MFA token
    */
-  const result = await mfa.verify(valid.token, await utils.decrypt(pending.mfa))
-  if (!result)
+  const [mfaPassed] = await mfa.verify(valid.token, await utils.decrypt(pending.mfa))
+  if (!mfaPassed)
     return utils.sendErrorResponse(res, 'morio.api.account.credentials.mismatch', req.url)
 
   /*

@@ -1,5 +1,5 @@
 import { Controller } from '#controllers/auth'
-import { abac } from '../middleware.mjs'
+import { abac, authLimits } from '../middleware.mjs'
 
 const Auth = new Controller()
 
@@ -20,14 +20,14 @@ export function routes(app) {
   app.get(`/ccdbauth`, Auth.authenticateCcdb)
 
   /*
-   * Public authentication / login route
+   * Public authentication / login route (rate-limited)
    */
-  app.post(`/login`, Auth.login)
+  app.post(`/login`, authLimits, Auth.login)
 
   /*
-   * Public authentication / login route for form-based authentication (OIDC)
+   * Public authentication / login route for form-based authentication (OIDC) (rate-limited)
    */
-  app.post(`/login-form`, (req, res) => Auth.login(req, res, true))
+  app.post(`/login-form`, authLimits, (req, res) => Auth.login(req, res, true))
 
   /*
    * Refresh token route
@@ -35,16 +35,23 @@ export function routes(app) {
   app.get(`/token`, abac.user, Auth.renewToken)
 
   /*
-   * Request a token for ccdbauth
-   * (not accessible from outside the docker network)
+   * NOTE: /token/ccdbauth is commented out pending verification that it is unused.
+   * The shared db client (shared/src/db.mjs) generates its own CCDB JWT directly
+   * via generateJwt() rather than calling this endpoint. If something breaks, restore
+   * this route and add a subnet check to guard it (it has no authentication middleware).
    */
-  app.get(`/token/ccdbauth`, Auth.getCcdbToken)
+  // app.get(`/token/ccdbauth`, Auth.getCcdbToken)
 
   /*
-   * Request a custom token (used by EdA)
-   * (not accessible from outside the docker network)
+   * Request a custom token (used by EdA).
+   * Requires Basic auth with a valid API key — accessible to any API key holder.
    */
   app.post(`/token/custom`, Auth.getCustomToken)
+
+  /*
+   * Rotate the token epoch — immediately invalidates all currently issued JWTs
+   */
+  app.post(`/token/epoch/rotate`, abac.operator, Auth.rotateTokenEpoch)
 
   /*
    * Whoami/ping check

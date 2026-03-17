@@ -5,6 +5,7 @@ import { reloadApi } from './lib/services/api.mjs'
 // Load the logger and utils
 import { log, utils } from './lib/utils.mjs'
 import { updateClusterState } from './lib/cluster.mjs'
+import { refreshAllowedIps } from './middleware.mjs'
 
 /*
  * This method allows core to dynamically reload its
@@ -18,6 +19,18 @@ export async function reload(hookParams = {}) {
    * Drop us in config resolving mode
    */
   utils.beginReload()
+
+  /*
+   * Generate a new bootstrap secret so the API can authenticate to Core.
+   * The secret is returned in GET /reload, which is IP-restricted to the API container.
+   * The API must then include it as X-Morio-Core-Secret on all sensitive Core requests.
+   */
+  utils.generateBootstrapSecret()
+
+  /*
+   * Refresh the set of IPs allowed to call internal-only routes.
+   */
+  await refreshAllowedIps()
 
   /*
    * Wipe state that should not survive a reload

@@ -2,6 +2,31 @@ import { isError } from '../utils.mjs'
 
 // Some contants to use
 const STRING_MODIFIERS = new Set(['contains', 'startswith', 'endswith', 're', 'windash', 'cidr'])
+
+/**
+ * Rudimentary ReDoS safety check for user-supplied regex patterns.
+ *
+ * This is not a complete solution — provably-safe regex analysis is
+ * undecidable in general — but it rejects the most common patterns that
+ * cause catastrophic backtracking:
+ *   • Nested quantifiers:  (a+)+  (.*)* etc.
+ *   • Adjacent quantifiers on groups: (a|b)+(a|b)+
+ *   • Very long patterns (> 500 chars)
+ *
+ * @param {string} source - The regex source string (without delimiters or flags)
+ * @returns {boolean} true if the pattern looks safe enough to use
+ */
+export function isSafeRegexPattern(source) {
+  if (typeof source !== 'string' || source.length > 500) return false
+  // Detect nested quantifiers: a group (or atom) followed by a quantifier,
+  // which is itself followed by another quantifier.
+  // Patterns like (a+)+, (.*)*, (a|b?)+  all match this heuristic.
+  if (/\([^)]*[+*?{][^)]*\)[+*?{]/.test(source)) return false
+  // Detect a repeated alternation: (x|y)+
+  if (/\([^)]*\|[^)]*\)[+*{]/.test(source)) return false
+
+  return true
+}
 const NUMERIC_MODIFIERS = new Set(['lt', 'lte', 'gt', 'gte'])
 const UNSUPPORTED_MODIFIERS = new Set(['base64', 'base64offset', 'utf16le', 'utf16be', 'wide'])
 const TOKEN = {
@@ -42,12 +67,14 @@ export async function compileSigmaRule(rule = {}, subscription = {}, fieldmap = 
 /**
  * Compiles a Sigma detection block into a JS function body string.
  *
+ * Exported for unit tests only
+ *
  * @param {object} rule  - The rule as a parsed YAML object
  * @param {object} fields - The Sigma field mapping data
  * @param {object} report - The report object
  * @returns {string|object} processor - The JS lines that form the body of a stream processor handler function, an object with an error key if it goes wrong
  */
-function compileSigmaRuleDetection(rule, fields, report) {
+export function compileSigmaRuleDetection(rule, fields, report) {
   // Some sanity checks
   const { detection } = rule
   if (!detection || typeof detection !== 'object') {
@@ -108,8 +135,10 @@ function compileSigmaRuleDetection(rule, fields, report) {
  * Resolves a Sigma abstract field name to an array-of-keys path using the
  * provided fieldMapping. Falls back to the raw field name (single key) and
  * records a warning so the caller can decide what to do.
+ *
+ * Exported for unit tests only
  */
-function resolveField(sigmaField, fieldMapping, report) {
+export function resolveField(sigmaField, fieldMapping, report) {
   if (fieldMapping) {
     const mapped = fieldMapping[sigmaField]
     if (mapped !== undefined) {
@@ -129,35 +158,46 @@ function resolveField(sigmaField, fieldMapping, report) {
 /**
  * Emit a JS expression that safely traverses a path in `data`.
  * Uses the tools.get() helper that is injected into every generated processor.
+ *
+ * Exported for unit tests only
  */
-function fieldExpr(path) {
+export function fieldExpr(path) {
   return `tools.get(data, ${JSON.stringify(path)})`
 }
 
 /**
  * Parse a Sigma field key like "CommandLine|contains|all" into:
  *   { field: 'CommandLine', modifiers: ['contains', 'all'] }
+ *
+ *   Exported for unit tests only
  */
-function parseFieldKey(key) {
+export function parseFieldKey(key) {
   const parts = key.split('|')
   return { field: parts[0], modifiers: parts.slice(1) }
 }
 
-/** Convert a Sigma wildcard pattern (*, ?) to a JS regex string */
-function wildcardToRegexStr(pattern) {
+/**
+ * Convert a Sigma wildcard pattern (*, ?) to a JS regex string
+ *
+ * Exported for unit tests only
+ */
+export function wildcardToRegexStr(pattern) {
   const escaped = pattern.replace(/[.+^${}()|[\]\\]/g, '\\$&')
   return '^' + escaped.replace(/\*/g, '.*').replace(/\?/g, '.') + '$'
 }
 
-function hasWildcard(s) {
+// Exported for unit tests only
+export function hasWildcard(s) {
   return typeof s === 'string' && (s.includes('*') || s.includes('?'))
 }
 
 /**
  * Compile a single (field, modifiers, value) into a JS boolean expression.
  * `fExpr` is the already-generated expression that evaluates the field value.
+ *
+ * Exported for unit tests only
  */
-function compileSingleValue(fExpr, value, modifiers, report) {
+export function compileSingleValue(fExpr, value, modifiers, report) {
   if (value === null) return `(${fExpr} === null || ${fExpr} === undefined)`
 
   for (const m of modifiers) {
@@ -187,10 +227,20 @@ function compileSingleValue(fExpr, value, modifiers, report) {
       if (inlineFlags[1].includes('m')) flags += 'm'
       // 'x' (verbose/extended) has no JS equivalent and is silently dropped
     }
+    // Validate syntax and perform a basic ReDoS safety check before accepting
+    // the pattern.  A malicious or badly written Sigma rule could otherwise
+    // introduce a pattern that hangs the stream-processor event loop.
     try {
       new RegExp(source, flags)
     } catch (err) {
-      report.warn(`Invalid regex: ${value} | ${err.message}`)
+      report.warn(`Invalid regex in Sigma rule, skipping: ${value} | ${err.message}`)
+      return 'false'
+    }
+    if (!isSafeRegexPattern(source)) {
+      report.warn(
+        `Sigma rule regex rejected due to potential ReDoS risk: ${value}`
+      )
+      return 'false'
     }
     return `(typeof ${fExpr} === 'string' && new RegExp(${JSON.stringify(source)}, ${JSON.stringify(flags)}).test(${fExpr}))`
   }
@@ -252,8 +302,10 @@ function compileSingleValue(fExpr, value, modifiers, report) {
 /**
  * Compile a field key + its values into a JS boolean expression.
  * Multiple values are ORed unless the 'all' modifier is present.
+ *
+ * Exported for unit tests only
  */
-function compileFieldCondition(rawKey, values, fieldMapping, report) {
+export function compileFieldCondition(rawKey, values, fieldMapping, report) {
   const { field, modifiers } = parseFieldKey(rawKey)
   const path = resolveField(field, fieldMapping, report)
   const fExpr = fieldExpr(path)
@@ -273,8 +325,10 @@ function compileFieldCondition(rawKey, values, fieldMapping, report) {
  * Compile one named selection object (or array of objects) into a JS
  * boolean expression.  Objects inside a selection are ANDed; a list of
  * objects is ORed (Sigma "list of maps" notation).
+ *
+ * Exported for unit tests only
  */
-function compileSelection(selectionObj, fieldMapping, report) {
+export function compileSelection(selectionObj, fieldMapping, report) {
   if (selectionObj === null || selectionObj === undefined) {
     report.warn('Null/undefined selection, treating as false')
     return 'false'
@@ -298,15 +352,19 @@ function compileSelection(selectionObj, fieldMapping, report) {
   return `(${fieldExprs.join(' && ')})`
 }
 
-// Expand a glob pattern against a list of selection names
-function globMatch(pattern, names) {
+/*
+ * Expand a glob pattern against a list of selection names
+ * Exported for unit tests only
+ */
+export function globMatch(pattern, names) {
   const re = new RegExp(
     '^' + pattern.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*') + '$'
   )
   return names.filter((n) => re.test(n))
 }
 
-function conditionAstToJs(ast, selVarMap, allNames, report) {
+// Exported for unit tests only
+export function conditionAstToJs(ast, selVarMap, allNames, report) {
   switch (ast.type) {
     case 'ref': {
       const varName = selVarMap[ast.name]
@@ -341,8 +399,9 @@ function conditionAstToJs(ast, selVarMap, allNames, report) {
 
 /*
  * Tokenizer
+ * Exported for unit tests only
  */
-function tokenize(input, report) {
+export function tokenize(input, report) {
   const tokens = []
   let i = 0
 
@@ -407,10 +466,12 @@ function tokenize(input, report) {
 /**
  * A recursive-descent parser for indivudual conditions
  *
+ * Exported for unit tests only
+ *
  * @params {string} conditionStr - The condition string
  * @return {object} ast - Either the ast, or an error if it failed
  */
-function parseCondition(conditionStr, report) {
+export function parseCondition(conditionStr, report) {
   const tokens = tokenize(String(conditionStr).trim(), report)
   let pos = 0
 

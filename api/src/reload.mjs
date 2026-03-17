@@ -3,7 +3,6 @@ import { encryptionMethods, hash } from '#shared/crypto'
 import { log, utils } from './lib/utils.mjs'
 import process from 'node:process'
 import { createProducer } from './lib/kafka.mjs'
-import { createOidcProvider } from './lib/oidc-provider.mjs'
 // DB & KV clients
 import { createDbClient } from '#shared/db'
 import { createKvClient } from '#shared/kv'
@@ -51,6 +50,10 @@ export async function reloadConfiguration(app) {
    * Update the state with relevant info
    */
   log.debug(`Reloaded data from core`)
+  /*
+   * Store the bootstrap secret so all subsequent Core requests are authenticated.
+   */
+  if (data.core_secret) utils.setCoreSecret(data.core_secret)
   utils.setEphemeral(data.node.ephemeral)
   utils.setPresets(data.presets)
   if (!utils.isEphemeral()) {
@@ -65,6 +68,11 @@ export async function reloadConfiguration(app) {
     utils.setKeys(data.keys)
     utils.setSettings(data.settings)
     utils.setSanitizedSettings(data.sanitized_settings)
+    /*
+     * Evict cached OIDC clients so any provider config changes take effect immediately.
+     * Clients are rebuilt on next login attempt via autodiscovery.
+     */
+    utils.clearOidcClients()
   }
 
   /*
@@ -80,6 +88,11 @@ export async function reloadConfiguration(app) {
     utils.db = await createDbClient(utils, log)
     if (!utils.kv) utils.kv = createKvClient(utils, log)
   }
+
+  /*
+   * Ensure a token epoch exists and is cached for fast JWT validation.
+   */
+  await utils.initTokenEpoch()
   if (!utils.cache && utils.isTapWanted()) utils.cache = await createCacheClient(utils, log)
 
   /*
@@ -97,12 +110,6 @@ export async function reloadConfiguration(app) {
     utils.decrypt = decrypt
     utils.isEncrypted = isEncrypted
   }
-
-  /*
-   * If set up, add the OIDC provider.
-   * On a hot-reload we'll already have done this so only do it if needed.
-   */
-  if (!utils.oidcProvider) utils.oidcProvider = await createOidcProvider(app)
 
   /*
    * Make sure we have a kafka producer

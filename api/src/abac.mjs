@@ -53,6 +53,17 @@ function ruleMatches(context, when) {
 
   // All top-level conditions must match (AND logic)
   const conditions = ['url', 'method', 'role', 'user', 'provider', 'label']
+
+  /*
+   * Warn about unknown keys as they are silently ignored and could
+   * indicate a typo that makes a rule less restrictive than intended
+   */
+  for (const key of Object.keys(when)) {
+    if (!conditions.includes(key)) {
+      log.warn(`Access policy 'when' block contains unknown key "${key}" — it will be ignored`)
+    }
+  }
+
   for (const condition of conditions) {
     if (condition in when) {
       // Only label holds an array
@@ -83,13 +94,24 @@ function matchCondition(contextValue, conditionDef, isArray = false) {
 
   // Complex condition with or/and/or_not/and_not
   if (typeof conditionDef === 'object') {
-    // Check for simple matcher: { is: "value", glob: "pattern", regex: "pattern" }
-    if ('is' in conditionDef || 'glob' in conditionDef || 'regex' in conditionDef) {
+    /*
+     * Check for simple matcher: { is: "value", glob: "pattern", regex: "pattern" }
+     * Check for simple NOT matcher: { is_not: "value", glob_not: "pattern", regex_not: "pattern" }
+     *
+     * IMPORTANT: always pass negate=false here.  matchPattern's internal matchFn
+     * already handles the _not variants by returning the negated boolean directly.
+     * Passing negate=true would double-negate and completely invert the intent
+     * (e.g. is_not: "admin" would match the admin user and reject everyone else).
+     */
+    if (
+      'is' in conditionDef ||
+      'glob' in conditionDef ||
+      'regex' in conditionDef ||
+      'is_not' in conditionDef ||
+      'glob_not' in conditionDef ||
+      'regex_not' in conditionDef
+    ) {
       return matchPattern(contextValue, conditionDef, false, isArray)
-    }
-    // Check for simple NOT matcher: { is_not: "value", glob_not: "pattern", regex_not: "pattern" }
-    if ('is_not' in conditionDef || 'glob_not' in conditionDef || 'regex_not' in conditionDef) {
-      return matchPattern(contextValue, conditionDef, true, isArray)
     }
     // Check for logical operators
     if ('or' in conditionDef) return matchOr(contextValue, conditionDef.or, isArray)
@@ -109,7 +131,8 @@ function matchCondition(contextValue, conditionDef, isArray = false) {
  * @param {boolean} isArray - Whether contextValue is an array (for labels)
  * @returns {boolean} - true if the rule matches
  */
-function matchOr(contextValue, conditions, isArray) {
+// Exported for unit testing only
+export function matchOr(contextValue, conditions, isArray) {
   // Ensure conditions is alway an array
   if (!Array.isArray(conditions)) conditions = [conditions]
 
@@ -133,7 +156,8 @@ function matchOr(contextValue, conditions, isArray) {
  * @param {boolean} isArray - Whether contextValue is an array (for labels)
  * @returns {boolean} - true if the rule matches
  */
-function matchAnd(contextValue, conditions, isArray) {
+// Exported for unit testing only
+export function matchAnd(contextValue, conditions, isArray) {
   // Ensure conditions is alway an array
   if (!Array.isArray(conditions)) conditions = [conditions]
 
@@ -158,7 +182,8 @@ function matchAnd(contextValue, conditions, isArray) {
  * @param {boolean} isArray - Whether contextValue is an array
  * @returns {boolean}
  */
-function matchPattern(contextValue, pattern, negate = false, isArray = false) {
+// Exported for unit testing only
+export function matchPattern(contextValue, pattern, negate = false, isArray = false) {
   const matchFn = (value) => {
     // Exact match
     if (pattern.is !== undefined) return value === pattern.is
@@ -189,7 +214,7 @@ function matchPattern(contextValue, pattern, negate = false, isArray = false) {
 
   if (isArray) {
     // For arrays (labels), check if ANY element matches
-    const result = contextValue && contextValue.some(matchFn)
+    const result = !!(contextValue && contextValue.some(matchFn))
     return negate ? !result : result
   } else {
     const result = matchFn(contextValue)

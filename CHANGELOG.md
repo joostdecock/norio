@@ -7,14 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- [api] Added token epoch support
+- [proxy] Add middleware to strip Morio headers
+
+### Changed
+- [api] Require API key on custom token endpoint
+- [api] Consistently prefix user ID with provider ID 
+- [api] Expire OIDC client configuration to avoid stale config
+- [core] Protect internal routes from non-API access
+- [core] Keep serial in state file
+
 ### Fixed
 
 - [api] Extend timeout when asking core to reseed
+- [api] Store OIDC state in database table so we can support auth sessions across cluster nodes
 
 ## Removed
+- [api] Removed the OIDC provider funtionality
 - [api] Removed the client listener endpoints
+- [api] Remove docker pass-through endpoints
 - [db] Removed the client listener tables
 - [client] Removed the client listener capability
+- [core] Remove docker pass-through endpoints
 
 ## [0.10.1] - 2026-02-25
 

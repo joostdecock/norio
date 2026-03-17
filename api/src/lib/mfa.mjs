@@ -1,7 +1,7 @@
 import qrcode from 'qrcode'
 import { authenticator } from '@otplib/preset-default'
 import { hash } from '#shared/crypto'
-import { utils } from './utils.mjs'
+import { utils, log } from './utils.mjs'
 
 /*
  * Colors to replace in the generated SVG so that the SVG
@@ -34,7 +34,7 @@ export const mfa = {
         color: { dark, light },
       })
     } catch (err) {
-      console.log(err)
+      log.warn(err, 'Failed to generate MFA QR code')
     }
     svg = svg
       .replace(dark, 'currentColor')
@@ -46,9 +46,10 @@ export const mfa = {
   verify: async function (token, secret, hashedScratchCodes) {
     let result = authenticator.check(token, secret)
     /*
-     *  If it's good, return early
+     *  If it's good, return early.
+     *  Always return an array so callers can uniformly use mfaOk[0] / mfaOk[1].
      */
-    if (result) return hashedScratchCodes ? [true, hashedScratchCodes] : true
+    if (result) return [true, hashedScratchCodes || []]
 
     /*
      *  If it fails, it could be a scratch code if we have any
@@ -59,6 +60,6 @@ export const mfa = {
         return [true, hashedScratchCodes.filter((val) => val !== hashed)]
     }
 
-    return false
+    return [false, hashedScratchCodes || []]
   },
 }

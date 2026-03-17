@@ -3,13 +3,16 @@ import { verifyHeartbeatRequest, pullClusterData } from '../lib/cluster.mjs'
 import { validate } from '#lib/validation'
 import { writeJsonFile } from '#shared/fs'
 import { reload } from '../reload.mjs'
-import { uuid } from '#shared/crypto'
+import { hash, uuid } from '#shared/crypto'
+import { cloneAsPojo } from '#shared/utils'
+import { applyOverlayFiles } from '#shared/loaders'
 import { ensureCaConfig } from '../lib/services/ca.mjs'
 import {
   dataWithChecksum,
   validDataWithChecksum,
   unsealKeyData,
   loadClusterDataFromDisk,
+  writeStateFile,
 } from '../lib/services/core.mjs'
 
 /**
@@ -34,7 +37,8 @@ Controller.prototype.heartbeat = async function (req, res) {
    */
   const [valid, err] = await validate(`req.cluster.heartbeat`, req.body)
   if (!valid) {
-    log.warn(`Received invalid heartbeat from ${req.body.data.from.fqdn}`)
+    const safeFqdn = String(req.body?.data?.from?.fqdn ?? 'unknown').replace(/[\r\n\t]/g, ' ').slice(0, 255)
+    log.warn(`Received invalid heartbeat from ${safeFqdn}`)
     return utils.sendErrorResponse(res, 'morio.core.schema.violation', req.url, {
       schema_violation: err?.message,
     })
@@ -157,11 +161,10 @@ Controller.prototype.join = async function (req, res) {
    */
   const [valid, err] = await validate(`req.cluster.join`, req.body)
   if (!valid) {
-    log.warn(
-      err,
-      `Refused request to join cluster ${String(req.body.cluster)} as ${String(req.body.as)} as it violates the schema`
-    )
-    return utils.sendErrorResponse(res, 'morio.core.schema.violation', req.err, {
+    const safeCluster = String(req.body.cluster ?? '').replace(/[\r\n\t]/g, ' ').slice(0, 64)
+    const safeAs = String(req.body.as ?? '').replace(/[\r\n\t]/g, ' ').slice(0, 32)
+    log.warn(err, `Refused request to join cluster ${safeCluster} as ${safeAs}: schema violation`)
+    return utils.sendErrorResponse(res, 'morio.core.schema.violation', req.url, {
       schema_violation: err.message,
     })
   }
@@ -173,29 +176,55 @@ Controller.prototype.join = async function (req, res) {
   )
 
   /*
-   * To join the cluster, we write settings and keys to disk and reload
-   * But first make sure to cast the serial to a number as we'll use it to
-   * construct the path to write to disk, and join cluster is an unauthenticated
-   * request. So we can't trust this input.
+   * To join the cluster, we write settings and keys to disk and reload.
+   * The serial is cast to a number to prevent path traversal (e.g. "../etc/passwd"
+   * would become NaN). We also verify it is a positive finite integer.
    */
   const settings_serial = Number(valid.settings.serial)
   const keys_serial = Number(valid.keys.serial)
-  log.debug(`Joining cluster, writing new settings to settings.${settings_serial}.json`)
-  let result = await writeJsonFile(
-    `/etc/morio/settings.${settings_serial}.json`,
-    valid.settings.data
-  )
+  if (!Number.isFinite(settings_serial) || settings_serial <= 0) {
+    log.warn(`Refused cluster join: invalid settings_serial ${valid.settings.serial}`)
+    return utils.sendErrorResponse(res, 'morio.core.schema.violation', req.url)
+  }
+  if (!Number.isFinite(keys_serial) || keys_serial <= 0) {
+    log.warn(`Refused cluster join: invalid keys_serial ${valid.keys.serial}`)
+    return utils.sendErrorResponse(res, 'morio.core.schema.violation', req.url)
+  }
+
+  /*
+   * Verify that this node (valid.you) is actually listed in the settings being sent.
+   * This ensures a rogue join request cannot write arbitrary settings to disk.
+   */
+  const brokerNodes = valid.settings.data?.cluster?.broker_nodes || []
+  const flankingNodes = valid.settings.data?.cluster?.flanking_nodes || []
+  const nodeInSettings = brokerNodes.includes(valid.you) || flankingNodes.includes(valid.you)
+  if (!nodeInSettings) {
+    log.warn(`Refused cluster join: ${valid.you} is not listed in the provided settings`)
+    return utils.sendErrorResponse(res, 'morio.core.schema.violation', req.url)
+  }
+
+  log.debug(`Joining cluster, writing settings.json (serial: ${settings_serial})`)
+  let result = await writeJsonFile('/etc/morio/settings.json', valid.settings.data)
   if (!result) return utils.sendErrorResponse(res, 'morio.core.fs.write.failed', req.url)
-  log.debug(`Writing key data to keys.${keys_serial}.json`)
-  result = await writeJsonFile(`/etc/morio/keys.${keys_serial}.json`, valid.keys.data)
+  log.debug(`Writing keys.json (serial: ${keys_serial})`)
+  result = await writeJsonFile('/etc/morio/keys.json', valid.keys.data, log, 0o600)
   if (!result) return utils.sendErrorResponse(res, 'morio.core.fs.write.failed', req.url)
+
+  /*
+   * Compute the settings hash from the overlay-applied content so it matches
+   * what loadSettingsFromDisk will see on the next reload, preventing a
+   * spurious serial bump.
+   */
+  const resolved = await applyOverlayFiles(cloneAsPojo(valid.settings.data), log)
+  const settingsHash = hash(JSON.stringify(resolved))
+  await writeStateFile({ settings_serial, settings_hash: settingsHash, keys_serial })
   log.debug(`Writing node data to node.json`)
   const nodeUuid = uuid()
   let nodeSerial = false
-  if (valid.settings.data.cluster.broker_nodes.includes(valid.you)) {
-    nodeSerial = valid.settings.data.cluster.broker_nodes.indexOf(valid.you) + 1
-  } else if ((valid.settings.data.cluster.flanking_nodes || []).includes(valid.you)) {
-    nodeSerial = valid.settings.data.cluster.flanking_nodes.indexOf(valid.you) + 101
+  if (brokerNodes.includes(valid.you)) {
+    nodeSerial = brokerNodes.indexOf(valid.you) + 1
+  } else if (flankingNodes.includes(valid.you)) {
+    nodeSerial = flankingNodes.indexOf(valid.you) + 101
   }
   if (!nodeSerial) log.warn(`Unable to determine node serial. This will not end well.`)
   else

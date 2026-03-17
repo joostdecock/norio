@@ -1,24 +1,47 @@
+import { randomBytes } from 'node:crypto'
 import { roles, hiddenRoles } from '#config/roles'
 import { log, utils } from './lib/utils.mjs'
 import { currentRole, currentProvider, currentUser, isRoleAvailable } from './rbac.mjs'
 import sessionMiddleware from 'express-session'
 import { rateLimit } from 'express-rate-limit'
 
+/*
+ * Generate a cryptographically-random session secret at startup.
+ * OIDC sessions are short-lived and do not need to survive restarts.
+ * For clustered deployments, set MORIO_SESSION_SECRET in the environment
+ * to share a secret across nodes.
+ */
+const sessionSecret = process.env.MORIO_SESSION_SECRET || randomBytes(32).toString('hex')
+
 export const session = sessionMiddleware({
-  secret: 'test',
+  secret: sessionSecret,
   resave: false,
-  saveUninitialized: true,
-  cookie: { secure: true },
+  saveUninitialized: false,
+  cookie: { secure: true, httpOnly: true, sameSite: 'lax' },
 })
 
 export const limits = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  limit: 10000, // Limit each request to 10000 requests per 'window' (15m)
+  limit: 10000, // Limit each IP to 10000 requests per window
   standardHeaders: 'draft-7', // https://datatracker.ietf.org/doc/html/draft-ietf-httpapi-ratelimit-headers-07
   legacyHeaders: false,
   message: {
     title: 'Rate limit exceeded',
     detail: 'You have made too many requests. Please try again later.',
+  },
+})
+
+/*
+ * Stricter rate limit for authentication endpoints to limit brute-force attacks.
+ */
+export const authLimits = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  limit: 30, // 30 login attempts per IP per 15-minute window
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  message: {
+    title: 'Rate limit exceeded',
+    detail: 'Too many authentication attempts. Please try again later.',
   },
 })
 
@@ -115,6 +138,14 @@ function requireRole(req, res, next, role) {
 
 /*
  * Middleware to ensure either ABAC or RBAC allows this request
+ *
+ * SECURITY NOTE: This middleware trusts the `x-morio-access-policy` and
+ * `x-morio-role`/`x-morio-user`/`x-morio-provider` headers, which are set
+ * by the forwardAuth service (/auth endpoint) and forwarded by Traefik.
+ *
+ * It is critical that Traefik is configured to STRIP these headers from
+ * incoming client requests (authRequestHeaders) so that clients cannot
+ * inject their own values to bypass authentication.
  */
 function verifyAccess(req, res, next, role) {
   if (req.headers['x-morio-access-policy'] === 'allow') return next()

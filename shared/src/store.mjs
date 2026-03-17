@@ -26,7 +26,7 @@ export function Store(log = false) {
    * In each case, it's a non-enumerable property
    */
   Object.defineProperty(this, 'log', {
-    value: log ? log : logger,
+    value: log ? log : logger(),
     configurable: false,
     enumerable: false,
     writeable: false,
@@ -65,7 +65,6 @@ Store.prototype.extend = function (methods) {
  * @return {mixed} value - The value stored under key
  */
 Store.prototype.get = function (path, dflt) {
-  //console.log(`store.get: ${path}`)
   const val = get(this, path, dflt)
   /*
    * Help debugging by logging when a store value is missing

@@ -51,12 +51,10 @@ Groupvar.prototype.create = async function (key, val = '', group_id, info = '') 
     `INSERT INTO inventory_groupvars(key, val, group_id, info) VALUES(:key, :val, :group_id, :info)`,
     { key, val, group_id, info }
   )
-  let created = false
-  log.todo(result)
-  if (Array.isArray(result) && result[0] === 200 && result[1]?.results?.[0]?.last_insert_id)
-    created = true
+  const created =
+    Array.isArray(result) && result[0] === 200 && result[1]?.results?.[0]?.last_insert_id
 
-  return created ? result[1]?.results?.[0]?.last_insert_id : false
+  return created ? result[1].results[0].last_insert_id : false
 }
 
 /**
@@ -102,20 +100,10 @@ Groupvar.prototype.update = async function (id, group = '', key = '', val = '', 
   if (!id) return false
 
   // Run query
-  const updateResult = await utils.db.write(
+  await utils.db.write(
     `UPDATE inventory_groupvars SET group_id=:group_id, key=:key, val=:val, info=:info WHERE id=:id`,
-    {
-      group_id: group,
-      key,
-      val,
-      info,
-      id,
-    }
+    { group_id: group, key, val, info, id }
   )
-
-  if (updateResult.rowCount === 0) {
-    return false
-  }
 
   return await this.read(id)
 }

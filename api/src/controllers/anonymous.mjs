@@ -187,7 +187,7 @@ Controller.prototype.validateSettings = async function (req, res) {
   /*
    * Run the settings validation helper, which returns a report object
    */
-  const report = await validateSettings(req.body, req.headers)
+  const report = await validateSettings(valid, req.headers)
 
   return report
     ? res.send(report).end()

@@ -1,4 +1,5 @@
 import { Controller } from '#controllers/status'
+import { internalOnly } from '../middleware.mjs'
 
 const Status = new Controller()
 
@@ -15,7 +16,9 @@ export function routes(app) {
 
   /*
    * Hit this route to get the MORIO status, settings, config
-   * and everything required to bootstrap the API
+   * and everything required to bootstrap the API.
+   * Restricted to the API container (Layer 1 IP check only — this is how
+   * the API gets the bootstrap secret in the first place).
    */
-  app.get('/reload', (req, res) => Status.getReloadData(req, res))
+  app.get('/reload', internalOnly, (req, res) => Status.getReloadData(req, res))
 }

@@ -30,7 +30,12 @@ export async function local(id, data) {
      * Look up the account
      */
     const account = await loadAccount('local', data.username)
-    if (!account) return [false, 'morio.api.account.unknown']
+    if (!account) return [false, 'morio.api.account.credentials.mismatch']
+
+    /*
+     * Only active accounts can log in
+     */
+    if (account.status !== 'active') return [false, 'morio.api.account.disabled']
 
     /*
      * Verify the password
@@ -48,7 +53,7 @@ export async function local(id, data) {
         'morio.api.account.role.unavailable',
         {
           requested_role: data.role,
-          available_roles: availableRoles(data.role),
+          available_roles: availableRoles(account.role),
         },
       ]
 

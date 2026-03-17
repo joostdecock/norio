@@ -248,14 +248,15 @@ export async function ensureMorioServiceInstance(
      * No need to wait for that, we can continue with other services.
      * So we're letting this run its course async, rather than waiting for it.
      */
-    log.debug(`[${instanceServiceName}] Service is running, but not wanted. Shutting down...`)
-    if (running)
+    if (running) {
+      log.debug(`[${instanceServiceName}] Service is running, but not wanted. Shutting down...`)
       stopMorioService(serviceName, instanceName).then((result) => {
         if (result[0] === true)
           log.debug(`[${instanceServiceName}] Stopped service as it is no longer wanted`)
         else
           log.warn(`[${instanceServiceName}] Unexpected result when attempting to stop the service`)
       })
+    }
 
     // Not wanted, return early
     return true
@@ -370,7 +371,7 @@ async function shouldServiceBeRecreated(serviceName, hookParams = { instanceName
   /*
    * After from basic check, defer to the recreate lifecycle hook
    */
-  const recreate = runHook('recreate', serviceName, hookParams)
+  const recreate = await runHook('recreate', serviceName, hookParams)
 
   return recreate
 }

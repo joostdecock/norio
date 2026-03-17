@@ -105,6 +105,7 @@ export const resolveServiceConfiguration = ({ utils }) => {
          * The order in which middleware is loaded matters. Auth should go last.
          */
         .set('http.routers.rpadmin.middlewares', [
+          'strip-auth-headers@file',
           'rpadmin-service-header@file',
           'rpadmin-auth@file',
         ]),
@@ -137,8 +138,9 @@ export const resolveServiceConfiguration = ({ utils }) => {
          * Add middleware to router
          * The order in which middleware is loaded matters. Auth should go last.
          */
-        .set('http.routers.rpadmin.middlewares', [
-          'rprpoxy-prefix@file',
+        .set('http.routers.rpproxy.middlewares', [
+          'strip-auth-headers@file',
+          'rpproxy-prefix@file',
           'rpproxy-service-header@file',
           'rpproxy-auth@file',
         ]),

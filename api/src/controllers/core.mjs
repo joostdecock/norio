@@ -1,7 +1,6 @@
 import { validateSettings } from '#lib/validate-settings'
 import { utils, log } from '../lib/utils.mjs'
 import { reload } from '../index.mjs'
-import { loadPreseededSettings } from '#shared/loaders'
 import { hashPassword } from '#shared/crypto'
 
 /**
@@ -10,60 +9,6 @@ import { hashPassword } from '#shared/crypto'
  * @returns {object} Controller - The core controller object
  */
 export function Controller() {}
-
-/**
- * Gets Docker data from core
- *
- * @param {object} req - The request object from Express
- * @param {object} res - The response object from Express
- * @param {string} path - The core api path
- */
-Controller.prototype.getDockerData = async function (req, res, path) {
-  const [status, result] = await utils.coreClient.get(`/docker/${path}`)
-
-  return res.status(status).send(result)
-}
-
-/**
- * Gets container data from core
- *
- * @param {object} req - The request object from Express
- * @param {object} res - The response object from Express
- * @param {string} path - The core api path
- */
-Controller.prototype.getContainerData = async function (req, res, path = false) {
-  const [status, result] = await utils.coreClient.get(
-    `/docker/containers/${req.params.id}${path ? '/' + path : ''}`
-  )
-
-  return res.status(status).send(result)
-}
-
-/**
- * Updates container data via core
- *
- * @param {object} req - The request object from Express
- * @param {object} res - The response object from Express
- * @param {string} path - The core api path
- */
-Controller.prototype.updateContainer = async function (req, res, path) {
-  const [status, result] = await utils.coreClient.put(`/docker/containers/${req.params.id}/${path}`)
-
-  return res.status(status).send(result)
-}
-
-/**
- * Creates Docker resource via core
- *
- * @param {object} req - The request object from Express
- * @param {object} res - The response object from Express
- * @param {string} path - The core api path
- */
-Controller.prototype.createDockerResource = async function (req, res, path) {
-  const [status, result] = await utils.coreClient.post(`/docker/${path}`, bodyPlusHeaders(req))
-
-  return res.status(status).send(result)
-}
 
 /**
  * Creates a certificate (passed to core which gets it from the CA)
@@ -76,11 +21,16 @@ Controller.prototype.createCertificate = async function (req, res) {
    * Since we use mTLS on Kafka, we need to prevent people from generating
    * a certificate that will give them superpowers (unless they are engineer or root)
    */
+  const cn = req.body?.certificate?.cn
+  if (typeof cn !== 'string' || cn.length === 0)
+    return utils.sendErrorResponse(res, 'morio.api.schema.violation', req.url, {
+      schema_violation: 'certificate.cn is required and must be a non-empty string',
+    })
+
   const suffix = `${utils.getClusterUuid()}.morio.internal`
   if (
     !['engineer', 'root'].includes(req.headers['x-morio-role']) &&
-    (req.body.certificate.cn === `root.${suffix}` ||
-      req.body.certificate.cn.includes(`infra.${suffix}`))
+    (cn === `root.${suffix}` || cn.includes(`infra.${suffix}`))
   ) {
     return utils.sendErrorResponse(res, 'morio.api.rbac.denied', req.url)
   }
@@ -89,36 +39,6 @@ Controller.prototype.createCertificate = async function (req, res) {
    * Now pass it on to core
    */
   const [status, result] = await utils.coreClient.post(`/ca/certificate`, bodyPlusHeaders(req))
-
-  return res.status(status).send(result)
-}
-
-/**
- * Gets docker image data from core
- *
- * @param {object} req - The request object from Express
- * @param {object} res - The response object from Express
- * @param {string} path - The core api path
- */
-Controller.prototype.getDockerImageData = async function (req, res, path = false) {
-  const [status, result] = await utils.coreClient.get(
-    `/docker/images/${req.params.id}${path ? '/' + path : ''}`
-  )
-
-  return res.status(status).send(result)
-}
-
-/**
- * Gets Docker network data from core
- *
- * @param {object} req - The request object from Express
- * @param {object} res - The response object from Express
- * @param {string} path - The core api path
- */
-Controller.prototype.getDockerNetworkData = async function (req, res, path = false) {
-  const [status, result] = await utils.coreClient.get(
-    `/docker/networks/${req.params.id}${path ? '/' + path : ''}`
-  )
 
   return res.status(status).send(result)
 }
@@ -143,19 +63,9 @@ Controller.prototype.setup = async function (req, res) {
   delete body.headers
 
   /*
-   * If preseed.base is set, resolve the settings first
+   * Validate the request body
    */
-  let valid, err
-  if (body.preseed?.base) {
-    /*
-     * Load the preseeded settings so we can validate them
-     */
-    const settings = await loadPreseededSettings(body.preseed, false, log, '/tmp')
-    if (!settings) err = { message: 'Failed to construct settings from preseed data' }
-    else [valid, err] = await utils.validate(`req.setup`, settings)
-  } else {
-    ;[valid, err] = await utils.validate(`req.setup`, body)
-  }
+  const [valid, err] = await utils.validate(`req.setup`, body)
 
   if (!valid) {
     return utils.sendErrorResponse(res, 'morio.api.schema.violation', req.url, {
@@ -310,15 +220,6 @@ Controller.prototype.exportKeys = async function (req, res) {
   const [status, result] = await utils.coreClient.get(`/export/keys`)
 
   return res.status(status).send(result)
-}
-/**
- * Stream service logs
- *
- * @param {object} req - The request object from Express
- * @param {object} res - The response object from Express
- */
-Controller.prototype.streamServiceLogs = async function (req, res) {
-  return await utils.coreClient.streamGet(`/logs/${req.params.service}`, res)
 }
 
 /**

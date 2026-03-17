@@ -1232,7 +1232,8 @@ Controller.prototype.updateIp = async function (req, res) {
   /*
    * Take appropriate action
    */
-  const ip = new Ip().update(valid.ip, valid.version)
+  const ip = await new Ip().update(valid.ip, valid.version)
+  if (!ip) return utils.sendErrorResponse(res, 'morio.api.db.404', req.url)
   return res.status(200).send(ip)
 }
 

@@ -1,6 +1,7 @@
 import { Store, unshift } from '#shared/store'
 import { logger } from '#shared/logger'
 import { getPreset, inProduction } from '#config'
+import { randomString } from '#shared/crypto'
 import { errors } from '../errors.mjs'
 import { validate as validateMethod } from '../schema.mjs'
 import { restClient } from '#shared/network'
@@ -263,21 +264,52 @@ utils.getNodeSerial = () => store.get('state.node.serial', false)
  */
 utils.getNodeUuid = () => store.get('state.node.uuid')
 
+/*
+ * OIDC client cache TTL — clients are rebuilt via autodiscovery after this interval
+ * to pick up key rotations and endpoint changes. 1 hour is a safe default.
+ */
+const OIDC_CLIENT_CACHE_TTL = 3_600_000 // 1 hour
+
 /**
  * Helper method to get an OIDC client for a given OIDC identity provider ID
  *
- * @param {string} id - The id of the oidc identity provider
- * @returnb {object|bool} client - The client if found, or fase when not
- */
-utils.getOidcClient = (id) => store.get(['oidc', 'clients', id], false)
-
-/**
- * Helper method to get an OIDC PKCE data
+ * Returns false (triggering a rebuild) if the client is older than OIDC_CLIENT_CACHE_TTL.
  *
  * @param {string} id - The id of the oidc identity provider
- * @returnb {object|bool} client - The client if found, or fase when not
+ * @return {object|bool} client - The client if found and fresh, or false when not
  */
-utils.getOidcPkce = (id, state) => store.get(['oidc', 'pkce', id, state], false)
+utils.getOidcClient = (id) => {
+  const entry = store.get(['oidc', 'clients', id], false)
+  if (!entry) return false
+  if (Date.now() - entry.cachedAt > OIDC_CLIENT_CACHE_TTL) {
+    store.unset(['oidc', 'clients', id])
+    return false
+  }
+  return entry.client
+}
+
+/**
+ * Helper method to get OIDC PKCE data from the database
+ *
+ * @param {string} id - The id of the oidc identity provider
+ * @param {string} state - The OIDC state parameter
+ * @return {object|bool} pkce - The PKCE data if found, or false when not
+ */
+utils.getOidcPkce = async (id, state) => {
+  if (!utils.db) return store.get(['oidc', 'pkce', id, state], false)
+  const [status, result] = await utils.db.read(
+    `SELECT verifier, role FROM oidc_pkce WHERE state=:state AND provider_id=:provider_id AND created_at > datetime('now', '-10 minutes')`,
+    { state: String(state), provider_id: String(id) }
+  )
+  if (status !== 200) return false
+  const cols = result?.results?.[0]?.columns
+  const rows = result?.results?.[0]?.values
+  if (!cols || !rows || rows.length === 0) return false
+  const row = rows[0]
+  const obj = {}
+  for (const i in cols) obj[cols[i]] = row[i]
+  return { verifier: obj.verifier, role: obj.role }
+}
 
 /**
  * Helper method to get the API prefix
@@ -462,26 +494,52 @@ utils.setNodeUuid = (uuid) => {
 }
 
 /**
- * Helper method to store OIDC clients
+ * Helper method to store OIDC PKCE data in the database
  *
  * @param {string} id - The id of the OIDC identity provider
  * @param {string} state - The state parameter in the OIDC flow
+ * @param {object} data - The PKCE data to store (verifier, role)
  * @return {object} utils - The utils instance, making this method chainable
  */
-utils.setOidcPkce = (id, state, data) => {
-  store.set(['oidc', 'pkce', id, state], data)
+utils.setOidcPkce = async (id, state, data) => {
+  if (!utils.db) {
+    store.set(['oidc', 'pkce', id, state], data)
+    return utils
+  }
+  // Prune stale entries (older than 10 minutes) to avoid unbounded growth
+  await utils.db.write(`DELETE FROM oidc_pkce WHERE created_at < datetime('now', '-10 minutes')`)
+  await utils.db.write(
+    `INSERT OR REPLACE INTO oidc_pkce (state, provider_id, verifier, role) VALUES (:state, :provider_id, :verifier, :role)`,
+    {
+      state: String(state),
+      provider_id: String(id),
+      verifier: String(data.verifier),
+      role: data.role ? String(data.role) : null,
+    }
+  )
   return utils
 }
 
 /**
- * Helper method to store OIDC clients
+ * Helper method to store OIDC clients with a cache timestamp
  *
  * @param {string} id - The id of the OIDC identity provider
- * @param {object} client - The OIDC cient
+ * @param {object} client - The OIDC client
  * @return {object} utils - The utils instance, making this method chainable
  */
 utils.setOidcClient = (id, client) => {
-  store.set(['oidc', 'clients', id], client)
+  store.set(['oidc', 'clients', id], { client, cachedAt: Date.now() })
+  return utils
+}
+
+/**
+ * Evict all cached OIDC clients so they are rebuilt on next use.
+ * Called on settings reload so config changes take effect immediately.
+ *
+ * @return {object} utils - The utils instance, making this method chainable
+ */
+utils.clearOidcClients = () => {
+  store.unset('oidc.clients')
   return utils
 }
 
@@ -629,17 +687,98 @@ utils.asString = (input) => {
 }
 
 /**
- * Clear OIDC PKCE data after an OIDC flow
+ * Clear OIDC PKCE data after an OIDC flow (single-use enforcement)
+ *
+ * @param {string} id - The id of the OIDC identity provider
+ * @param {string} state - The OIDC state parameter
  */
-utils.clearOidcPkce = (id, state) => store.unset(['oidc', 'pkce', id, state])
+utils.clearOidcPkce = async (id, state) => {
+  if (!utils.db) {
+    store.unset(['oidc', 'pkce', id, state])
+    return
+  }
+  await utils.db.write(`DELETE FROM oidc_pkce WHERE state=:state AND provider_id=:provider_id`, {
+    state: String(state),
+    provider_id: String(id),
+  })
+}
+
+/*
+ * Token epoch — nuclear JWT revocation
+ *
+ * Every issued JWT carries an `epoch` claim. When the epoch is rotated,
+ * all previously issued tokens are immediately rejected.
+ *
+ * The epoch is persisted in KV (RQLite) so it survives restarts, and
+ * cached in the in-process store for TOKEN_EPOCH_CACHE_TTL milliseconds
+ * to avoid a database lookup on every authenticated request.
+ */
+const TOKEN_EPOCH_CACHE_TTL = 30_000 // 30 seconds
+
+utils.getTokenEpoch = async () => {
+  const cached = store.get('token.epoch')
+  if (cached && Date.now() - cached.cachedAt < TOKEN_EPOCH_CACHE_TTL) return cached.value
+
+  // Cache miss or expired — re-fetch from KV
+  if (!utils.kv) return null
+  const result = await utils.kv.get('.internal/morio/token/epoch')
+  if (result[1] === null && result[0]) {
+    store.set('token.epoch', { value: result[0], cachedAt: Date.now() })
+    return result[0]
+  }
+
+  // KV read failed — return stale cache rather than rejecting all tokens
+  return cached?.value || null
+}
+
+utils.setTokenEpoch = async (epoch) => {
+  await utils.kv.set('.internal/morio/token/epoch', epoch)
+  store.set('token.epoch', { value: epoch, cachedAt: Date.now() })
+  return utils
+}
+
+/*
+ * Called once at startup (after KV is available) to ensure an epoch exists.
+ * If none is stored yet this is a fresh install, so we generate one.
+ * Either way the cache is warmed so the first auth check is free.
+ */
+utils.initTokenEpoch = async () => {
+  if (!utils.kv) return
+  const result = await utils.kv.get('.internal/morio/token/epoch')
+  if (result[1] === 404) {
+    const epoch = randomString(32)
+    await utils.kv.set('.internal/morio/token/epoch', epoch)
+    store.set('token.epoch', { value: epoch, cachedAt: Date.now() })
+    log.debug('Token epoch initialised')
+  } else if (result[1] === null && result[0]) {
+    store.set('token.epoch', { value: result[0], cachedAt: Date.now() })
+    log.debug('Token epoch loaded from KV')
+  }
+}
+
+/*
+ * Shared headers object for the Core client — mutated in-place when the bootstrap
+ * secret is received from Core, so all subsequent requests carry the secret automatically.
+ */
+const coreClientHeaders = {}
 
 /**
- * Returns a pre-configured API client, itself on object
+ * Returns a pre-configured Core API client
  */
 utils.coreClient = restClient(
   `http://${getPreset('MORIO_CONTAINER_PREFIX')}core.internal:${getPreset('MORIO_CORE_PORT')}`,
-  coreErrorHandler
+  coreErrorHandler,
+  { headers: coreClientHeaders }
 )
+
+/**
+ * Store the Core bootstrap secret and inject it into all subsequent Core requests
+ *
+ * @param {string} secret - The bootstrap secret received from Core via GET /reload
+ */
+utils.setCoreSecret = (secret) => {
+  if (secret) coreClientHeaders['x-morio-core-secret'] = secret
+}
 
 /**
  * Add helper method for sending RFC7807 error responses

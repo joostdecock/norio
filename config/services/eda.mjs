@@ -89,6 +89,7 @@ export const resolveServiceInstanceConfiguration = (instance, instanceIndex, uti
      * The order in which middleware is loaded matters. Prefix shoud go first, auth last.
      */
     .set(`http.routers.eda${instanceSuffix}.middlewares`, [
+      'strip-auth-headers@file',
       `eda${instanceSuffix}-service-header@file`,
       `eda${instanceSuffix}-auth@file`,
     ])

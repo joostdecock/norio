@@ -103,7 +103,7 @@ Controller.prototype.join = async function (req, res, rejoin = false) {
   /*
    * Figure out what UUID to use for the client
    */
-  let { uuid = false } = req.body
+  let { uuid = false } = valid
   if (uuid) {
     if (nodeUuid && uuid !== nodeUuid)
       return utils.sendErrorResponse(res, `morio.api.clients.uuid_mismatch`, req.url)
@@ -152,7 +152,7 @@ Controller.prototype.join = async function (req, res, rejoin = false) {
       created_by: currentUser(req),
       role: 'client',
       created_at: asTime(),
-      expires_at: asTime(Date.now() + Number(valid.expires) * 86400000 * 356 * 2), // ms in a day
+      expires_at: asTime(Date.now() + 365 * 2 * 86400000), // 2-year expiry for client keys
       secret: hashPassword(secret),
     },
     rejoin
@@ -457,16 +457,16 @@ Controller.prototype.leaveGroup = async function (req, res) {
  * @return {bool} result - True if it's OK, false if not
  */
 function matchClientApikey(req, uuid) {
-  if (
-    req.headers['x-morio-provider'] === 'apikey' ||
-    req.headers['x-morio-role'] === 'client' ||
+  return (
+    req.headers['x-morio-provider'] === 'apikey' &&
+    req.headers['x-morio-role'] === 'client' &&
     req.headers['x-morio-user'] === `apikey.${uuid}`
   )
-    return true
-
-  return false
 }
 
 function apikeyFromHeaders(req) {
-  return req.headers['x-morio-user'].split('.').pop()
+  const user = req.headers['x-morio-user']
+  if (!user || typeof user !== 'string') return false
+  const parts = user.split('.')
+  return parts.length >= 2 ? parts.slice(1).join('.') : false
 }

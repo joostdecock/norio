@@ -1,12 +1,12 @@
 // Utils
 import { log, utils } from '../utils.mjs'
 // Load shared inventory code
-import { addNonEnumProp, resultsAsList } from './shared.mjs'
+import { addNonEnumProp, applyBaseEntity, resultsAsList } from './shared.mjs'
 
 /**
- * Constructor for a Os instance
+ * Constructor for an Os instance
  *
- * @param {string} id - The Os id to preset this for reading
+ * @param {string} id - The OS id to preset this for reading
  */
 export function Os(id = false) {
   // Non-enumerable properties
@@ -20,179 +20,78 @@ export function Os(id = false) {
   return this
 }
 
+// Apply shared base entity methods
+applyBaseEntity(Os.prototype)
+
 /**
- * Create a os
+ * Create an OS record
  *
- * @param {object} params  - All params as an object
- * @param {string} id - The Os id
- * @param {string} name - The Os name
- * @param {string} version - The Os version
- * @return {Os} this - The Os instance
+ * @param {string} id - The OS id
+ * @param {string} name - The OS name
+ * @param {string} version - The OS version
+ * @return {boolean} created - true if created, false on error
  */
 Os.prototype.create = async function (id, name, version) {
-  if (!id) {
-    return false
-  }
-
-  const sql = `
-    INSERT INTO inventory_oss(
-      id, name, version
-    ) VALUES (
-      :id, :name, :version
-    )
-  `
-
-  const params = {
-    id,
-    name,
-    version,
-  }
+  if (!id) return false
 
   try {
-    const result = await utils.db.write(sql, params)
-    const created =
-      Array.isArray(result) && result[0] === 200 && result[1]?.results?.[0]?.last_insert_id
-
-    return !!created
+    const result = await utils.db.write(
+      `INSERT INTO inventory_oss(id, name, version) VALUES (:id, :name, :version)`,
+      { id, name, version }
+    )
+    return Array.isArray(result) && result[0] === 200 && result[1]?.results?.[0]?.last_insert_id
+      ? true
+      : false
   } catch (err) {
     return false
   }
 }
 
 /**
- * Helper method to update an inventory (host) os
+ * Update an OS record
  *
- * @return {object} updated - true if it the os is updated, false if not
+ * @param {string} id - The OS id
+ * @param {string} name - The new name
+ * @param {string} version - The new version
+ * @return {object|false} The updated record, or false on failure
  */
 Os.prototype.update = async function (id, name = '', version = '') {
   if (!id) return false
 
-  // Run query
-  const updateResult = await utils.db.write(
+  await utils.db.write(
     `UPDATE inventory_oss SET name=:name, version=:version WHERE id=:id`,
-    {
-      name,
-      version,
-      id,
-    }
+    { name, version, id }
   )
-
-  if (updateResult.rowCount === 0) {
-    return false
-  }
 
   return await this.read(id)
 }
 
-/*
- * Set the os name
- */
-Os.prototype.setName = function (name) {
-  return name === undefined ? this : this.setRecordField('name', name).setSaved(false)
-}
-
-/*
- * Set the os version
- */
-Os.prototype.setVersion = function (version) {
-  return version === undefined ? this : this.setRecordField('version', version).setSaved(false)
-}
-
-/*
- * Export the os data
- */
-Os.prototype.asData = async function () {
-  /*
-   * Do not bother without an id
-   */
-  if (!this.getId()) return this.setError('You must provide an id')
-
-  /*
-   * Read from database or return local if there's unsaved changes
-   */
-  if (this.getSaved()) await this.read()
-
-  return { id: this.getId(), ...this.getRecord() }
-}
-/*
- * Set the os data
- */
-Os.prototype.fromData = function ({ id, name, version }) {
-  if (id) this.setRecordField('id', id)
-  if (name) this.setRecordField('name', name)
-  if (version) this.setRecordField('version', version)
-
-  return this
-}
-
 /**
- * Save a os
- *
- * @param {string} id - The Os id
- */
-Os.prototype.save = async function () {
-  /*
-   * Do not bother without an id
-   */
-  if (!this.getId()) return this.setError('You must provide an id')
-
-  /*
-   * Update database
-   */
-  let result = false
-  try {
-    const data = { id: this.getId(), ...this.getRecord() }
-    result = await utils.db.write(
-      `INSERT INTO inventory_oss(${Object.keys(data).join(', ')}) ` +
-        `VALUES(${Object.keys(data)
-          .map((field) => ':' + field)
-          .join(', ')}) ` +
-        'ON CONFLICT(id) DO UPDATE SET ' +
-        Object.keys(data)
-          .map((field) => `${field} = :${field}`)
-          .join(', '),
-      data
-    )
-  } catch (err) {
-    return this.setError(err)
-  }
-
-  return result && Array.isArray(result) && result[0] === 200
-    ? this.setSaved(true).setError(false)
-    : this.setError('Failed to update record')
-}
-
-/**
- * Delete a os
+ * Delete an OS record and all host-OS associations for it
  */
 Os.prototype.delete = async function () {
-  /*
-   * Do not bother without an id
-   */
   if (!this.getId()) return this.setError('You must provide an id')
 
-  /*
-   * Remove from database
-   */
-  let result = false
   try {
-    result = await utils.db.write(`DELETE FROM inventory_oss WHERE id = :id`, { id: this.getId() })
+    // Remove all host associations first
+    await utils.db.write(`DELETE FROM inventory_host_os WHERE os = :id`, { id: this.getId() })
+    // Then remove the OS record itself
+    const result = await utils.db.write(`DELETE FROM inventory_oss WHERE id = :id`, {
+      id: this.getId(),
+    })
+    return result?.[0] === 200 ? this.clear() : this.setError('Failed to delete record')
   } catch (err) {
     return this.setError(err)
   }
-
-  return result?.[0] === 200 ? this.clear() : this.setError('Failed to delete record')
 }
 
 /**
- * Read a os
+ * Read an OS record
  *
- * @param {string} id - The Os id
+ * @param {string} id - The OS id
  */
 Os.prototype.read = async function (id) {
-  const [status, result] = await utils.db.read(`SELECT * FROM inventory_oss WHERE id=:id`, {
-    id,
-  })
+  const [status, result] = await utils.db.read(`SELECT * FROM inventory_oss WHERE id=:id`, { id })
 
   if (status !== 200) return false
   const found = resultsAsList(result)
@@ -210,92 +109,17 @@ Os.prototype.read = async function (id) {
  */
 Os.prototype.list = async function () {
   const [status, result] = await utils.db.read(`SELECT * FROM inventory_oss ORDER BY id`)
-
   return status === 200 ? resultsAsList(result) : false
 }
 
 /**
- * Helper method to see if a OS is available
+ * Check if an OS id is available (not yet in the database)
  *
- * @param {string} id - The os id
- * @return {object} available - true if it is available, false if not
+ * @param {string} id - The OS id
+ * @return {boolean} available - true if not found, false if exists
  */
 Os.prototype.isAvailable = async function (id) {
-  const [status, result] = await utils.db.read(`SELECT id FROM inventory_oss where id=:id`, { id })
-  if (status === 200) {
-    const hits = resultsAsList(result)
-    return hits.length === 0
-  }
-
+  const [status, result] = await utils.db.read(`SELECT id FROM inventory_oss WHERE id=:id`, { id })
+  if (status === 200) return resultsAsList(result).length === 0
   return false
-}
-
-/*
- * Internal methods
- */
-
-// Clears internal fields
-Os.prototype.clear = function () {
-  this._id = false
-  this._record = false
-  this._saved = false
-  this.error = false
-
-  return this
-}
-
-// Sets the internal error field
-Os.prototype.setError = function (error) {
-  this.error = error
-
-  return this
-}
-
-// Gets the internal error field
-Os.prototype.getError = function () {
-  return this.error
-}
-
-// Sets the internal id field
-Os.prototype.setId = function (id) {
-  this._id = id
-
-  return this
-}
-
-// Gets the internal id field
-Os.prototype.getId = function () {
-  return this._id
-}
-
-// Sets the internal record
-Os.prototype.setRecord = function (record) {
-  this._record = record
-
-  return this
-}
-
-// Gets the internal record
-Os.prototype.getRecord = function () {
-  return this._record
-}
-
-// Sets an internal record field
-Os.prototype.setRecordField = function (field, value) {
-  if (typeof this.getRecord() !== 'object') this.setRecord({})
-  this._record[field] = value
-
-  return this
-}
-
-// Sets the internal saved field
-Os.prototype.setSaved = function (saved) {
-  this._saved = saved
-
-  return this
-}
-
-// Gets the internal saved field
-Os.prototype.getSaved = function () {
-  return this._saved
 }

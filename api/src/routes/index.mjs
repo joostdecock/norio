@@ -9,7 +9,6 @@ import { routes as core } from '#routes/core'
 import { routes as docs } from '#routes/docs'
 import { routes as dconf } from '#routes/dconf'
 import { routes as inventory } from '#routes/inventory'
-import { routes as oidc } from '#routes/oidc'
 import { routes as kv } from '#routes/kv'
 import { routes as snmp } from '#routes/snmp'
 
@@ -25,7 +24,6 @@ export const routes = {
   dconf,
   docs,
   inventory,
-  oidc,
   kv,
   snmp,
 }

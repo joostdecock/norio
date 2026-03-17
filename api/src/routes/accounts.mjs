@@ -1,5 +1,5 @@
 import { Controller } from '#controllers/accounts'
-import { abac } from '../middleware.mjs'
+import { abac, authLimits } from '../middleware.mjs'
 
 const Accounts = new Controller()
 
@@ -37,10 +37,10 @@ export function routes(app) {
   /*
    * Activate account
    */
-  app.post(`/activate-account`, Accounts.activate)
+  app.post(`/activate-account`, authLimits, Accounts.activate)
 
   /*
    * Activate MFA
    */
-  app.post(`/activate-mfa`, Accounts.activateMfa)
+  app.post(`/activate-mfa`, authLimits, Accounts.activateMfa)
 }

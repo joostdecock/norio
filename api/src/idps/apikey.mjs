@@ -22,28 +22,28 @@ export async function apikey(id, data) {
      * Check feature flag
      */
     if (utils.getFlag(`DISABLE_IDP_APIKEY`, false))
-      return [
-        false,
-        {
-          success: false,
-          reason: 'Authentication failed',
-          error: 'Identity provider disabled by feature flag',
-        },
-      ]
+      return [false, 'morio.api.idp.disabled']
 
     /*
      * Look up the apikey
      */
     const apikey = await loadApikey(data.api_key)
     if (!apikey)
-      return [false, { success: false, reason: 'Authentication failed', error: 'No such API key' }]
+      return [false, 'morio.api.account.credentials.mismatch']
+
+    /*
+     * Only active, non-expired keys can authenticate
+     */
+    if (apikey.status !== 'active') return [false, 'morio.api.account.disabled']
+    if (apikey.expires_at && new Date(apikey.expires_at) < new Date())
+      return [false, 'morio.api.account.apikey.expired']
 
     /*
      * Verify the password
      */
     const passwordOk = verifyPassword(data.api_key_secret, apikey.secret)
     if (!passwordOk)
-      return [false, { success: false, reason: 'Authentication failed', error: 'Invalid password' }]
+      return [false, 'morio.api.account.credentials.mismatch']
 
     /*
      * Update apikey with last login time
@@ -66,5 +66,5 @@ export async function apikey(id, data) {
   /*
    * If we get here, it means authentication failed
    */
-  return [false, { success: false, reason: 'Authentication failed', error: 'Input is invalid' }]
+  return [false, 'morio.api.account.credentials.mismatch']
 }

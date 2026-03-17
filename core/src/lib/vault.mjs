@@ -18,9 +18,14 @@ export async function vaultGetSecret(key, vault) {
 }
 
 async function getVaultSecret(vconf, token) {
-  const result = await axios.get(`${vconf.url}/v1/${vconf.kv_path}/data/${vconf.path}`, {
-    headers: { 'X-Vault-Token': token },
-  })
+  let result
+  try {
+    result = await axios.get(`${vconf.url}/v1/${vconf.kv_path}/data/${vconf.path}`, {
+      headers: { 'X-Vault-Token': token },
+    })
+  } catch (err) {
+    return false
+  }
 
   return result?.data?.data?.data?.[vconf.key] ? result.data.data.data[vconf.key] : false
 }
@@ -49,10 +54,15 @@ async function getVaultToken(vconf) {
   /*
    * Authenticate with JWT to get a Vault token
    */
-  const result = await axios.post(`${vconf.url}/v1/auth/${vconf.jwt_auth_path}/login`, {
-    jwt,
-    role: vconf.role,
-  })
+  let result
+  try {
+    result = await axios.post(`${vconf.url}/v1/auth/${vconf.jwt_auth_path}/login`, {
+      jwt,
+      role: vconf.role,
+    })
+  } catch (err) {
+    return false
+  }
 
   return result?.data?.auth?.client_token ? result.data.auth.client_token : false
 }

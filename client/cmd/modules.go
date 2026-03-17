@@ -7,6 +7,7 @@ import (
 	"github.com/spf13/cobra"
 	"io"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"slices"
@@ -596,8 +597,8 @@ func ChangeRemoteModuleStatus(module string, state string) error {
 		return fmt.Errorf("Error creating HTTP client: %v", err)
 	}
 
-	// API endpoint
-	apiURL := fmt.Sprintf("https://%s/-/api/clients/modules/%s/%s", cluster, state, module)
+	// API endpoint — URL-encode the module name to prevent path injection
+	apiURL := fmt.Sprintf("https://%s/-/api/clients/modules/%s/%s", cluster, state, url.PathEscape(module))
 
 	// Create request
 	req, err := http.NewRequest("PUT", apiURL, nil)
