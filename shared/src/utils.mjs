@@ -176,7 +176,8 @@ async function tryWhilePromiseResolver(
     } catch (err) {
       console.log(err)
     }
-    if (ok) {
+    const isOk = typeof validate === 'function' ? validate(ok) : ok
+    if (isOk) {
       clearInterval(interval)
       return resolve(ok)
     } else {
