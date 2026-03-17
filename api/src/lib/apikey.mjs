@@ -123,7 +123,8 @@ export async function createApikey(data, recreate = false) {
     }
   }
 
-  if (columns.length === 0) {
+  // id is always added above; require at least one additional content field
+  if (columns.length <= 1) {
     log.warn('createApikey was called with no valid fields')
     return false
   }

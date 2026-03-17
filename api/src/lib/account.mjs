@@ -196,6 +196,7 @@ export async function listAccounts() {
 }
 
 export async function deleteAccount(id = false) {
+  if (!id) return false
   const [status] = await utils.db.write(`DELETE FROM accounts WHERE id = :id`, { id })
 
   return status === 200
