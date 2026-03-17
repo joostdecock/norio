@@ -7,9 +7,7 @@ export async function loadChartSeedData(settings, log) {
   // We use this to report back
   const report = new Report(log)
 
-  /*
-   * Don't bother unless we have charts to load
-   */
+  // Don't bother unless we have charts to load
   const globs = settings?.preseed?.charts
   if (!Array.isArray(globs) || globs.length < 1) {
     report.set('disabled', true)
@@ -83,7 +81,8 @@ export async function loadChartSeedData(settings, log) {
   return report.load()
 }
 
-function convertToChartFile(code) {
+// Exported for unit tests only
+export function convertToChartFile(code) {
   let output = `window.morio = window.morio || {}
 window.morio.charts = window.morio.charts || {}
 window.morio.charts.metrics = {`

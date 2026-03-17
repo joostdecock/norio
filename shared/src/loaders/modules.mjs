@@ -9,9 +9,8 @@ import { globFilesFromRepo } from './git.mjs'
 export async function loadModuleSeedData(settings, log, utils) {
   // We use this to report back
   const report = new Report(log)
-  /*
-   * Don't bother unless we have modules to load
-   */
+
+  // Don't bother unless we have modules to load
   const globs = settings?.preseed?.modules
   if (!Array.isArray(globs) || globs.length < 1) {
     report.set('disabled', true)
@@ -81,7 +80,8 @@ export async function loadModuleSeedData(settings, log, utils) {
   return report.load()
 }
 
-async function storeModules(modules, report, utils) {
+// Exported for unit tests only
+export async function storeModules(modules, report, utils) {
   /*
    * We completely remove all modules and recreate them
    * because only through preseeding can modules be loaded
@@ -125,7 +125,8 @@ async function storeModules(modules, report, utils) {
   }
 }
 
-async function storeModuleFiles(files, report, utils) {
+// Exported for unit tests only
+export async function storeModuleFiles(files, report, utils) {
   /*
    * We completely remove all module files and recreate them
    * because only through preseeding can module files be loaded
@@ -165,7 +166,8 @@ async function storeModuleFiles(files, report, utils) {
   }
 }
 
-async function loadMorioDataFromModule(raw, report, sourceFile) {
+// Exported for unit tests only
+export async function loadMorioDataFromModule(raw, report, sourceFile) {
   const rendered = mustache.render(raw, {}, {}, { tags: ['{|', '|}'] })
   let yml = false
   try {

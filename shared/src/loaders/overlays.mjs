@@ -9,7 +9,8 @@ import { readDirectory, readJsonFile, readYamlFile } from '../fs.mjs'
  */
 const DANGEROUS_PATH_KEYS = new Set(['__proto__', 'constructor', 'prototype'])
 
-function isSafePath(path) {
+// Exported for unit tests only
+export function isSafePath(path) {
   return !String(path)
     .split('.')
     .some((key) => DANGEROUS_PATH_KEYS.has(key))
@@ -29,8 +30,9 @@ export function applyOverlays(settings, overlays, log) {
 
 /*
  * Find overlays on disk
+ * Exported for unit tests only
  */
-async function getSettingsOverlayFiles() {
+export async function getSettingsOverlayFiles() {
   const overlayFiles = {
     // Find JSON files — anchored regex with escaped dot to prevent false matches
     json: ((await readDirectory(`/etc/morio/overlays.d`)) || [])

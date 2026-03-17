@@ -96,6 +96,7 @@ export function findTargetFile(file, topFolder = false) {
   return parts.join('/')
 }
 
+// Exported for unit tests only
 async function loadStreamProcessorFile(sourceFile, targetFile, repo, settings, report) {
   /*
    * We import any 'index.mjs' file and check the default export for a 'settings' key
@@ -176,7 +177,8 @@ async function loadStreamProcessorFile(sourceFile, targetFile, repo, settings, r
   return load
 }
 
-async function writeProcessorsBundle(report, utils) {
+// Exported for unit tests only
+export async function writeProcessorsBundle(report, utils) {
   // Folder will exist if sigma rules are loaded, but let's make sure
   const targetFolder = '/etc/morio/tap/processors'
   let ok = await mkdir(targetFolder)
@@ -192,7 +194,8 @@ async function writeProcessorsBundle(report, utils) {
   return ok
 }
 
-function reduceStreamProcessorSettings(processorId, processorSettings, morioSettings = {}, report) {
+// Exported for unit tests only
+export function reduceStreamProcessorSettings(processorId, processorSettings, morioSettings = {}, report) {
   const reducedSettings = {}
   for (const [key, val] of Object.entries(processorSettings)) {
     // These fields take an array and should be used as such
@@ -216,12 +219,14 @@ function reduceStreamProcessorSettings(processorId, processorSettings, morioSett
   return reducedSettings
 }
 
+// Exported for unit tests only
 export function hash(string) {
   // This is a non-security use of a hash, so md5 is fine
   return createHash('md5').update(string).digest('hex')
 }
 
-function asTopicList(input) {
+// Exported for unit tests only
+export function asTopicList(input) {
   if (typeof input === 'string') return [input]
   if (Array.isArray(input)) return input
   if (typeof input === 'object') return Object.values(input)
@@ -229,7 +234,8 @@ function asTopicList(input) {
   return []
 }
 
-function asModuleList(input) {
+// Exported for unit tests only
+export function asModuleList(input) {
   if (input && typeof input === 'string' && input !== '*') return [input]
   if (Array.isArray(input)) return input
   if (typeof input === 'object') return Object.values(input)
@@ -237,7 +243,8 @@ function asModuleList(input) {
   return '*'
 }
 
-function asDatasetList(input) {
+// Exported for unit tests only
+export function asDatasetList(input) {
   if (!input) return false
   if (input && typeof input === 'string') return [input]
   if (Array.isArray(input)) return input
@@ -246,7 +253,8 @@ function asDatasetList(input) {
   return false
 }
 
-async function generateStreamProcessorBundle(report, utils) {
+// Exported for unit tests only
+export async function generateStreamProcessorBundle(report, utils) {
   const topics = new Set()
   const lut = {} // look-up table
   const imports = {}
