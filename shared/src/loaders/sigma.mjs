@@ -320,7 +320,7 @@ export default {
   info:     ${JSON.stringify(`[Sigma/${info.level}] ${safeTitle}`)},
   topics:   ${JSON.stringify(info.topics)},
   modules:  ${JSON.stringify(info.modules)},
-  datasets: ${info.datasets ? JSON.stringify(info.datasets) : undefined },
+  datasets: ${info.datasets ? JSON.stringify(info.datasets) : undefined},
   settings: ${JSON.stringify(info.settings)},
   handler({ topic, module, dataset, data, tools }) {
     function _detect(data) { ${processor} }
@@ -446,7 +446,7 @@ export function resolveSigmaRuleSubscription(rule = {}, subs = [], report) {
   /*
    * Keep track of results in the report
    */
-  const logsource = { }
+  const logsource = {}
   for (const field of ['product', 'category', 'service']) {
     if (rule.logsource?.[field]) logsource[field] = rule.logsource[field]
   }
@@ -478,9 +478,9 @@ export function resolveSigmaRuleSubscription(rule = {}, subs = [], report) {
   for (const mapping of subs) {
     const { product, category, service } = mapping.sigma
     if (
-      (!product  || product  === rule.logsource.product ) &&
+      (!product || product === rule.logsource.product) &&
       (!category || category === rule.logsource.category) &&
-      (!service  || service  === rule.logsource.service )
+      (!service || service === rule.logsource.service)
     ) {
       report.sadd('subs_ok', { sigma: logsource, morio: mapping.morio })
       return normalizeSubscription(mapping.morio, report)
@@ -629,5 +629,3 @@ export async function sigmaGlobIterator(globs, handler, report) {
 
   return
 }
-
-

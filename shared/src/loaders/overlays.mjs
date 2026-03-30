@@ -109,7 +109,8 @@ export function applyOverlay(settings, overlay = {}) {
   }
   // Then the hard array method to add
   if (overlay.push) {
-    for (const [path, val] of Object.entries(overlay.push)) {  // was: overlay.ensure (bug)
+    for (const [path, val] of Object.entries(overlay.push)) {
+      // was: overlay.ensure (bug)
       if (!isSafePath(path)) continue
       const current = get(settings, path, [])
       set(settings, path, [...current, val])
@@ -117,7 +118,8 @@ export function applyOverlay(settings, overlay = {}) {
   }
   // Then the hard array method to remove
   if (overlay.drop) {
-    for (const [path, val] of Object.entries(overlay.drop)) {  // was: overlay.ensure (bug)
+    for (const [path, val] of Object.entries(overlay.drop)) {
+      // was: overlay.ensure (bug)
       if (!isSafePath(path)) continue
       const current = get(settings, path, false)
       if (Array.isArray(current) && current.includes(val)) {

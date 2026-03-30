@@ -237,9 +237,7 @@ export function compileSingleValue(fExpr, value, modifiers, report) {
       return 'false'
     }
     if (!isSafeRegexPattern(source)) {
-      report.warn(
-        `Sigma rule regex rejected due to potential ReDoS risk: ${value}`
-      )
+      report.warn(`Sigma rule regex rejected due to potential ReDoS risk: ${value}`)
       return 'false'
     }
     return `(typeof ${fExpr} === 'string' && new RegExp(${JSON.stringify(source)}, ${JSON.stringify(flags)}).test(${fExpr}))`
