@@ -207,6 +207,17 @@ Controller.prototype.enable = async function (req, res) {
     })
 
   /*
+   * Don't allow disabling users with a higher role than your own
+   */
+  const parts = valid.id.split('.')
+  const targetProvider = parts[0]
+  const targetUsername = parts.slice(1).join('.')
+  const targetAccount = await loadAccount(targetProvider, targetUsername)
+  if (targetAccount && targetAccount.role && !isRoleAvailable(req, targetAccount.role)) {
+    return utils.sendErrorResponse(res, 'morio.api.account.role.insufficient', req.url)
+  }
+
+  /*
    * Take appropriate action
    */
   const result = await enableAccount(valid.id, valid.status, currentUser(req), Date.now())
