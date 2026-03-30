@@ -149,7 +149,7 @@ Host.prototype.update = async function (
 
   const last_update = new Date().toISOString().replace('T', ' ').replace('Z', '')
 
-  const updateResult = await utils.db.write(
+  await utils.db.write(
     `UPDATE inventory_hosts SET arch=:arch, cores=:cores, fqdn=:fqdn, memory=:memory, name=:name, notes=:notes, tags=:tags, last_update=:last_update WHERE id=:id`,
     {
       arch,
@@ -1432,8 +1432,16 @@ Host.prototype.disableClientModule = async function (uuid, module) {
  * @return {array} result - An [bool result, array failed] array
  */
 Host.prototype.getClientModuleFiles = async function (modules) {
+  const params = {}
+  const placeholders = modules
+    .map((mod, i) => {
+      params[`mod${i}`] = mod
+      return `:mod${i}`
+    })
+    .join(', ')
   const result = await utils.db.read(
-    `SELECT file, folder, content from inventory_modfiles WHERE mod IN (${modules.map((mod) => `"${mod}"`).join()})`
+    `SELECT file, folder, content from inventory_modfiles WHERE mod IN (${placeholders})`,
+    params
   )
   const files = []
   if (result[0] === 200 && result[1].results?.[0]?.values) {
@@ -1499,10 +1507,19 @@ Host.prototype.undoVarSecrecy = function (key, val) {
  * @return {object} result - An array holding the vars
  */
 Host.prototype.getModuleVars = async function (modules = [], noInfo = false) {
-  const where =
-    modules.length > 0 ? `WHERE mod IN (${modules.map((mod) => `"${mod}"`).join()})` : `WHERE 1`
+  let params = {}
+  let where = `WHERE 1`
+  if (modules.length > 0) {
+    const placeholders = modules
+      .map((mod, i) => {
+        params[`mod${i}`] = mod
+        return `:mod${i}`
+      })
+      .join(', ')
+    where = `WHERE mod IN (${placeholders})`
+  }
   const q = `SELECT id AS key, val ${noInfo ? '' : ', info'} from inventory_modvars ${where}`
-  const result = await utils.db.read(q)
+  const result = await utils.db.read(q, Object.keys(params).length > 0 ? params : undefined)
   const vars = []
   if (result[0] === 200 && result[1]?.results?.[0]?.values) {
     for (const read of result[1].results[0].values) {
