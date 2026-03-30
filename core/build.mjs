@@ -1,5 +1,5 @@
 import { build, banner } from './shared/build.mjs'
-import pkg from './package.json' assert { type: 'json' }
+import pkg from './package.json' with { type: 'json' }
 
 /*
  * This builds our code into a self-contained file with esbuild
