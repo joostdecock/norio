@@ -1,3 +1,4 @@
+import Buffer from 'node:Buffer'
 import { timingSafeEqual } from 'node:crypto'
 import { isRoleAvailable, currentUser } from '../rbac.mjs'
 import { randomString, hash, hashPassword } from '#shared/crypto'
@@ -70,6 +71,12 @@ Controller.prototype.create = async function (req, res) {
     return utils.sendErrorResponse(res, 'morio.api.schema.violation', req.url, {
       schema_violation: err.message,
     })
+
+  /*
+   * Does the user have permission to assign the requested role?
+   */
+  if (!isRoleAvailable(req, valid.role))
+    return res.status(403).send({ error: 'The requested role exceeds your permission level' })
 
   /*
    * Does this user exist?
