@@ -37,7 +37,9 @@ Controller.prototype.heartbeat = async function (req, res) {
    */
   const [valid, err] = await validate(`req.cluster.heartbeat`, req.body)
   if (!valid) {
-    const safeFqdn = String(req.body?.data?.from?.fqdn ?? 'unknown').replace(/[\r\n\t]/g, ' ').slice(0, 255)
+    const safeFqdn = String(req.body?.data?.from?.fqdn ?? 'unknown')
+      .replace(/[\r\n\t]/g, ' ')
+      .slice(0, 255)
     log.warn(`Received invalid heartbeat from ${safeFqdn}`)
     return utils.sendErrorResponse(res, 'morio.core.schema.violation', req.url, {
       schema_violation: err?.message,
@@ -161,8 +163,12 @@ Controller.prototype.join = async function (req, res) {
    */
   const [valid, err] = await validate(`req.cluster.join`, req.body)
   if (!valid) {
-    const safeCluster = String(req.body.cluster ?? '').replace(/[\r\n\t]/g, ' ').slice(0, 64)
-    const safeAs = String(req.body.as ?? '').replace(/[\r\n\t]/g, ' ').slice(0, 32)
+    const safeCluster = String(req.body.cluster ?? '')
+      .replace(/[\r\n\t]/g, ' ')
+      .slice(0, 64)
+    const safeAs = String(req.body.as ?? '')
+      .replace(/[\r\n\t]/g, ' ')
+      .slice(0, 32)
     log.warn(err, `Refused request to join cluster ${safeCluster} as ${safeAs}: schema violation`)
     return utils.sendErrorResponse(res, 'morio.core.schema.violation', req.url, {
       schema_violation: err.message,

@@ -12,10 +12,7 @@ let allowedIps = new Set()
  */
 export async function refreshAllowedIps() {
   const prefix = utils.getPreset('MORIO_CONTAINER_PREFIX')
-  const aliases = [
-    `${prefix}api.internal`,
-    `${prefix}api`,
-  ]
+  const aliases = [`${prefix}api.internal`, `${prefix}api`]
   const resolved = new Set()
   for (const alias of aliases) {
     try {
