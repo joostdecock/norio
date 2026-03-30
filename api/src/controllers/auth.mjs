@@ -18,7 +18,6 @@ const allowedUrisBase = [
   `/activate-mfa`,
   `/ca/certificates`,
   `/clients/join`,
-  `/clients/rejoin`,
   `/cluster/join`,
   `/idps`,
   `/info/`,
@@ -52,12 +51,7 @@ const allowedUris = [...allowedUrisBase, ...allowedUrisBase.map((url) => url + '
  * List of allowListed URL patterns do not require authentication
  * Each is/can be a regex
  */
-const allowedUriPatterns = [
-  /^\/downloads/,
-  /^\/docs/,
-  /^\/coverage/,
-  /^\/callback\/oidc\/.*/,
-]
+const allowedUriPatterns = [/^\/downloads/, /^\/docs/, /^\/coverage/, /^\/callback\/oidc\/.*/]
 
 /**
  * Returns the current token epoch as a JWT claim object.
@@ -153,7 +147,10 @@ Controller.prototype.authenticate = async function (req, res) {
    */
   if (!payload && req.headers.authorization && req.headers.authorization.includes('Basic ')) {
     header = true
-    const [credKey, ...credRest] = Buffer.from(req.headers.authorization.split('Basic ')[1].trim(), 'base64')
+    const [credKey, ...credRest] = Buffer.from(
+      req.headers.authorization.split('Basic ')[1].trim(),
+      'base64'
+    )
       .toString('utf-8')
       .split(':')
     const credSecret = credRest.join(':')
@@ -421,7 +418,11 @@ Controller.prototype.renewToken = async function (req, res) {
     } else if (payload.provider === 'apikey') {
       const keyId = payload.user.split('.').slice(1).join('.')
       const key = await loadApikey(keyId)
-      if (!key || key.status !== 'active' || (key.expires_at && new Date(key.expires_at) < new Date()))
+      if (
+        !key ||
+        key.status !== 'active' ||
+        (key.expires_at && new Date(key.expires_at) < new Date())
+      )
         return utils.sendErrorResponse(res, 'morio.api.authentication.required', req.url)
     }
 
@@ -479,7 +480,10 @@ Controller.prototype.whoami = async function (req, res) {
    * If there's no Bearer token, check the Authorization header for Basic auth
    */
   if (req.headers.authorization && req.headers.authorization.includes('Basic ')) {
-    const [credKey, ...credRest] = Buffer.from(req.headers.authorization.split('Basic ')[1].trim(), 'base64')
+    const [credKey, ...credRest] = Buffer.from(
+      req.headers.authorization.split('Basic ')[1].trim(),
+      'base64'
+    )
       .toString('utf-8')
       .split(':')
     const credSecret = credRest.join(':')
@@ -513,7 +517,12 @@ Controller.prototype.authenticateCcdb = async function (req, res) {
 
   const valid = await verifyToken(req.headers.authorization.split('Bearer ')[1].trim())
 
-  if (valid && valid.user === 'ccdb' && valid.role === 'ccdb' && valid.cluster === utils.getClusterUuid()) {
+  if (
+    valid &&
+    valid.user === 'ccdb' &&
+    valid.role === 'ccdb' &&
+    valid.cluster === utils.getClusterUuid()
+  ) {
     /*
      * This is a legit cross-cluster Database connection
      */
@@ -589,10 +598,7 @@ Controller.prototype.getCustomToken = async function (req, res) {
   if (!req.headers.authorization || !req.headers.authorization.startsWith('Basic '))
     return utils.sendErrorResponse(res, 'morio.api.authentication.required', req.url)
 
-  const [credKey, ...credRest] = Buffer.from(
-    req.headers.authorization.slice(6).trim(),
-    'base64'
-  )
+  const [credKey, ...credRest] = Buffer.from(req.headers.authorization.slice(6).trim(), 'base64')
     .toString('utf-8')
     .split(':')
   const credSecret = credRest.join(':')

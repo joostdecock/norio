@@ -111,6 +111,14 @@ Controller.prototype.join = async function (req, res, rejoin = false) {
   else uuid = generateUuid()
 
   /*
+   * For a re-join, make sure the client is authenticated
+   */
+  if (rejoin) {
+    const keyMatch = await matchClientApikey(req, uuid)
+    if (!keyMatch) return utils.sendErrorResponse(res, 'morio.api.authentication.required', req.url)
+  }
+
+  /*
    * Insert the client data into the inventory tables
    */
   const result = await new Host().enroll(uuid, valid.info, rejoin)

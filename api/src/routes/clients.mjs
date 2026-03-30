@@ -27,7 +27,7 @@ export function routes(app) {
   /*
    * Endpoint for a client to re-join the cluster
    */
-  app.post(`/clients/rejoin`, (req, res) => Clients.join(req, res, true))
+  app.post(`/clients/rejoin`, abac.client, (req, res) => Clients.join(req, res, true))
 
   /*
    * Endpoint for a client to push its config to the cluster
