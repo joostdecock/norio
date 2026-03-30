@@ -1,6 +1,5 @@
 import path from 'node:path'
 import { createHash } from 'node:crypto'
-import * as prettier from 'prettier'
 import { readFile, mkdir, rm, writeFile } from '../fs.mjs'
 import { globFilesFromRepo } from './git.mjs'
 import { copyPreseedFile } from './seed.mjs'

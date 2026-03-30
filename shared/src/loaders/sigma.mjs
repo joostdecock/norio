@@ -27,7 +27,7 @@ export async function loadSigmaSeedData(settings, log, utils) {
   // Load logsource/subscription mappings
   const subs = await loadSigmaSubsData(settings, report)
   // Load rules themselves
-  await ensureSigmaRulesData(settings, { fields, subs, modulesInScope }, report, log)
+  await ensureSigmaRulesData(settings, { fields, subs, modulesInScope }, report)
 
   return report.load()
 }
@@ -181,9 +181,9 @@ export async function loadSigmaSubsData(settings, report) {
  * @param {object} report - The report object
  * @return {object} result - The rules data as well as processor file data
  */
-export async function ensureSigmaRulesData(settings, data, report, log) {
+export async function ensureSigmaRulesData(settings, data, report) {
   // Load rules data
-  const { rules, files } = await loadSigmaRulesData(settings, data, report, log)
+  const { rules, files } = await loadSigmaRulesData(settings, data, report)
 
   /*
    * Write the stream processors to disk
@@ -204,11 +204,10 @@ export async function ensureSigmaRulesData(settings, data, report, log) {
  * @param {object} data
  * @param {object} data.fields - The sigma field mapping data
  * @param {object} data.subs - The sigma subs mapping data
- * @param {object} log - The logger object
  * @param {object} report - The report object we will mutate
  * @return {object} result - The rules data as well as processor file data
  */
-export async function loadSigmaRulesData(settings, { fields, subs, modulesInScope }, report, log) {
+export async function loadSigmaRulesData(settings, { fields, subs, modulesInScope }, report) {
   const rules = {}
   const files = {}
 
@@ -301,7 +300,7 @@ export async function sigmaRuleAsStreamProcessor(rule, subscription, fieldmap, r
 }
 
 // Exported for unit tests only
-export function formatSigmaRuleProcessor(info, processor, report) {
+export function formatSigmaRuleProcessor(info, processor) {
   // Some vars we'll use in our code output
   const safeTitle = info.title.replace(/`/g, "'") // A closing ` to avoid code highlighting issues
   const tagsComment = info.tags.length ? `\n * Tags:   ${info.tags.join(', ')}` : ''
