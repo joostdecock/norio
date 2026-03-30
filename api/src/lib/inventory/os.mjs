@@ -58,10 +58,11 @@ Os.prototype.create = async function (id, name, version) {
 Os.prototype.update = async function (id, name = '', version = '') {
   if (!id) return false
 
-  await utils.db.write(
-    `UPDATE inventory_oss SET name=:name, version=:version WHERE id=:id`,
-    { name, version, id }
-  )
+  await utils.db.write(`UPDATE inventory_oss SET name=:name, version=:version WHERE id=:id`, {
+    name,
+    version,
+    id,
+  })
 
   return await this.read(id)
 }

@@ -97,7 +97,9 @@ export function ldap(id, data, req) {
       }
 
       if (!user) {
-        const safeUsername = String(req.body?.data?.username ?? '').replace(/[\r\n\t]/g, ' ').slice(0, 255)
+        const safeUsername = String(req.body?.data?.username ?? '')
+          .replace(/[\r\n\t]/g, ' ')
+          .slice(0, 255)
         log.info(`Login failed for user '${safeUsername}' on LDAP provider '${id}'`)
         return resolve([false, 'morio.api.account.credentials.mismatch'])
       } else {

@@ -19,14 +19,13 @@
 import { describe, it, mock } from 'node:test'
 import assert from 'node:assert/strict'
 
-
 /*
  * Mock setup — before dynamic import of the module under test
  */
 const mockLog = {
   debug: mock.fn(),
-  info:  mock.fn(),
-  warn:  mock.fn(),
+  info: mock.fn(),
+  warn: mock.fn(),
   error: mock.fn(),
 }
 
@@ -46,8 +45,7 @@ const { mfa } = await import('../../src/lib/mfa.mjs')
  * only to generate valid test tokens; the API package installs it.
  */
 const { authenticator } = await import('@otplib/preset-default')
-const { hash }          = await import('#shared/crypto')
-
+const { hash } = await import('#shared/crypto')
 
 /*
  * mfa.verify — TOTP path
@@ -55,7 +53,7 @@ const { hash }          = await import('#shared/crypto')
 describe('mfa.verify: TOTP', () => {
   it('returns [true, scratchCodes] when the TOTP token is valid', async () => {
     const secret = authenticator.generateSecret()
-    const token  = authenticator.generate(secret)
+    const token = authenticator.generate(secret)
     const [ok, remaining] = await mfa.verify(token, secret, [])
     assert.equal(ok, true)
     assert.deepEqual(remaining, [])
@@ -63,8 +61,8 @@ describe('mfa.verify: TOTP', () => {
 
   it('preserves the scratch-code list on a successful TOTP check', async () => {
     const secret = authenticator.generateSecret()
-    const token  = authenticator.generate(secret)
-    const codes  = ['hashed-code-1', 'hashed-code-2']
+    const token = authenticator.generate(secret)
+    const codes = ['hashed-code-1', 'hashed-code-2']
     const [ok, remaining] = await mfa.verify(token, secret, codes)
     assert.equal(ok, true)
     assert.deepEqual(remaining, codes)
@@ -85,17 +83,16 @@ describe('mfa.verify: TOTP', () => {
   })
 })
 
-
 /*
  * mfa.verify — scratch-code path
  * (TOTP is deliberately invalid so the function falls through to scratch codes)
  */
 describe('mfa.verify: scratch codes', () => {
   it('returns [true, remaining] when the token matches a scratch code', async () => {
-    const secret     = authenticator.generateSecret()
+    const secret = authenticator.generateSecret()
     const scratchToken = '123456'
-    const hashed     = await hash(scratchToken)   // same hash the function uses
-    const codes      = [hashed, 'some-other-code']
+    const hashed = await hash(scratchToken) // same hash the function uses
+    const codes = [hashed, 'some-other-code']
 
     const [ok, remaining] = await mfa.verify(scratchToken, secret, codes)
     assert.equal(ok, true)
@@ -106,9 +103,9 @@ describe('mfa.verify: scratch codes', () => {
 
   it('consumes exactly one scratch code on use', async () => {
     const secret = authenticator.generateSecret()
-    const token  = 'scratch-token'
+    const token = 'scratch-token'
     const hashed = await hash(token)
-    const codes  = [hashed]
+    const codes = [hashed]
 
     const [ok, remaining] = await mfa.verify(token, secret, codes)
     assert.equal(ok, true)
@@ -117,7 +114,7 @@ describe('mfa.verify: scratch codes', () => {
 
   it('returns [false, codes] when no scratch code matches', async () => {
     const secret = authenticator.generateSecret()
-    const codes  = ['unrelated-hash-1', 'unrelated-hash-2']
+    const codes = ['unrelated-hash-1', 'unrelated-hash-2']
     const [ok, remaining] = await mfa.verify('wrong', secret, codes)
     assert.equal(ok, false)
     assert.deepEqual(remaining, codes)
@@ -130,16 +127,15 @@ describe('mfa.verify: scratch codes', () => {
   })
 })
 
-
 /*
  * mfa.enroll
  */
 describe('mfa.enroll', () => {
   it('returns an object with secret, otpauth, and qrcode', async () => {
     const result = await mfa.enroll('testuser')
-    assert.ok('secret'   in result)
-    assert.ok('otpauth'  in result)
-    assert.ok('qrcode'   in result)
+    assert.ok('secret' in result)
+    assert.ok('otpauth' in result)
+    assert.ok('qrcode' in result)
   })
 
   it('otpauth is a valid otpauth:// URI', async () => {

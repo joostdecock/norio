@@ -147,10 +147,9 @@ Mod.prototype.list = async function () {
  * @return {boolean} available - true if not found, false if exists
  */
 Mod.prototype.isAvailable = async function (mod) {
-  const [status, result] = await utils.db.read(
-    `SELECT mod FROM inventory_mods WHERE mod=:mod`,
-    { mod }
-  )
+  const [status, result] = await utils.db.read(`SELECT mod FROM inventory_mods WHERE mod=:mod`, {
+    mod,
+  })
   if (status === 200) return resultsAsList(result).length === 0
   return false
 }

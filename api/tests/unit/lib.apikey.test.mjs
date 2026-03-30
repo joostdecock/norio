@@ -11,23 +11,22 @@
 import { describe, it, mock } from 'node:test'
 import assert from 'node:assert/strict'
 
-
 /*
  * Mock setup — before dynamic import of the module under test
  */
 const mockLog = {
   debug: mock.fn(),
-  info:  mock.fn(),
-  warn:  mock.fn(),
+  info: mock.fn(),
+  warn: mock.fn(),
   error: mock.fn(),
 }
 
-let mockDbReadResult  = [200, { results: [{ columns: [], values: [] }] }]
+let mockDbReadResult = [200, { results: [{ columns: [], values: [] }] }]
 let mockDbWriteResult = [200, {}]
 
 const mockUtils = {
   db: {
-    read:  mock.fn(async () => mockDbReadResult),
+    read: mock.fn(async () => mockDbReadResult),
     write: mock.fn(async () => mockDbWriteResult),
   },
   getSettings: mock.fn(() => ({})),
@@ -46,7 +45,6 @@ const {
   updateLastLoginTime,
 } = await import('../../src/lib/apikey.mjs')
 
-
 /*
  * Helper — build a minimal db read result in the rqlite columnar format
  */
@@ -54,9 +52,19 @@ function dbRow(columns, values) {
   return [200, { results: [{ columns, values: [values] }] }]
 }
 
-const APIKEY_COLS = ['id', 'name', 'status', 'role', 'created_by', 'created_at',
-                     'expires_at', 'updated_by', 'updated_at', 'secret', 'last_login']
-
+const APIKEY_COLS = [
+  'id',
+  'name',
+  'status',
+  'role',
+  'created_by',
+  'created_at',
+  'expires_at',
+  'updated_by',
+  'updated_at',
+  'secret',
+  'last_login',
+]
 
 /*
  * loadApikey
@@ -75,8 +83,17 @@ describe('loadApikey', () => {
   it('returns the apikey object when exactly one row is found', async () => {
     const secret = JSON.stringify({ key: 'abc', secret: 'xyz' })
     mockDbReadResult = dbRow(APIKEY_COLS, [
-      'key-abc', 'My Key', 'active', 'user', 'local.alice',
-      '2024-01-01', '2025-01-01', null, null, secret, null,
+      'key-abc',
+      'My Key',
+      'active',
+      'user',
+      'local.alice',
+      '2024-01-01',
+      '2025-01-01',
+      null,
+      null,
+      secret,
+      null,
     ])
     const key = await loadApikey('key-abc')
     assert.equal(key.name, 'My Key')
@@ -86,8 +103,17 @@ describe('loadApikey', () => {
   it('adds a key alias equal to id', async () => {
     const secret = JSON.stringify({ key: 'abc', secret: 'xyz' })
     mockDbReadResult = dbRow(APIKEY_COLS, [
-      'key-abc', 'My Key', 'active', 'user', 'local.alice',
-      '2024-01-01', '2025-01-01', null, null, secret, null,
+      'key-abc',
+      'My Key',
+      'active',
+      'user',
+      'local.alice',
+      '2024-01-01',
+      '2025-01-01',
+      null,
+      null,
+      secret,
+      null,
     ])
     const key = await loadApikey('key-abc')
     assert.equal(key.key, key.id)
@@ -96,8 +122,17 @@ describe('loadApikey', () => {
   it('deserialises the secret JSON field', async () => {
     const secret = JSON.stringify({ key: 'abc', secret: 'xyz' })
     mockDbReadResult = dbRow(APIKEY_COLS, [
-      'key-abc', 'My Key', 'active', 'user', 'local.alice',
-      '2024-01-01', '2025-01-01', null, null, secret, null,
+      'key-abc',
+      'My Key',
+      'active',
+      'user',
+      'local.alice',
+      '2024-01-01',
+      '2025-01-01',
+      null,
+      null,
+      secret,
+      null,
     ])
     const key = await loadApikey('key-abc')
     assert.deepEqual(key.secret, { key: 'abc', secret: 'xyz' })
@@ -105,21 +140,25 @@ describe('loadApikey', () => {
 
   it('returns false and warns when more than one row is found', async () => {
     mockLog.warn.mock.resetCalls()
-    mockDbReadResult = [200, {
-      results: [{
-        columns: APIKEY_COLS,
-        values: [
-          ['dup', 'D', 'active', 'user', null, null, null, null, null, null, null],
-          ['dup', 'D', 'active', 'user', null, null, null, null, null, null, null],
+    mockDbReadResult = [
+      200,
+      {
+        results: [
+          {
+            columns: APIKEY_COLS,
+            values: [
+              ['dup', 'D', 'active', 'user', null, null, null, null, null, null, null],
+              ['dup', 'D', 'active', 'user', null, null, null, null, null, null, null],
+            ],
+          },
         ],
-      }],
-    }]
+      },
+    ]
     const result = await loadApikey('dup')
     assert.equal(result, false)
     assert.equal(mockLog.warn.mock.callCount(), 1)
   })
 })
-
 
 /*
  * loadAccountApikeys
@@ -131,22 +170,36 @@ describe('loadAccountApikeys', () => {
   })
 
   it('returns an array of apikeys on success', async () => {
-    mockDbReadResult = [200, {
-      results: [{
-        columns: ['id', 'name', 'status', 'role', 'created_by', 'created_at',
-                  'expires_at', 'updated_by', 'updated_at', 'last_login'],
-        values: [
-          ['key-1', 'Key One', 'active', 'user', 'local.alice', null, null, null, null, null],
-          ['key-2', 'Key Two', 'active', 'user', 'local.alice', null, null, null, null, null],
+    mockDbReadResult = [
+      200,
+      {
+        results: [
+          {
+            columns: [
+              'id',
+              'name',
+              'status',
+              'role',
+              'created_by',
+              'created_at',
+              'expires_at',
+              'updated_by',
+              'updated_at',
+              'last_login',
+            ],
+            values: [
+              ['key-1', 'Key One', 'active', 'user', 'local.alice', null, null, null, null, null],
+              ['key-2', 'Key Two', 'active', 'user', 'local.alice', null, null, null, null, null],
+            ],
+          },
         ],
-      }],
-    }]
+      },
+    ]
     const keys = await loadAccountApikeys('local.alice')
     assert.ok(Array.isArray(keys))
     assert.equal(keys.length, 2)
   })
 })
-
 
 /*
  * deleteApikey
@@ -178,7 +231,6 @@ describe('deleteApikey', () => {
   })
 })
 
-
 /*
  * createApikey
  */
@@ -197,7 +249,12 @@ describe('createApikey', () => {
 
   it('returns true when db.write returns 200', async () => {
     mockDbWriteResult = [200, {}]
-    const result = await createApikey({ id: 'key-x', name: 'My Key', role: 'user', status: 'active' })
+    const result = await createApikey({
+      id: 'key-x',
+      name: 'My Key',
+      role: 'user',
+      status: 'active',
+    })
     assert.equal(result, true)
   })
 
@@ -221,7 +278,6 @@ describe('createApikey', () => {
     assert.ok(queries[1][0].includes('INSERT'))
   })
 })
-
 
 /*
  * updateApikey
@@ -263,7 +319,6 @@ describe('updateApikey', () => {
     assert.ok(!query.includes('role'))
   })
 })
-
 
 /*
  * updateLastLoginTime

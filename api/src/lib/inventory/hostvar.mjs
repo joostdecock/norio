@@ -131,10 +131,9 @@ Hostvar.prototype.list = async function () {
  * @return {boolean} available - true if not found, false if exists
  */
 Hostvar.prototype.isAvailable = async function (id) {
-  const [status, result] = await utils.db.read(
-    `SELECT id FROM inventory_hostvars WHERE id=:id`,
-    { id }
-  )
+  const [status, result] = await utils.db.read(`SELECT id FROM inventory_hostvars WHERE id=:id`, {
+    id,
+  })
   if (status === 200) return resultsAsList(result).length === 0
   return false
 }

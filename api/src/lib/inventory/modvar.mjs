@@ -60,10 +60,12 @@ Modvar.prototype.create = async function (id, val, info, mod) {
 Modvar.prototype.update = async function (id, val = '', info = '', mod = '') {
   if (!id) return false
 
-  await utils.db.write(
-    `UPDATE inventory_modvars SET val=:val, info=:info, mod=:mod WHERE id=:id`,
-    { val, info, mod, id }
-  )
+  await utils.db.write(`UPDATE inventory_modvars SET val=:val, info=:info, mod=:mod WHERE id=:id`, {
+    val,
+    info,
+    mod,
+    id,
+  })
 
   return await this.read(id)
 }
@@ -120,10 +122,9 @@ Modvar.prototype.list = async function () {
  * @return {boolean} available - true if not found, false if exists
  */
 Modvar.prototype.isAvailable = async function (id) {
-  const [status, result] = await utils.db.read(
-    `SELECT id FROM inventory_modvars WHERE id=:id`,
-    { id }
-  )
+  const [status, result] = await utils.db.read(`SELECT id FROM inventory_modvars WHERE id=:id`, {
+    id,
+  })
   if (status === 200) return resultsAsList(result).length === 0
   return false
 }

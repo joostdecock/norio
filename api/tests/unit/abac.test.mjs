@@ -29,14 +29,13 @@
 import { describe, it, mock } from 'node:test'
 import assert from 'node:assert/strict'
 
-
 /*
  * Mock setup — before dynamic import of the module under test
  */
 const mockLog = {
   debug: mock.fn(),
-  info:  mock.fn(),
-  warn:  mock.fn(),
+  info: mock.fn(),
+  warn: mock.fn(),
   error: mock.fn(),
 }
 
@@ -46,25 +45,23 @@ mock.module('../../src/lib/utils.mjs', {
 
 const { checkAccessPolicy, matchPattern, matchOr, matchAnd } = await import('../../src/abac.mjs')
 
-
 /*
  * Helpers
  */
 
 // Build a request context, with sensible defaults that can be overridden
 const ctx = (overrides = {}) => ({
-  url:      '/api/status',
-  method:   'GET',
-  role:     'user',
-  user:     'alice',
+  url: '/api/status',
+  method: 'GET',
+  role: 'user',
+  user: 'alice',
   provider: 'local',
-  labels:   [],
+  labels: [],
   ...overrides,
 })
 
 // Build a single-rule policy
 const oneRule = (when, then = 'allow') => ({ rule: { when, then } })
-
 
 /*
  * checkAccessPolicy — input validation
@@ -88,11 +85,10 @@ describe('checkAccessPolicy: null / empty policy', () => {
   })
 
   it('returns null when no rule matches the context', () => {
-    const policy = oneRule({ role: 'root' }, 'allow')  // only root matches
+    const policy = oneRule({ role: 'root' }, 'allow') // only root matches
     assert.equal(checkAccessPolicy(ctx({ role: 'user' }), policy), null)
   })
 })
-
 
 /*
  * checkAccessPolicy — allow / deny outcomes
@@ -108,17 +104,24 @@ describe('checkAccessPolicy: allow and deny outcomes', () => {
 
   it('"then" is case-insensitive: ALLOW, Allow, allow all produce true', () => {
     for (const val of ['ALLOW', 'Allow', 'allow']) {
-      assert.equal(checkAccessPolicy(ctx(), oneRule({ role: 'user' }, val)), true, `Failed for then="${val}"`)
+      assert.equal(
+        checkAccessPolicy(ctx(), oneRule({ role: 'user' }, val)),
+        true,
+        `Failed for then="${val}"`
+      )
     }
   })
 
   it('"then" is case-insensitive: DENY, Deny, deny all produce false', () => {
     for (const val of ['DENY', 'Deny', 'deny']) {
-      assert.equal(checkAccessPolicy(ctx(), oneRule({ role: 'user' }, val)), false, `Failed for then="${val}"`)
+      assert.equal(
+        checkAccessPolicy(ctx(), oneRule({ role: 'user' }, val)),
+        false,
+        `Failed for then="${val}"`
+      )
     }
   })
 })
-
 
 /*
  * checkAccessPolicy — first-match-wins ordering (SECURITY CRITICAL)
@@ -127,14 +130,14 @@ describe('checkAccessPolicy: first-match-wins ordering', () => {
   it('allow rule before deny rule → returns true', () => {
     const policy = {
       permit: { when: { role: 'user' }, then: 'allow' },
-      block:  { when: { role: 'user' }, then: 'deny'  },
+      block: { when: { role: 'user' }, then: 'deny' },
     }
     assert.equal(checkAccessPolicy(ctx(), policy), true)
   })
 
   it('deny rule before allow rule → returns false', () => {
     const policy = {
-      block:  { when: { role: 'user' }, then: 'deny'  },
+      block: { when: { role: 'user' }, then: 'deny' },
       permit: { when: { role: 'user' }, then: 'allow' },
     }
     assert.equal(checkAccessPolicy(ctx(), policy), false)
@@ -142,21 +145,20 @@ describe('checkAccessPolicy: first-match-wins ordering', () => {
 
   it('non-matching rule followed by matching rule → second rule applies', () => {
     const policy = {
-      admin_only: { when: { role: 'root' },  then: 'deny'  },
-      users:      { when: { role: 'user' },  then: 'allow' },
+      admin_only: { when: { role: 'root' }, then: 'deny' },
+      users: { when: { role: 'user' }, then: 'allow' },
     }
     assert.equal(checkAccessPolicy(ctx({ role: 'user' }), policy), true)
   })
 
   it('catch-all deny at end blocks requests not matched earlier', () => {
     const policy = {
-      admins:   { when: { role: 'root' }, then: 'allow' },
-      catch_all: { when: {},             then: 'deny'  },
+      admins: { when: { role: 'root' }, then: 'allow' },
+      catch_all: { when: {}, then: 'deny' },
     }
     assert.equal(checkAccessPolicy(ctx({ role: 'user' }), policy), false)
   })
 })
-
 
 /*
  * checkAccessPolicy — invalid rule handling
@@ -165,7 +167,7 @@ describe('checkAccessPolicy: invalid rule handling', () => {
   it('skips a rule with no "then" key and continues to the next rule', () => {
     mockLog.warn.mock.resetCalls()
     const policy = {
-      broken:  { when: { role: 'user' } },          // no then → .toLowerCase() throws
+      broken: { when: { role: 'user' } }, // no then → .toLowerCase() throws
       working: { when: { role: 'user' }, then: 'allow' },
     }
     assert.equal(checkAccessPolicy(ctx(), policy), true)
@@ -175,7 +177,7 @@ describe('checkAccessPolicy: invalid rule handling', () => {
   it('skips a rule whose "then" is not a string and continues', () => {
     mockLog.warn.mock.resetCalls()
     const policy = {
-      broken:  { when: { role: 'user' }, then: 42 },
+      broken: { when: { role: 'user' }, then: 42 },
       working: { when: { role: 'user' }, then: 'deny' },
     }
     assert.equal(checkAccessPolicy(ctx(), policy), false)
@@ -197,7 +199,6 @@ describe('checkAccessPolicy: invalid rule handling', () => {
   })
 })
 
-
 /*
  * 'when' block: empty object is a catch-all (SECURITY NOTE)
  *
@@ -208,7 +209,7 @@ describe('checkAccessPolicy: invalid rule handling', () => {
 describe('checkAccessPolicy: empty when block is a catch-all', () => {
   it('a rule with when: {} matches any request and returns its then value', () => {
     assert.equal(checkAccessPolicy(ctx(), oneRule({}, 'allow')), true)
-    assert.equal(checkAccessPolicy(ctx(), oneRule({}, 'deny')),  false)
+    assert.equal(checkAccessPolicy(ctx(), oneRule({}, 'deny')), false)
   })
 
   it('when: {} matches even when the context has unusual values', () => {
@@ -217,17 +218,22 @@ describe('checkAccessPolicy: empty when block is a catch-all', () => {
   })
 })
 
-
 /*
  * 'when' block: individual condition fields
  */
 describe('checkAccessPolicy: url condition', () => {
   it('matches when url equals the context url', () => {
-    assert.equal(checkAccessPolicy(ctx({ url: '/api/login' }), oneRule({ url: '/api/login' })), true)
+    assert.equal(
+      checkAccessPolicy(ctx({ url: '/api/login' }), oneRule({ url: '/api/login' })),
+      true
+    )
   })
 
   it('does not match when url differs', () => {
-    assert.equal(checkAccessPolicy(ctx({ url: '/api/other' }), oneRule({ url: '/api/login' })), null)
+    assert.equal(
+      checkAccessPolicy(ctx({ url: '/api/other' }), oneRule({ url: '/api/login' })),
+      null
+    )
   })
 })
 
@@ -291,7 +297,10 @@ describe('checkAccessPolicy: label condition', () => {
 describe('checkAccessPolicy: multiple conditions (AND logic)', () => {
   it('matches when ALL conditions hold', () => {
     const c = ctx({ role: 'user', method: 'GET', provider: 'local' })
-    assert.equal(checkAccessPolicy(c, oneRule({ role: 'user', method: 'GET', provider: 'local' })), true)
+    assert.equal(
+      checkAccessPolicy(c, oneRule({ role: 'user', method: 'GET', provider: 'local' })),
+      true
+    )
   })
 
   it('does not match when ANY condition fails', () => {
@@ -299,7 +308,6 @@ describe('checkAccessPolicy: multiple conditions (AND logic)', () => {
     assert.equal(checkAccessPolicy(c, oneRule({ role: 'user', method: 'GET' })), null)
   })
 })
-
 
 /*
  * Pattern matchers: is / is_not
@@ -316,14 +324,19 @@ describe('pattern matcher: is', () => {
 
 describe('pattern matcher: is_not', () => {
   it('matches when value differs from pattern.is_not', () => {
-    assert.equal(checkAccessPolicy(ctx({ role: 'user' }), oneRule({ role: { is_not: 'root' } })), true)
+    assert.equal(
+      checkAccessPolicy(ctx({ role: 'user' }), oneRule({ role: { is_not: 'root' } })),
+      true
+    )
   })
 
   it('does not match when value equals pattern.is_not', () => {
-    assert.equal(checkAccessPolicy(ctx({ role: 'root' }), oneRule({ role: { is_not: 'root' } })), null)
+    assert.equal(
+      checkAccessPolicy(ctx({ role: 'root' }), oneRule({ role: { is_not: 'root' } })),
+      null
+    )
   })
 })
-
 
 /*
  * Pattern matchers: glob / glob_not
@@ -351,7 +364,6 @@ describe('pattern matcher: glob_not', () => {
     assert.equal(checkAccessPolicy(c, oneRule({ url: { glob_not: '/api/v1/accounts/*' } })), null)
   })
 })
-
 
 /*
  * Pattern matchers: regex / regex_not
@@ -386,14 +398,16 @@ describe('pattern matcher: regex_not', () => {
   })
 })
 
-
 /*
  * Logical operators: or
  */
 describe('logical operator: or', () => {
   it('matches when at least one value in the or list equals the context value', () => {
     const c = ctx({ role: 'manager' })
-    assert.equal(checkAccessPolicy(c, oneRule({ role: { or: ['user', 'manager', 'operator'] } })), true)
+    assert.equal(
+      checkAccessPolicy(c, oneRule({ role: { or: ['user', 'manager', 'operator'] } })),
+      true
+    )
   })
 
   it('does not match when no value in the or list equals the context value', () => {
@@ -432,7 +446,6 @@ describe('logical operator: or_not', () => {
   })
 })
 
-
 /*
  * Logical operators: and
  */
@@ -455,7 +468,7 @@ describe('logical operator: and (for labels)', () => {
 
 describe('logical operator: and_not', () => {
   it('matches when NOT all listed labels are present (at least one absent)', () => {
-    const c = ctx({ labels: ['internal'] })   // 'beta' is absent
+    const c = ctx({ labels: ['internal'] }) // 'beta' is absent
     assert.equal(checkAccessPolicy(c, oneRule({ label: { and_not: ['internal', 'beta'] } })), true)
   })
 
@@ -464,7 +477,6 @@ describe('logical operator: and_not', () => {
     assert.equal(checkAccessPolicy(c, oneRule({ label: { and_not: ['internal', 'beta'] } })), null)
   })
 })
-
 
 /*
  * Realistic end-to-end policy scenarios
@@ -478,19 +490,19 @@ describe('end-to-end policy scenarios', () => {
       },
     }
     const svc = ctx({ user: 'svc-collector', method: 'POST', url: '/api/ingest/events' })
-    const usr = ctx({ user: 'alice',          method: 'POST', url: '/api/ingest/events' })
+    const usr = ctx({ user: 'alice', method: 'POST', url: '/api/ingest/events' })
 
     assert.equal(checkAccessPolicy(svc, policy), true)
-    assert.equal(checkAccessPolicy(usr, policy), null)   // falls back to RBAC
+    assert.equal(checkAccessPolicy(usr, policy), null) // falls back to RBAC
   })
 
   it('read-only policy: allow GET, deny everything else', () => {
     const policy = {
-      allow_get: { when: { method: 'GET'  }, then: 'allow' },
+      allow_get: { when: { method: 'GET' }, then: 'allow' },
       deny_rest: { when: { method: { or_not: ['GET'] } }, then: 'deny' },
     }
-    assert.equal(checkAccessPolicy(ctx({ method: 'GET'    }), policy), true)
-    assert.equal(checkAccessPolicy(ctx({ method: 'POST'   }), policy), false)
+    assert.equal(checkAccessPolicy(ctx({ method: 'GET' }), policy), true)
+    assert.equal(checkAccessPolicy(ctx({ method: 'POST' }), policy), false)
     assert.equal(checkAccessPolicy(ctx({ method: 'DELETE' }), policy), false)
   })
 
@@ -499,15 +511,15 @@ describe('end-to-end policy scenarios', () => {
       beta_access: {
         when: {
           label: { and: ['internal', 'beta'] },
-          url:   { glob: '/api/beta/*' },
+          url: { glob: '/api/beta/*' },
         },
         then: 'allow',
       },
     }
-    const betaUser   = ctx({ labels: ['internal', 'beta'],  url: '/api/beta/feature' })
-    const normalUser = ctx({ labels: ['internal'],           url: '/api/beta/feature' })
+    const betaUser = ctx({ labels: ['internal', 'beta'], url: '/api/beta/feature' })
+    const normalUser = ctx({ labels: ['internal'], url: '/api/beta/feature' })
 
-    assert.equal(checkAccessPolicy(betaUser,   policy), true)
+    assert.equal(checkAccessPolicy(betaUser, policy), true)
     assert.equal(checkAccessPolicy(normalUser, policy), null)
   })
 
@@ -518,14 +530,13 @@ describe('end-to-end policy scenarios', () => {
         then: 'deny',
       },
     }
-    const ldap  = ctx({ provider: 'ldap',  url: '/api/accounts/bob' })
+    const ldap = ctx({ provider: 'ldap', url: '/api/accounts/bob' })
     const local = ctx({ provider: 'local', url: '/api/accounts/alice' })
 
-    assert.equal(checkAccessPolicy(ldap,  policy), false)
+    assert.equal(checkAccessPolicy(ldap, policy), false)
     assert.equal(checkAccessPolicy(local, policy), null)
   })
 })
-
 
 /*
  * matchPattern — direct unit tests
@@ -633,7 +644,10 @@ describe('matchPattern: isArray (label context)', () => {
   })
 
   it('glob match against an array element', () => {
-    assert.equal(matchPattern(['/api/accounts/alice'], { glob: '/api/accounts/*' }, false, true), true)
+    assert.equal(
+      matchPattern(['/api/accounts/alice'], { glob: '/api/accounts/*' }, false, true),
+      true
+    )
   })
 })
 
@@ -642,7 +656,6 @@ describe('matchPattern: unknown pattern key returns false', () => {
     assert.equal(matchPattern('anything', { unknown_key: 'value' }), false)
   })
 })
-
 
 /*
  * matchOr — direct unit tests
@@ -663,7 +676,7 @@ describe('matchOr: scalar context value', () => {
 
   it('supports pattern objects inside the list', () => {
     assert.equal(matchOr('svc-worker', [{ regex: '^svc-' }, 'admin']), true)
-    assert.equal(matchOr('alice',      [{ regex: '^svc-' }, 'admin']), false)
+    assert.equal(matchOr('alice', [{ regex: '^svc-' }, 'admin']), false)
   })
 
   it('returns false for an empty conditions array', () => {
@@ -680,7 +693,6 @@ describe('matchOr: array context value (labels)', () => {
     assert.equal(matchOr(['internal'], ['beta', 'preview'], true), false)
   })
 })
-
 
 /*
  * matchAnd — direct unit tests
@@ -710,7 +722,7 @@ describe('matchAnd: scalar context value', () => {
 
   it('supports pattern objects inside the list', () => {
     assert.equal(matchAnd('svc-deploy', [{ regex: '^svc-' }]), true)
-    assert.equal(matchAnd('alice',      [{ regex: '^svc-' }]), false)
+    assert.equal(matchAnd('alice', [{ regex: '^svc-' }]), false)
   })
 })
 

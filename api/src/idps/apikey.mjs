@@ -21,15 +21,13 @@ export async function apikey(id, data) {
     /*
      * Check feature flag
      */
-    if (utils.getFlag(`DISABLE_IDP_APIKEY`, false))
-      return [false, 'morio.api.idp.disabled']
+    if (utils.getFlag(`DISABLE_IDP_APIKEY`, false)) return [false, 'morio.api.idp.disabled']
 
     /*
      * Look up the apikey
      */
     const apikey = await loadApikey(data.api_key)
-    if (!apikey)
-      return [false, 'morio.api.account.credentials.mismatch']
+    if (!apikey) return [false, 'morio.api.account.credentials.mismatch']
 
     /*
      * Only active, non-expired keys can authenticate
@@ -42,8 +40,7 @@ export async function apikey(id, data) {
      * Verify the password
      */
     const passwordOk = verifyPassword(data.api_key_secret, apikey.secret)
-    if (!passwordOk)
-      return [false, 'morio.api.account.credentials.mismatch']
+    if (!passwordOk) return [false, 'morio.api.account.credentials.mismatch']
 
     /*
      * Update apikey with last login time

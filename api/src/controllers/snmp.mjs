@@ -36,7 +36,9 @@ Controller.prototype.read = async function (req, res) {
 
   const pojo = result && result.data ? prometheusToPojo(result.data) : false
 
-  return pojo ? res.status(200).send(pojo) : utils.sendErrorResponse(res, 'morio.api.internal.error', req.url)
+  return pojo
+    ? res.status(200).send(pojo)
+    : utils.sendErrorResponse(res, 'morio.api.internal.error', req.url)
 }
 
 /**

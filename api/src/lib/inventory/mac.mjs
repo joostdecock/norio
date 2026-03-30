@@ -55,10 +55,9 @@ Mac.prototype.save = async function () {
   if (!this.getId()) return this.setError('You must provide a mac')
 
   try {
-    const result = await utils.db.write(
-      `INSERT OR IGNORE INTO inventory_macs(mac) VALUES(:mac)`,
-      { mac: this.getId() }
-    )
+    const result = await utils.db.write(`INSERT OR IGNORE INTO inventory_macs(mac) VALUES(:mac)`, {
+      mac: this.getId(),
+    })
     return result && Array.isArray(result) && result[0] === 200
       ? this.setSaved(true).setError(false)
       : this.setError('Failed to save record')
@@ -131,10 +130,9 @@ Mac.prototype.list = async function () {
  * @return {boolean} available - true if not found, false if exists
  */
 Mac.prototype.isAvailable = async function (mac) {
-  const [status, result] = await utils.db.read(
-    `SELECT mac FROM inventory_macs WHERE mac=:mac`,
-    { mac }
-  )
+  const [status, result] = await utils.db.read(`SELECT mac FROM inventory_macs WHERE mac=:mac`, {
+    mac,
+  })
   if (status === 200) return resultsAsList(result).length === 0
   return false
 }

@@ -102,10 +102,9 @@ Modfile.prototype.delete = async function () {
  * @param {string} id - The Modfile id
  */
 Modfile.prototype.read = async function (id) {
-  const [status, result] = await utils.db.read(
-    `SELECT * FROM inventory_modfiles WHERE id=:id`,
-    { id }
-  )
+  const [status, result] = await utils.db.read(`SELECT * FROM inventory_modfiles WHERE id=:id`, {
+    id,
+  })
 
   if (status !== 200) return false
   const found = resultsAsList(result)
@@ -133,10 +132,9 @@ Modfile.prototype.list = async function () {
  * @return {boolean} available - true if not found, false if exists
  */
 Modfile.prototype.isAvailable = async function (id) {
-  const [status, result] = await utils.db.read(
-    `SELECT id FROM inventory_modfiles WHERE id=:id`,
-    { id }
-  )
+  const [status, result] = await utils.db.read(`SELECT id FROM inventory_modfiles WHERE id=:id`, {
+    id,
+  })
   if (status === 200) return resultsAsList(result).length === 0
   return false
 }

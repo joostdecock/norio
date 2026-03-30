@@ -8,18 +8,16 @@ import { describe, it, mock } from 'node:test'
 import assert from 'node:assert/strict'
 import { schemaViolation, setupNotPossible, setupTokenInvalid } from '../../src/lib/response.mjs'
 
-
 /*
  * Helper — a minimal Express res mock that records calls and supports chaining
  */
 const makeRes = () => {
   const res = {}
   res.status = mock.fn(() => res)
-  res.send   = mock.fn(() => res)
-  res.end    = mock.fn(() => res)
+  res.send = mock.fn(() => res)
+  res.end = mock.fn(() => res)
   return res
 }
-
 
 /*
  * schemaViolation
@@ -33,7 +31,10 @@ describe('schemaViolation', () => {
 
   it('sends the validation error messages as an errors array', () => {
     const res = makeRes()
-    schemaViolation({ details: [{ message: 'field x is required' }, { message: 'field y too long' }] }, res)
+    schemaViolation(
+      { details: [{ message: 'field x is required' }, { message: 'field y too long' }] },
+      res
+    )
     const body = res.send.mock.calls[0].arguments[0]
     assert.deepEqual(body.errors, ['field x is required', 'field y too long'])
   })
@@ -50,7 +51,6 @@ describe('schemaViolation', () => {
     assert.strictEqual(result, res)
   })
 })
-
 
 /*
  * setupNotPossible
@@ -76,7 +76,6 @@ describe('setupNotPossible', () => {
     assert.equal(res.end.mock.callCount(), 1)
   })
 })
-
 
 /*
  * setupTokenInvalid
