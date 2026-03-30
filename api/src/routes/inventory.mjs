@@ -319,8 +319,9 @@ export function routes(app) {
 
   /*
    * Create a modfile
+   * FIXME: Should be seeded only, we should document this
    */
-  app.post(`/inventory/modfile`, abac.operator, inventory.createModfile)
+  //app.post(`/inventory/modfile`, abac.operator, inventory.createModfile)
 
   /*
    * Read a Module File
@@ -329,13 +330,15 @@ export function routes(app) {
 
   /*
    * Update a Module file
+   * FIXME: Should be seeded only, we should document this
    */
-  app.patch(`/inventory/modfiles/:id`, abac.operator, inventory.updateModfile)
+  //app.patch(`/inventory/modfiles/:id`, abac.operator, inventory.updateModfile)
 
   /*
    * Delete an Module file
+   * FIXME: Should be seeded only, we should document this
    */
-  app.delete(`/inventory/modfiles/:id`, abac.operator, inventory.deleteModfile)
+  //app.delete(`/inventory/modfiles/:id`, abac.operator, inventory.deleteModfile)
 
   /*
    * Read all Module files
