@@ -25,10 +25,7 @@ app.use((req, res, next) => {
   res.setHeader('X-Frame-Options', 'DENY')
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
   res.setHeader('X-XSS-Protection', '0') // Disabled: modern browsers use CSP instead
-  res.setHeader(
-    'Content-Security-Policy',
-    "default-src 'none'; frame-ancestors 'none'"
-  )
+  res.setHeader('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'")
   next()
 })
 
@@ -123,7 +120,7 @@ export async function reload() {
   /*
    * This does the actual reloading
    */
-  await reloadConfiguration(app)
+  await reloadConfiguration()
 
   /*
    * Let the world know we are ready

@@ -15,24 +15,23 @@
 import { describe, it, mock } from 'node:test'
 import assert from 'node:assert/strict'
 
-
 /*
  * Mock setup — before dynamic import of the module under test
  */
 const mockLog = {
   debug: mock.fn(),
-  info:  mock.fn(),
-  warn:  mock.fn(),
+  info: mock.fn(),
+  warn: mock.fn(),
   error: mock.fn(),
 }
 
 // Closure variables that control mock DB behaviour
-let mockDbReadResult  = [200, { results: [{ columns: [], values: [] }] }]
+let mockDbReadResult = [200, { results: [{ columns: [], values: [] }] }]
 let mockDbWriteResult = [200, {}]
 
 const mockUtils = {
   db: {
-    read:  mock.fn(async () => mockDbReadResult),
+    read: mock.fn(async () => mockDbReadResult),
     write: mock.fn(async () => mockDbWriteResult),
   },
   // asProvider calls getSettings('iam.providers', {})
@@ -59,9 +58,7 @@ const {
   deleteAccount,
   updateAccount,
   enableAccount,
-  updateLastLoginTime,
 } = await import('../../src/lib/account.mjs')
-
 
 /*
  * Helper — build a minimal db read result in the rqlite columnar format
@@ -70,10 +67,21 @@ function dbRow(columns, values) {
   return [200, { results: [{ columns, values: [values] }] }]
 }
 
-const ACCOUNT_COLS = ['id', 'about', 'status', 'role', 'created_by', 'created_at',
-                      'provider', 'updated_by', 'updated_at', 'password',
-                      'mfa', 'scratch_codes', 'last_login']
-
+const ACCOUNT_COLS = [
+  'id',
+  'about',
+  'status',
+  'role',
+  'created_by',
+  'created_at',
+  'provider',
+  'updated_by',
+  'updated_at',
+  'password',
+  'mfa',
+  'scratch_codes',
+  'last_login',
+]
 
 /*
  * asNull
@@ -85,7 +93,6 @@ describe('asNull', () => {
     assert.equal(asNull(42), null)
   })
 })
-
 
 /*
  * clean
@@ -104,7 +111,6 @@ describe('clean', () => {
   })
 })
 
-
 /*
  * asString
  */
@@ -121,7 +127,6 @@ describe('asString', () => {
     assert.equal(asString(null), null)
   })
 })
-
 
 /*
  * asStatus
@@ -143,7 +148,6 @@ describe('asStatus', () => {
     assert.equal(mockLog.warn.mock.callCount(), 1)
   })
 })
-
 
 /*
  * asRole
@@ -170,7 +174,6 @@ describe('asRole', () => {
   })
 })
 
-
 /*
  * asJson / fromJson
  */
@@ -195,7 +198,6 @@ describe('fromJson', () => {
   })
 })
 
-
 /*
  * asTime
  */
@@ -208,7 +210,7 @@ describe('asTime', () => {
   it('returns a current ISO timestamp when called with no argument', () => {
     const before = new Date().toISOString()
     const result = asTime()
-    const after  = new Date().toISOString()
+    const after = new Date().toISOString()
     assert.ok(result >= before)
     assert.ok(result <= after)
   })
@@ -217,7 +219,6 @@ describe('asTime', () => {
     assert.match(asTime('2024-01-01'), /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/)
   })
 })
-
 
 /*
  * fullId
@@ -236,7 +237,6 @@ describe('fullId', () => {
   })
 })
 
-
 /*
  * loadAccount
  */
@@ -254,8 +254,19 @@ describe('loadAccount', () => {
   it('returns the account object when exactly one row is found', async () => {
     const password = JSON.stringify({ hash: 'abc', salt: 'def' })
     mockDbReadResult = dbRow(ACCOUNT_COLS, [
-      'local.alice', 'Test user', 'active', 'user', 'mrt.admin',
-      '2024-01-01', 'local', null, null, password, null, null, null,
+      'local.alice',
+      'Test user',
+      'active',
+      'user',
+      'mrt.admin',
+      '2024-01-01',
+      'local',
+      null,
+      null,
+      password,
+      null,
+      null,
+      null,
     ])
     const account = await loadAccount('local', 'alice')
     assert.equal(account.status, 'active')
@@ -265,8 +276,19 @@ describe('loadAccount', () => {
   it('deserialises the password JSON field', async () => {
     const password = JSON.stringify({ hash: 'abc', salt: 'def' })
     mockDbReadResult = dbRow(ACCOUNT_COLS, [
-      'local.alice', null, 'active', 'user', null,
-      null, 'local', null, null, password, null, null, null,
+      'local.alice',
+      null,
+      'active',
+      'user',
+      null,
+      null,
+      'local',
+      null,
+      null,
+      password,
+      null,
+      null,
+      null,
     ])
     const account = await loadAccount('local', 'alice')
     assert.deepEqual(account.password, { hash: 'abc', salt: 'def' })
@@ -274,8 +296,19 @@ describe('loadAccount', () => {
 
   it('extracts the username from the full id (strips provider prefix)', async () => {
     mockDbReadResult = dbRow(ACCOUNT_COLS, [
-      'local.alice', null, 'active', 'user', null,
-      null, 'local', null, null, null, null, null, null,
+      'local.alice',
+      null,
+      'active',
+      'user',
+      null,
+      null,
+      'local',
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
     ])
     const account = await loadAccount('local', 'alice')
     assert.equal(account.username, 'alice')
@@ -283,21 +316,53 @@ describe('loadAccount', () => {
 
   it('returns false and warns when more than one row is found', async () => {
     mockLog.warn.mock.resetCalls()
-    mockDbReadResult = [200, {
-      results: [{
-        columns: ACCOUNT_COLS,
-        values: [
-          ['local.dup', null, 'active', 'user', null, null, 'local', null, null, null, null, null, null],
-          ['local.dup', null, 'active', 'user', null, null, 'local', null, null, null, null, null, null],
+    mockDbReadResult = [
+      200,
+      {
+        results: [
+          {
+            columns: ACCOUNT_COLS,
+            values: [
+              [
+                'local.dup',
+                null,
+                'active',
+                'user',
+                null,
+                null,
+                'local',
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+              ],
+              [
+                'local.dup',
+                null,
+                'active',
+                'user',
+                null,
+                null,
+                'local',
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+              ],
+            ],
+          },
         ],
-      }],
-    }]
+      },
+    ]
     const result = await loadAccount('local', 'dup')
     assert.equal(result, false)
     assert.equal(mockLog.warn.mock.callCount(), 1)
   })
 })
-
 
 /*
  * saveAccount
@@ -335,7 +400,6 @@ describe('saveAccount', () => {
   })
 })
 
-
 /*
  * listAccounts
  */
@@ -346,22 +410,36 @@ describe('listAccounts', () => {
   })
 
   it('returns an array of accounts on success', async () => {
-    mockDbReadResult = [200, {
-      results: [{
-        columns: ['id', 'about', 'status', 'role', 'created_by', 'created_at',
-                  'updated_by', 'updated_at', 'last_login', 'provider'],
-        values: [
-          ['local.alice', null, 'active', 'user', null, null, null, null, null, 'local'],
-          ['local.bob',   null, 'active', 'user', null, null, null, null, null, 'local'],
+    mockDbReadResult = [
+      200,
+      {
+        results: [
+          {
+            columns: [
+              'id',
+              'about',
+              'status',
+              'role',
+              'created_by',
+              'created_at',
+              'updated_by',
+              'updated_at',
+              'last_login',
+              'provider',
+            ],
+            values: [
+              ['local.alice', null, 'active', 'user', null, null, null, null, null, 'local'],
+              ['local.bob', null, 'active', 'user', null, null, null, null, null, 'local'],
+            ],
+          },
         ],
-      }],
-    }]
+      },
+    ]
     const accounts = await listAccounts()
     assert.ok(Array.isArray(accounts))
     assert.equal(accounts.length, 2)
   })
 })
-
 
 /*
  * deleteAccount
@@ -383,7 +461,6 @@ describe('deleteAccount', () => {
   })
 })
 
-
 /*
  * updateAccount
  */
@@ -400,7 +477,6 @@ describe('updateAccount', () => {
     assert.ok(query.includes('UPDATE accounts'))
   })
 })
-
 
 /*
  * enableAccount

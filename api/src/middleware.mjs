@@ -1,3 +1,4 @@
+import process from 'node:process'
 import { randomBytes } from 'node:crypto'
 import { roles, hiddenRoles } from '#config/roles'
 import { log, utils } from './lib/utils.mjs'

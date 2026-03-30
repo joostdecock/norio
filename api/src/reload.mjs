@@ -13,7 +13,7 @@ import { createCacheClient } from './lib/valkey.mjs'
  *
  * @return {bool} true when everything is ok, false if not (API won't start)
  */
-export async function reloadConfiguration(app) {
+export async function reloadConfiguration() {
   /*
    * Load data from core
    */
