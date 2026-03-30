@@ -187,8 +187,8 @@ Controller.prototype.enable = async function (req, res) {
    * Validate input
    */
   const [valid, err] = await utils.validate(`req.account.enable`, {
-    ...req.params,
     ...req.body,
+    ...req.params,
   })
   if (!valid)
     return utils.sendErrorResponse(res, 'morio.api.schema.violation', req.url, {
