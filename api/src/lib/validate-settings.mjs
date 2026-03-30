@@ -69,6 +69,16 @@ export async function validateSettings(newSettings, headers = false) {
   }
 
   /*
+   * Only perform network probing in ephemeral mode.
+   * On a running system, this endpoint should only validate the settings themselves.
+   */
+  if (!utils.isEphemeral()) {
+    report.validated_settings = newSettings
+
+    return report
+  }
+
+  /*
    * Verify nodes
    */
   let i = 0
