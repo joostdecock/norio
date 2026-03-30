@@ -1,7 +1,7 @@
 import { testUrl } from '#shared/network'
 import { utils } from '../utils.mjs'
 // Default hooks
-import { defaultRecreateServiceHook, defaultRestartServiceHook } from './index.mjs'
+import { defaultRecreateServiceHook, defaultRestartServiceHook } from './lifecycle-hooks.mjs'
 
 /**
  * Service object holds the various lifecycle methods

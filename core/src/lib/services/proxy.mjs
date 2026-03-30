@@ -3,7 +3,7 @@ import { testUrl } from '#shared/network'
 import { hash } from '#shared/crypto'
 import { isDbUp } from './db.mjs'
 // Default hooks
-import { defaultRestartServiceHook } from './index.mjs'
+import { defaultRestartServiceHook } from './lifecycle-hooks.mjs'
 // log & utils
 import { log, utils } from '../utils.mjs'
 

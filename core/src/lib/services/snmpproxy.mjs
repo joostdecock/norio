@@ -1,6 +1,6 @@
 import { writeYamlFile, mkdir } from '#shared/fs'
 // Default hooks
-import { defaultRecreateServiceHook, defaultRestartServiceHook } from './index.mjs'
+import { defaultRecreateServiceHook, defaultRestartServiceHook } from './lifecycle-hooks.mjs'
 // log & utils
 import { log, utils } from '../utils.mjs'
 

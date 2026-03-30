@@ -2,7 +2,7 @@ import { mkdir } from '#shared/fs'
 import { testUrl } from '#shared/network'
 import { attempt } from '#shared/utils'
 import { ensureServiceCertificate } from '#lib/tls'
-import { defaultRecreateServiceHook, defaultRestartServiceHook } from './index.mjs'
+import { defaultRecreateServiceHook, defaultRestartServiceHook } from './lifecycle-hooks.mjs'
 import { log, utils } from '../utils.mjs'
 
 /**

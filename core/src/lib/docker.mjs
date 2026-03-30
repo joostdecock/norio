@@ -681,3 +681,36 @@ function dockerStateToServiceState(ds) {
 export function serviceContainerImageFromConfig(config) {
   return config.container.image + (config.container.tag ? `:${config.container.tag}` : '')
 }
+
+/**
+ * Ensures the morio network exists, and the container is attached to it
+ *
+ * @param {string} network = The name of the network to ensure
+ * @param {string} service = The name of the service/container to attach to the network
+ * @param {object} endpointConfig = The endpointConfig to attach to the network (see Docker API)
+ * @param {bool} exclusive = Whether or not to disconnect the service's container from all other networks
+ * @return {bool} ok = Whether or not the service was started
+ */
+export async function ensureMorioNetwork(
+  networkName = 'morionet',
+  service = 'core',
+  endpointConfig = {}
+) {
+  /*
+   * Create Docker network
+   */
+  const network = await createDockerNetwork(networkName)
+
+  /*
+   * Attach to Docker network
+   */
+  if (network) await attachToDockerNetwork(service, network, endpointConfig)
+}
+
+export function isContainerRunning(serviceName, instanceName = false) {
+  const details = utils.getServiceState(serviceName, instanceName)
+
+  return typeof details.state === 'string' && details.state.toLowerCase() === 'running'
+    ? true
+    : false
+}

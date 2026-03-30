@@ -1,7 +1,7 @@
 import { writeJsonFile, chown, mkdir } from '#shared/fs'
 import { ensureServiceCertificate } from '#lib/tls'
 // Default hooks
-import { defaultRecreateServiceHook, defaultRestartServiceHook } from './index.mjs'
+import { defaultRecreateServiceHook, defaultRestartServiceHook } from './lifecycle-hooks.mjs'
 // log & utils
 import { log, utils } from '../utils.mjs'
 

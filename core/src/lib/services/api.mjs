@@ -4,7 +4,7 @@ import { testUrl } from '#shared/network'
 import { attempt } from '#shared/utils'
 import { ensureServiceCertificate } from '#lib/tls'
 // Default hooks
-import { defaultRestartServiceHook, defaultRecreateServiceHook } from './index.mjs'
+import { defaultRestartServiceHook, defaultRecreateServiceHook } from './lifecycle-hooks.mjs'
 
 /**
  * Service object holds the various lifecycle methods

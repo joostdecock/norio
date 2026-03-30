@@ -13,7 +13,7 @@ import { ensureServiceCertificate } from '#lib/tls'
 import { execContainerCommand } from '#lib/docker'
 import { testUrl, restClient } from '#shared/network'
 // Default hooks
-import { defaultRecreateServiceHook, defaultRestartServiceHook } from './index.mjs'
+import { defaultRecreateServiceHook, defaultRestartServiceHook } from './lifecycle-hooks.mjs'
 // log & utils
 import { log, utils } from '../utils.mjs'
 

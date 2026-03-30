@@ -1,7 +1,7 @@
 import { writeFile } from '#shared/fs'
 import { hash } from '#shared/crypto'
 // Default hooks
-import { defaultRecreateServiceHook, defaultRestartServiceHook } from './index.mjs'
+import { defaultRecreateServiceHook, defaultRestartServiceHook } from './lifecycle-hooks.mjs'
 // log & utils
 import { log, utils } from '../utils.mjs'
 

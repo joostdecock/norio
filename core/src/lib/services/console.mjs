@@ -1,7 +1,7 @@
 import { ensureServiceCertificate } from '#lib/tls'
 import { writeYamlFile } from '#shared/fs'
 // Default hooks
-import { defaultRecreateServiceHook, defaultRestartServiceHook } from './index.mjs'
+import { defaultRecreateServiceHook, defaultRestartServiceHook } from './lifecycle-hooks.mjs'
 import { testUrl } from '#shared/network'
 // log & utils
 import { utils } from '../utils.mjs'

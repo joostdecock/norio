@@ -132,7 +132,7 @@ utils.getCacheHit = (key) => {
  */
 utils.getCacheNode = () => {
   if (utils.isEphemeral()) return false
-  if (utils.getFlag('ENFORCE_SERVICE_CACHE') || isTapWanted()) {
+  if (utils.getFlag('ENFORCE_SERVICE_CACHE') || isTapWanted(utils)) {
     /*
      * We need a cache service, but where do we run it?
      * Do we have a specific cache node in the settings?
@@ -1452,7 +1452,7 @@ utils.sendErrorResponse = (res, template, url = false, extraData = {}) => {
  * Unwrap a secret
  */
 utils.unwrapSecret = async (key, val) => {
-  if (val?.vault) return await vaultGetSecret(key, val.vault)
+  if (val?.vault) return await vaultGetSecret(key, val.vault, utils)
   if (utils.isEncrypted(val)) return utils.decrypt(val)
 
   return val

@@ -4,7 +4,8 @@ import { attempt, cloneAsPojo } from '#shared/utils'
 import { serviceCodes } from '#shared/errors'
 import { serviceOrder, ephemeralServiceOrder } from '#config'
 // Core imports
-import { ensureMorioNetwork, runHook } from './services/index.mjs'
+import { ensureMorioNetwork } from './docker.mjs'
+import { runHook } from './services/lifecycle-hooks.mjs'
 import { isBrokerLeading } from './services/broker.mjs'
 import { log, utils } from './utils.mjs'
 import {
@@ -723,7 +724,9 @@ async function inviteClusterNodeAttempt(remote) {
    * is what is written to disk.
    */
   if (!utils.getSettingsSerial())
-    log.error('No settings serial found. This is unexpected and may impact cluster formation. Will try anyway.')
+    log.error(
+      'No settings serial found. This is unexpected and may impact cluster formation. Will try anyway.'
+    )
   const clusterData = await loadClusterDataFromDisk()
 
   const result = await testUrl(`https://${remote}/-/core/cluster/join`, {
@@ -795,7 +798,9 @@ export async function pullClusterData(remote) {
      * from reaching this point.
      */
     if (!validDataWithChecksum(result)) {
-      log.warn(`Sync response checksum mismatch from ${remote} — data may be a key rotation or tampered; proceeding with caution`)
+      log.warn(
+        `Sync response checksum mismatch from ${remote} — data may be a key rotation or tampered; proceeding with caution`
+      )
     }
 
     const incomingKeysSerial = Number(result.data.keys_serial)

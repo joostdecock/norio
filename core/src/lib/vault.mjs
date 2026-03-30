@@ -1,4 +1,3 @@
-import { utils } from './utils.mjs'
 import { generateJwt } from '#shared/crypto'
 import axios from 'axios'
 
@@ -9,9 +8,9 @@ import axios from 'axios'
  * So, this minimal implementation will do the trick.
  */
 
-export async function vaultGetSecret(key, vault) {
-  const vconf = getVaultConfig(key, vault)
-  const token = await getVaultToken(vconf)
+export async function vaultGetSecret(key, vault, utils) {
+  const vconf = getVaultConfig(key, vault, utils)
+  const token = await getVaultToken(vconf, utils)
   const secret = await getVaultSecret(vconf, token)
 
   return secret ? secret : false
@@ -30,7 +29,7 @@ async function getVaultSecret(vconf, token) {
   return result?.data?.data?.data?.[vconf.key] ? result.data.data.data[vconf.key] : false
 }
 
-async function getVaultToken(vconf) {
+async function getVaultToken(vconf, utils) {
   /*
    * Generate JSON Web Token
    */
@@ -67,7 +66,7 @@ async function getVaultToken(vconf) {
   return result?.data?.auth?.client_token ? result.data.auth.client_token : false
 }
 
-function getVaultConfig(key, vault) {
+function getVaultConfig(key, vault, utils) {
   const defaults = {
     role: 'morio',
     jwt_auth_path: 'morio',

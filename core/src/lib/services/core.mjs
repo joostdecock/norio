@@ -7,8 +7,6 @@ import { cloneAsPojo } from '#shared/utils'
 import { encryptionMethods, hash } from '#shared/crypto'
 // Used for templating the settings
 import mustache from 'mustache'
-// Default hooks & netork handler
-import { ensureMorioService } from './index.mjs'
 // Cluster code
 import { ensureMorioCluster } from '#lib/cluster'
 // log & utils
@@ -17,13 +15,32 @@ import { log, utils } from '../utils.mjs'
 import { uuid } from '#shared/crypto'
 // Traefic config
 import { ensureTraefikDynamicConfiguration } from './proxy.mjs'
-// Load core config
-import { resolveServiceConfiguration } from '#config'
 // Docker
 import { forceUpdateRunningServicesState } from '../docker.mjs'
 // DB & KV clients
 import { createDbClient } from '#shared/db'
 import { createKvClient } from '#shared/kv'
+// Hook runner
+import { runHook } from './lifecycle-hooks.mjs'
+// Dependencies
+import {
+  resolveServiceConfiguration,
+  servicesToAwait,
+  serviceOrder,
+  ephemeralServiceOrder,
+} from '#config'
+// Docker
+import {
+  docker,
+  createDockerContainer,
+  isContainerRunning,
+  runDockerApiCommand,
+  runContainerApiCommand,
+  generateContainerConfig,
+  updateRunningServicesState,
+  stopService,
+  serviceContainerImageFromConfig,
+} from '#lib/docker'
 
 const STATE_FILE = '/etc/morio/morio.state.json'
 
@@ -207,23 +224,25 @@ export const service = {
 
 /*
  * Read the settings serial from the state file
+ * FIXME: Unused
  */
-async function getSettingsSerial(updateState = true) {
-  const state = await readStateFile()
-  const serial = state.settings_serial || false
-  if (updateState) utils.setSettingsSerial(serial)
-  return serial
-}
+//async function getSettingsSerial(updateState = true) {
+//  const state = await readStateFile()
+//  const serial = state.settings_serial || false
+//  if (updateState) utils.setSettingsSerial(serial)
+//  return serial
+//}
 
 /*
  * Read the keys serial from the state file
+ * FIXME: Unused
  */
-async function getKeysSerial(updateState = true) {
-  const state = await readStateFile()
-  const serial = state.keys_serial || false
-  if (updateState) utils.setKeysSerial(serial)
-  return serial
-}
+//async function getKeysSerial(updateState = true) {
+//  const state = await readStateFile()
+//  const serial = state.keys_serial || false
+//  if (updateState) utils.setKeysSerial(serial)
+//  return serial
+//}
 
 /*
  * Find the most recent subca serial file that exists on disk.
@@ -287,7 +306,9 @@ async function migrateSettingsFilesIfNeeded() {
     })
   }
 
-  log.info('Migration to new settings format complete. Legacy timestamped files can be removed manually.')
+  log.info(
+    'Migration to new settings format complete. Legacy timestamped files can be removed manually.'
+  )
 }
 
 /**
@@ -543,4 +564,350 @@ export async function writeSettingsData(settings, serial) {
   }
 
   return result
+}
+
+/**
+ * Ensures a morio service is up (starts it when needed)
+ *
+ * @param {string} service = The service name
+ * @param {object} hookParams = Optional props to pass to the lifecycle hooks
+ * @return {bool} ok = Whether or not the service was started
+ */
+export async function ensureMorioService(serviceName, hookParams = {}) {
+  /*
+   * Start by generating the morio service config, and store it
+   * Note: The Docker config will be generated after the preCreate lifecycle hook
+   */
+  const serviceConfig = resolveServiceConfiguration(serviceName, { utils, hookParams })
+
+  /*
+   * We store this config here in memory so it's available in all lifecycle hooks.
+   *
+   * Note that calling
+   *   utils.setMorioServiceConfig(serviceName, serviceConfig)
+   * will handle multi-instance configurations for us so that calling
+   *   getMorioServiceConfig(serviceName, instanceName)
+   * will return only the instance config for multi-instance services
+   */
+  utils.setMorioServiceConfig(serviceName, serviceConfig)
+
+  /*
+   * Multi-instance services have multiInstance set on their config, so we check here.
+   */
+  if (serviceConfig.multiInstance) {
+    const promises = []
+    for (const instanceName of Object.keys(serviceConfig.instances)) {
+      promises.push(await ensureMorioServiceInstance(serviceName, instanceName, hookParams))
+    }
+
+    return Promise.all(promises)
+  } else return await ensureMorioServiceInstance(serviceName, false, hookParams)
+}
+
+/**
+ * Ensures a morio service instance is up (starts it when needed)
+ *
+ * @param {string} serviceName = The service name
+ * @param {string|false} instanceName = The service instance name, or false of it is not a multi-instance service
+ * @param {object} hookParams = Optional props to pass to the lifecycle hooks
+ * @return {bool} ok = Whether or not the service was started
+ */
+export async function ensureMorioServiceInstance(
+  serviceName,
+  instanceName = false,
+  hookParams = {}
+) {
+  const instanceServiceName = utils.instanceServiceName(serviceName, instanceName)
+  /*
+   * If the service is not wanted, yet running, stop it
+   */
+  const wanted = await runHook('wanted', serviceName, { ...hookParams, instanceName })
+  // Keep this in memory for healthchecks
+  utils.setServiceWantedState(instanceServiceName, wanted)
+  if (!wanted) {
+    const running = isContainerRunning(serviceName, instanceName)
+    /*
+     * Stopping services can take a long time.
+     * No need to wait for that, we can continue with other services.
+     * So we're letting this run its course async, rather than waiting for it.
+     */
+    if (running) {
+      log.debug(`[${instanceServiceName}] Service is running, but not wanted. Shutting down...`)
+      stopMorioService(serviceName, instanceName).then((result) => {
+        if (result[0] === true)
+          log.debug(`[${instanceServiceName}] Stopped service as it is no longer wanted`)
+        else
+          log.warn(`[${instanceServiceName}] Unexpected result when attempting to stop the service`)
+      })
+    }
+
+    // Not wanted, return early
+    return true
+  }
+
+  /*
+   * Does the service need to be recreated?
+   */
+  const recreate = await shouldServiceBeRecreated(serviceName, { ...hookParams, instanceName })
+
+  if (recreate) {
+    log.debug(`[${instanceServiceName}] Updating container`)
+    /*
+     * Run precreate lifecycle hook
+     */
+    await runHook('precreate', serviceName, { ...hookParams, instanceName })
+  }
+
+  /*
+   * Generate docker service config
+   */
+  utils.setDockerServiceConfig(
+    serviceName,
+    instanceName,
+    generateContainerConfig(serviceName, instanceName)
+  )
+
+  /*
+   * Recreate the service if needed
+   */
+  const serviceId = recreate ? await createMorioService(serviceName, instanceName) : false
+
+  /*
+   * (Re)start the service (if needed)
+   */
+  const restart = await shouldServiceBeRestarted(serviceName, {
+    ...hookParams,
+    recreate,
+    instanceName,
+  })
+  if (restart) {
+    log.debug(`[${instanceServiceName}] Restarting service`)
+    /*
+     * Run preStart lifecycle hook
+     */
+    await runHook('prestart', serviceName, { ...hookParams, recreate, instanceName })
+
+    /*
+     * (Re)Start the service
+     */
+    await restartMorioService(instanceServiceName, serviceId)
+
+    /*
+     * Run postStart lifecycle hook
+     */
+    await runHook('poststart', serviceName, { ...hookParams, recreate, instanceName })
+  }
+
+  /*
+   * Last but not least, always run the reload lifecycle hook
+   */
+  return await runHook('reload', serviceName, { ...hookParams, recreate, instanceName })
+}
+
+/**
+ * Determines whether a morio service should be restarted
+ *
+ * @param {string} sercice = The name of the service
+ * @param {object} hookParams - Optional parameters to pass to the lifecycle hook
+ */
+async function shouldServiceBeRestarted(serviceName, hookParams) {
+  /*
+   * Defer to the restart lifecycle hook
+   */
+  return await runHook('restart', serviceName, hookParams)
+}
+
+async function stopMorioService(serviceName, instanceName = false) {
+  const instanceServiceName = utils.instanceServiceName(serviceName, instanceName)
+  await runHook('prestop', serviceName, { instanceName })
+  log.debug(`[${instanceServiceName}] Stopping service`)
+  const result = await stopService(serviceName, instanceName)
+  await runHook('poststop', serviceName, { instanceName })
+
+  return result
+}
+
+/**
+ * (re)Starts a morio service
+ *
+ * @param {string} instanceServiceName = The (instance) service name
+ * @param {string} containerId = The ID of the container object
+ * @return {bool} ok = Whether or not the service was started
+ */
+export async function restartMorioService(instanceServiceName, id) {
+  const [ok, err] = await runContainerApiCommand(id, 'restart')
+  if (ok) log.info(`Service started: ${instanceServiceName}`)
+  else log.warn(err, `Failed to start service: ${instanceServiceName}`)
+
+  return ok
+}
+
+/**
+ * Determines whether a morio service container should be recreated
+ *
+ * @param {string} sercice = The name of the service
+ * @param {object} hookParams - Optional props to pass to the lifecycle hook
+ */
+async function shouldServiceBeRecreated(serviceName, hookParams = { instanceName: false }) {
+  const instanceServiceName = utils.instanceServiceName(serviceName, hookParams.instanceName)
+  /*
+   * Never recreate core from within core as the container will be destroyed
+   * and then core will exit before it can recreate itself.
+   */
+  if (serviceName === 'core') return false
+
+  /*
+   * Always recreate if the service is not ok
+   */
+  const running = isContainerRunning(serviceName, hookParams.instanceName)
+  if (!running) {
+    log.debug(`[${instanceServiceName}] Service is not running. Recreating service`)
+    return true
+  }
+
+  const container = utils.getServiceState(serviceName, hookParams.instanceName)
+
+  /*
+   * Always recreate if the container image is different
+   */
+  const imgs = {
+    current: container?.image,
+    next: serviceContainerImageFromConfig(
+      utils.getMorioServiceConfig(serviceName, hookParams.instanceName)
+    ),
+  }
+  if (imgs.next !== imgs.current) {
+    if (imgs.current !== false)
+      log.debug(
+        `[${instanceServiceName}] Container image changed from ${imgs.current} to ${imgs.next}`
+      )
+    return true
+  }
+
+  /*
+   * Always recreate if the service configuration has changed
+   */
+  // TODO
+
+  /*
+   * After from basic check, defer to the recreate lifecycle hook
+   */
+  const recreate = await runHook('recreate', serviceName, hookParams)
+
+  return recreate
+}
+
+/**
+ * Creates a container for a morio service
+ *
+ * @param {string} serviceName = Name of the service
+ * @param {string} instanceName = Name of the service instance
+ * @returm {object|bool} options - The id of the created container/service or false if no container/service could be created
+ */
+async function createMorioService(serviceName, instanceName = false) {
+  const instanceServiceName = utils.instanceServiceName(serviceName, instanceName)
+  /*
+   * Save us some typing
+   */
+  const config = utils.getDockerServiceConfig(serviceName, instanceName)
+
+  /*
+   * For Docker, it's unlikely, but possible that we need to pull this image first
+   */
+  const [ok, list] = await runDockerApiCommand('listImages')
+  if (!ok) log.warn(`Unable to load list of docker images`)
+  if (
+    list.filter((img) => Array.isArray(img.RepoTags) && img.RepoTags.includes(config.Image))
+      .length < 1
+  ) {
+    log.warn(
+      `[${instanceServiceName}] Image ${config.Image} is not available on disk. Attempting pull.`
+    )
+
+    return new Promise((resolve) => {
+      docker.pull(config.Image, (err, stream) => {
+        async function onFinished() {
+          log.debug(`[${instanceServiceName}] Image pulled: ${config.Image}`)
+          const id = await createDockerContainer(instanceServiceName, config)
+          resolve(id)
+        }
+        if (stream) docker.modem.followProgress(stream, onFinished)
+      })
+    })
+  } else return await createDockerContainer(instanceServiceName, config)
+}
+
+/**
+ * Ensures morio services are up
+ *
+ * @param {array} services = A list of services that should be up
+ * @param {object} hookParams - Optional data to pass to lifecyle hooks
+ */
+export async function startMorio(hookParams = {}) {
+  /*
+   * Run beforeall lifecycle hook on the core service
+   */
+  const go = await runHook('beforeall', 'core', hookParams)
+
+  /*
+   * If we can't figure out how to start, don't
+   */
+  if (!go) {
+    log.fatal('The beforeall hook did return an error. Cannot start Morio. Please escalate this.')
+    return
+  }
+
+  /*
+   * Log version and environment
+   */
+  log.info(`This is Morio version ${utils.getVersion()}`)
+
+  /*
+   * Log mount locations, useful for debugging
+   */
+  if (!utils.isProduction()) {
+    for (const mount of [
+      'MORIO_CONFIG_ROOT',
+      'MORIO_DATA_ROOT',
+      'MORIO_LOGS_ROOT',
+      'MORIO_DOCKER_SOCKET',
+    ])
+      log.debug(`Mount ${mount} = ${utils.getPreset(mount)}`)
+  }
+
+  /*
+   * Save info on what's running once so lifecycle hooks don't all have to
+   */
+  await updateRunningServicesState()
+
+  /*
+   * Before we create services, let's populate the Docker cache for a speed boost
+   */
+  await runDockerApiCommand('listImages')
+
+  /*
+   * Create services, awaiting those that need to be waited for
+   * and handling the others in parallel
+   */
+  const promises = []
+  /*
+   * Services that we need to await have an await property set
+   */
+  for (const service of utils.isEphemeral() ? ephemeralServiceOrder : serviceOrder) {
+    if (servicesToAwait.includes(service)) {
+      /*
+       * Wait for service to come up before we continue
+       */
+      log.debug(`[${service}] Will wait for this service to start`)
+      await ensureMorioService(service, hookParams)
+    } else {
+      /*
+       * Or handle it in parallel
+       */
+      log.trace(`[${service}] Will start this service, but not wait for it`)
+      promises.push(ensureMorioService(service, hookParams))
+    }
+  }
+
+  return await Promise.all(promises)
 }

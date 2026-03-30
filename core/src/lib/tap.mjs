@@ -1,6 +1,3 @@
-// Load utils
-import { utils } from './utils.mjs'
-
 /**
  * Helper method to determine whether the tap service is wanted
  *
@@ -8,7 +5,7 @@ import { utils } from './utils.mjs'
  *
  * @return {bool} wanted - True if wanted, false if not
  */
-export function isTapWanted() {
+export function isTapWanted(utils) {
   const globs = utils.getSettings('preseed.processors', [])
 
   return !Array.isArray(globs) || globs.length < 1 ? false : true

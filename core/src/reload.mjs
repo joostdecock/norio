@@ -1,11 +1,11 @@
 // Start Morio method
-import { startMorio } from './lib/services/index.mjs'
+import { startMorio } from './lib/services/core.mjs'
 // reloadApi method
 import { reloadApi } from './lib/services/api.mjs'
 // Load the logger and utils
 import { log, utils } from './lib/utils.mjs'
-import { updateClusterState } from './lib/cluster.mjs'
 import { refreshAllowedIps } from './middleware.mjs'
+import { updateClusterState } from './lib/cluster.mjs'
 
 /*
  * This method allows core to dynamically reload its

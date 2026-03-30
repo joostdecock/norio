@@ -5,7 +5,7 @@ import { attempt } from '#shared/utils'
 import { testUrl } from '#shared/network'
 import { resolveServiceConfiguration } from '#config'
 // Default hooks
-import { defaultRecreateServiceHook, defaultRestartServiceHook } from './index.mjs'
+import { defaultRecreateServiceHook, defaultRestartServiceHook } from './lifecycle-hooks.mjs'
 // log & utils
 import { log, utils } from '../utils.mjs'
 

@@ -2,7 +2,7 @@ import { ensureServiceCertificate } from '#lib/tls'
 import { utils, log } from '../utils.mjs'
 import { cp, chown, mkdir, readFile, writeFile } from '#shared/fs'
 // Default hooks
-import { defaultRestartServiceHook, defaultRecreateServiceHook } from './index.mjs'
+import { defaultRestartServiceHook, defaultRecreateServiceHook } from './lifecycle-hooks.mjs'
 
 /**
  * Service object holds the various lifecycle methods
