@@ -3,15 +3,9 @@
 > ##### Morio is currently early-access alpha code.
 >
 > We are building this in the open, so feel free to look around,
-> try it out, or [leave feedback](https://github.com/certeu/morio/discussions).
+> try it out, or [leave feedback](https://codeberg.org/certeu/morio/issues).
 >
 > That being said, you probably don't want to run this in production yet.
-
-<p align='center'><a 
-  href="https://deepscan.io/dashboard#view=project&tid=24001&pid=27249&bid=869644"
-  ><img src="https://deepscan.io/api/teams/24001/projects/27249/branches/869644/badge/grade.svg" 
-  alt="DeepScan grade"
-  ></a></p>
 
 # Morio
 
@@ -123,7 +117,7 @@ The `ui` folder holds that web interface.
 First clone this repository:
 
 ```
-git clone git@github.com:certeu/morio.git
+git clone git@codeberg.org:certeu/morio.git
 ```
 
 Then, enter the newly created `morio` folder and run the kickstart script:
@@ -173,13 +167,13 @@ nvm install lts/iron
 Via SSH:
 
 ```
-git clone git@github.com:certeu/morio.git
+git clone git@codeberg.org:certeu/morio.git
 ```
 
 Or via HTTPS:
 
 ```
-git clone https://github.com/centeu/morio.git
+git clone https://codeberg.org/centeu/morio.git
 ```
 
 ### Run kickstart
