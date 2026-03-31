@@ -150,7 +150,14 @@ function getDatasetName(topic = false, data = {}) {
 }
 
 /*
+ * Processor lookup cache
+ * See getProcessors() below
+ */
+const processorCache = new Map()
+
+/*
  * This function will return the stream processors for a given topic/module/dataset
+ * Since we need this on every message, we leverage a cache for this lookup
  *
  * @param {string} topic - The name of the topic
  * @param {string} module - The name of the module
@@ -158,6 +165,11 @@ function getDatasetName(topic = false, data = {}) {
  * @return {Array} processors - The stream processors to run
  */
 function getProcessors(topic = false, module = '*', dataset = '*') {
+  // Try cache first
+  const key = `${topic}::${module}::${dataset}`
+  if (processorCache.has(key)) return processorCache.get(key)
+
+  // No cache hit, perform lookup
   const matches = []
   matches.push(...(processors[topic]?.[module]?.[dataset] || []))
   matches.push(...(processors[topic]?.[module]?.['*'] || []))
@@ -165,5 +177,10 @@ function getProcessors(topic = false, module = '*', dataset = '*') {
   matches.push(...(processors[topic]?.['*']?.['*'] || []))
 
   // Weed out double entries in the processor list
-  return [...new Set(matches.filter((m) => typeof m.handler === 'function'))]
+  const result = [...new Set(matches.filter((m) => typeof m.handler === 'function'))]
+
+  // Update cache, then return result
+  processorCache.set(key, result)
+
+  return result
 }
