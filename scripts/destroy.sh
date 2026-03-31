@@ -2,24 +2,20 @@
 # Sounce config variables
 source config/cli.sh
 
-docker rm -fv \
-  morio-core \
-  morio-api \
-  morio-ui \
-  morio-proxy \
-  morio-ca \
-  morio-broker \
-  morio-console \
-  morio-connector \
-  morio-db \
-  morio-ldap \
-  morio-watcher \
-  morio-web \
-  morio-tap \
-  morio-cache \
-  ldap \
-  2> /dev/null
-docker network rm morionet
+echo "Removing all morio containers..."
+# Get all container names starting with morio-
+CONTAINERS=$(docker ps -a --filter "name=morio-*" --format "{{.Names}}")
+if [ -z "$CONTAINERS" ]; then
+  echo "No morio containers found to stop."
+else
+  for CONTAINER in $CONTAINERS; do
+    echo "Stopping $CONTAINER..."
+    docker rm -f "$CONTAINER"
+  done
+  echo "All morio containers have been removed."
+fi
+
+#docker network rm morionet
 sudo rm -rf ${MORIO_GIT_ROOT}/data/* &> /dev/null
 # Also remove auto-generated files
 rm -f ${MORIO_GIT_ROOT}/clients/linux/etc/morio/audit/config-template.yml &> /dev/null
