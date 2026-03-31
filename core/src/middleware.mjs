@@ -59,8 +59,13 @@ const reloadRoutes = ['GET:/status']
  * /reload is exempt from Layer 2 — it is how the API gets the secret
  * in the first place, so it can only be protected by Layer 1.
  */
-export function internalOnly(req, res, next) {
+export async function internalOnly(req, res, next) {
   const ip = utils.getIpFromRequest(req)
+  /*
+   * At initial startup, the list of allowed IPs will be emtpy.
+   * So, we refresh the list of it is empty
+   */
+  if (Object.keys(allowedIps).length < 1) await refreshAllowedIps()
   if (!allowedIps.has(ip)) {
     log.warn(`Blocked request to internal-only route ${req.method} ${req.url} from ${ip}`)
     return res.status(403).send({ error: 'Forbidden' }).end()
