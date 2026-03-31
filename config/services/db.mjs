@@ -8,7 +8,7 @@ export const pullConfig = {
   // Image to run
   image: 'rqlite/rqlite',
   // Image tag (version) to run
-  tag: '8.43.4',
+  tag: '9.4.5',
 }
 
 /*
@@ -270,7 +270,7 @@ export const resolveServiceConfiguration = ({ utils }) => {
         provider_id TEXT NOT NULL,
         verifier TEXT NOT NULL,
         role TEXT,
-        created_at DATETIME NOT NULL DEFAULT (datetime('now'))
+        created_at DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP)
       )`,
     },
   }
