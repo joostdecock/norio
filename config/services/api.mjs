@@ -20,6 +20,22 @@ export const resolveServiceConfiguration = ({ utils }) => {
   }
 
   /*
+   * Middleware that's always active
+   * The order in which middleware is loaded matters.
+   * Prefix shoud go first, auth last.
+   */
+  const middleware = [
+    'api-prefix@file',
+    'api-service-header@file',
+    'api-auth@file',
+  ]
+  /*
+   * Middleware that is not active in ephemeral mode
+   * Stripping headers should go first
+   */
+  if (!utils.isEphemeral()) middleware.unshift('strip-auth-headers@file')
+
+  /*
    * Traefik (proxy) configuration for the API service
    */
   const traefik = {
@@ -58,14 +74,8 @@ export const resolveServiceConfiguration = ({ utils }) => {
       .set('http.middlewares.ccdb-auth.forwardAuth.authResponseHeadersRegex', `^X-Morio-`)
       /*
        * Add middleware to router
-       * The order in which middleware is loaded matters. Prefix shoud go first, auth last.
        */
-      .set('http.routers.api.middlewares', [
-        'strip-auth-headers@file',
-        'api-prefix@file',
-        'api-service-header@file',
-        'api-auth@file',
-      ]),
+      .set('http.routers.api.middlewares', middleware)
   }
   if (utils.getSettings) {
     const cors = utils.getSettings('api.cors', false)
