@@ -7,6 +7,7 @@ import { errors } from '../errors.mjs'
 import { loadAllPresets } from '#config'
 import { validate as validateMethod } from '../schema.mjs'
 import { vaultGetSecret } from './vault.mjs'
+import { loadServiceLifecycleHooks } from './services/index.mjs'
 // Wanted helper from Tap
 import { isTapWanted } from './tap.mjs'
 
@@ -1507,3 +1508,10 @@ utils.getIpFromRequest = (req) => {
   const addr = req.socket?.remoteAddress || ''
   return addr.startsWith('::ffff:') ? addr.slice(7) : addr
 }
+
+/*
+ * Now that our utils object is ready, there's one thing missing
+ * and that is the various service lifecycle hooks. So we add
+ * those here
+ */
+loadServiceLifecycleHooks(utils)

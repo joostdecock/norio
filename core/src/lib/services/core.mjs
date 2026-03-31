@@ -761,7 +761,7 @@ async function shouldServiceBeRecreated(serviceName, hookParams = { instanceName
    */
   const running = isContainerRunning(serviceName, hookParams.instanceName)
   if (!running) {
-    log.debug(`[${instanceServiceName}] Service is not running. Recreating service`)
+    log.debug(`[${instanceServiceName}] Service is not running. Creating service`)
     return true
   }
 

@@ -14,8 +14,6 @@ import { service as snmpproxyService } from './snmpproxy.mjs'
 import { service as snmptrapsService } from './snmptraps.mjs'
 import { service as tapService } from './tap.mjs'
 import { service as watcherService } from './watcher.mjs'
-// utils
-import { utils } from '../utils.mjs'
 
 /**
  * This object holds all services, where each service has some
@@ -41,8 +39,10 @@ const services = {
 }
 
 /*
- * Add the service hooks to utils
+ * This adds the service lifecycle hooks to the utils object passed in
  */
-for (const [serviceName, service] of Object.entries(services)) {
-  utils.setHooks(serviceName, service.hooks)
+export function loadServiceLifecycleHooks(utils) {
+  for (const [serviceName, service] of Object.entries(services)) {
+    utils.setHooks(serviceName, service.hooks)
+  }
 }
