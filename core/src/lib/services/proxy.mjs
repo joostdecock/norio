@@ -93,8 +93,16 @@ export const service = {
         log.debug('Proxy: Custom entrypoint exists, no action needed')
       } else {
         log.debug('Proxy: Creating custom entrypoint')
-        await mkdir('/etc/morio/proxy')
-        await writeFile(file, utils.getMorioServiceConfig('proxy').entrypoint, log, 0o755)
+        try {
+          await mkdir('/etc/morio/proxy')
+        } catch (err) {
+          log.error(`Failed to create /etc/morio/proxy folder: ${err.message}`)
+        }
+        try {
+          await writeFile(file, utils.getMorioServiceConfig('proxy').entrypoint, log, 0o755)
+        } catch (err) {
+          log.error(`Failed to write ${file}: ${err.message}`)
+        }
       }
 
       /*
