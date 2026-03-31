@@ -42,103 +42,6 @@ export default function (api) {
   const shared = { tags: ['clients'] }
   api.tag('clients', `Endpoints to centrally manage Morio's clients.${clientMsg}`)
 
-  api.get('/clients/cmd/{id}', {
-    ...shared,
-    security,
-    operationId: 'cmd-info',
-    summary: `Command info`,
-    description: `Gets info about a client command`,
-    parameters: [
-      {
-        in: 'path',
-        name: `id`,
-        schema: j2s(Joi.number().required().description('The client command ID')).swagger,
-        required: true,
-        description: `The client command ID`,
-      },
-    ],
-    responses: {
-      200: {
-        desc: 'The info about the client command',
-        content: {
-          'application/json': {
-            schema: j2s(
-              Joi.object({
-                id: Joi.number(),
-                clients: Joi.array().items(Joi.string()),
-                created_at: Joi.string(),
-              })
-            ).swagger,
-            example: {
-              id: 12,
-              clients: ['ee623dd1-39d7-4b73-8cdb-3ac422817adc'],
-              created_at: '2025-03-14T14:42:23.569Z',
-            },
-          },
-        },
-      },
-      ...errorResponses([
-        `morio.api.authentication.required`,
-        `morio.api.ratelimit.exceeded`,
-        `morio.api.internal.error`,
-      ]),
-    },
-  })
-
-  api.get('/clients/cmdstatus/{id}', {
-    ...shared,
-    security,
-    operationId: 'cmd-status',
-    summary: `Command status`,
-    description: `Gets status updates for a client command`,
-    parameters: [
-      {
-        in: 'path',
-        name: `id`,
-        schema: j2s(Joi.number().required().description('The client command ID')).swagger,
-        required: true,
-        description: `The client command ID`,
-      },
-    ],
-    responses: {
-      200: {
-        desc: 'The status updates for a client command',
-        content: {
-          'application/json': {
-            schema: j2s(
-              Joi.object({
-                id: Joi.number(),
-                clients: Joi.array().items(Joi.string()),
-                created_at: Joi.string(),
-              })
-            ).swagger,
-            example: [
-              {
-                id: 32,
-                host: 'ee623dd1-39d7-4b73-8cdb-3ac422817adc',
-                cid: 12,
-                created_at: '2025-03-14T14:47:17.87Z',
-                status: 'start',
-              },
-              {
-                id: 33,
-                host: 'ee623dd1-39d7-4b73-8cdb-3ac422817adc',
-                cid: 12,
-                created_at: '2025-03-14T14:47:18.422Z',
-                status: 'done',
-              },
-            ],
-          },
-        },
-      },
-      ...errorResponses([
-        `morio.api.authentication.required`,
-        `morio.api.ratelimit.exceeded`,
-        `morio.api.internal.error`,
-      ]),
-    },
-  })
-
   api.get('/clients/modules', {
     ...shared,
     security,
@@ -397,37 +300,6 @@ ${clientMsg}${joinMsg}
     },
   })
 
-  api.post('/clients/cmdstatus', {
-    ...shared,
-    operationId: 'cmdstatus',
-    summary: `Update command status`,
-    description: `Update the status of a client command.${clientMsg}`,
-    requestBody: {
-      description: 'Info about the status of the client command',
-      required: true,
-      content: {
-        'application/json': {
-          schema: j2s(schema['req.client.commandStatus']).swagger,
-          example: {
-            cluster: examples.req.clientsJoin.cluster,
-            id: 12,
-            status: 'started',
-          },
-        },
-      },
-    },
-    responses: {
-      204: {
-        description: 'No response body',
-      },
-      ...errorResponses([
-        `morio.api.schema.violation`,
-        'morio.api.db.failure',
-        `morio.api.ratelimit.exceeded`,
-        `morio.api.internal.error`,
-      ]),
-    },
-  })
   const acts = ['Enable', 'Disable']
   acts.map((Act) => {
     const act = Act.toLowerCase()
@@ -456,62 +328,6 @@ ${clientMsg}${joinMsg}
         ]),
       },
     })
-  })
-
-  api.put('/clients/cmd/{cmd}', {
-    ...shared,
-    operationId: 'send-command',
-    summary: `Send command`,
-    description: `Sends a command to clients.${clientMsg}`,
-    parameters: [
-      {
-        in: 'path',
-        name: `cmd`,
-        schema: j2s(Joi.string().required().description('The command to send')).swagger,
-        required: true,
-        description: `The command to send. One of:
-- \`pull\`
-- \`push\`
-- \`report\`
-- \`reload\`
-- \`restart\`
-- \`stop\`
-`,
-      },
-    ],
-    requestBody: {
-      description: 'Info about the status of the client command',
-      required: true,
-      content: {
-        'application/json': {
-          schema: j2s(schema['req.client.command']).swagger,
-          example: {
-            clients: ['example.morio.it'],
-          },
-        },
-      },
-    },
-    responses: {
-      200: {
-        description: 'Client command data',
-        content: {
-          'application/json': {
-            schema: j2s(schema['res.client.command']).swagger,
-            example: {
-              command: 'pull',
-              clients: ['example.morio.it'],
-              id: 12,
-            },
-          },
-        },
-      },
-      ...errorResponses([
-        `morio.api.schema.violation`,
-        'morio.api.db.failure',
-        `morio.api.ratelimit.exceeded`,
-        `morio.api.internal.error`,
-      ]),
-    },
   })
 
   api.delete('/clients/{uuid}', {
