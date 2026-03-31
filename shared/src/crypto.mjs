@@ -271,7 +271,7 @@ export function generateCaCertificate(subjectAttributes, issuerAttributes, years
   const keys = forge.pki.rsa.generateKeyPair(4096)
   const cert = forge.pki.createCertificate()
   cert.publicKey = keys.publicKey
-  cert.serialNumber = randomBytes(8).toString('hex')
+  cert.serialNumber = `00${randomBytes(19).toString('hex')}`
   cert.validity.notBefore = new Date()
   cert.validity.notAfter = new Date()
   cert.validity.notAfter.setFullYear(cert.validity.notBefore.getFullYear() + years)
