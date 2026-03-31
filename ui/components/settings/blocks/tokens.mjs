@@ -68,7 +68,7 @@ export const TokenSelect = (props) => {
           Pick a {secrets ? 'secret' : 'variable'}
         </option>
         {Object.keys(allTokens).map((key) => {
-          const val = `{{{ ${key} }}}`
+          const val = `{|{ ${key} }|}`
           return (
             <option key={key} value={val}>
               {key}
