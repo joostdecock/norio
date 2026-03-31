@@ -33,16 +33,23 @@ export function dispatch({ topic, message }, tools, utils) {
    */
   for (const processor of getProcessors(topic, module, dataset)) {
     utils.count(['processors', processor.id])
-    processor.handler({
-      tools,
-      settings: config.tap.settings?.[processor.id] || {},
-      topic,
-      module,
-      dataset,
-      processor,
-      ...parsedMessage,
-      host: tools.extract.hostid(parsedMessage.data),
-    })
+    /*
+     * Do not let an error in a processor derail us
+     */
+    try {
+      processor.handler({
+        tools,
+        settings: config.tap.settings?.[processor.id] || {},
+        topic,
+        module,
+        dataset,
+        processor,
+        ...parsedMessage,
+        host: tools.extract.hostid(parsedMessage.data),
+      })
+    } catch (err) {
+      tools.cache.note(`Error in processor ${processor.id}: ${err.message}`)
+    }
   }
 }
 
