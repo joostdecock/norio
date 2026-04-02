@@ -1,19 +1,14 @@
-import { useCookies } from 'react-cookie'
-import { decodeJwt } from 'lib/utils.mjs'
 import { useApi } from 'hooks/use-api.mjs'
 import { LoadingStatusContext } from 'context/loading-status.mjs'
-import { useContext } from 'react'
+import { useState, useEffect, useContext } from 'react'
 
 export const useAccount = () => {
+  const [account, setAccount] = useState(undefined)
+
   /*
    * API client
    */
   const { api } = useApi()
-
-  /*
-   * Store authentication state in a cookie
-   */
-  const [cookies, setCookie] = useCookies(['morio'])
 
   /*
    * Loading context
@@ -21,41 +16,30 @@ export const useAccount = () => {
   const { setLoadingStatus } = useContext(LoadingStatusContext)
 
   /*
-   * Helper method to set the cookie
-   */
-  const setAccount = (val) =>
-    setCookie('morio', val, {
-      path: '/',
-      maxAge: 3600, // FIXME: Make this longer
-      secure: true,
-      sameSite: 'Strict',
-      httpOnly: false,
-    })
-
-  /*
    * Helper method to log out/end the session
+   * Note that when account is false we are explicitly logged out
+   * Whereas when it is undefined, it means we haven't figured it out yet
    */
-  const logout = () => {
-    console.log('Logging you out')
-    setAccount(null)
-  }
+  const logout = () => setAccount(false)
 
   /*
    * Helper method to renew the token
+   * Which really means to renew the cookie
    */
   const renewToken = async () => {
     setLoadingStatus([true, 'Attempting to renew token'])
     const result = await api.renewToken()
-    if (result[1] === 200 && result[0].jwt) {
-      setAccount(result[0].jwt)
-      setLoadingStatus([true, 'Token renewed', true, true])
-    } else setLoadingStatus([true, `Failed to renew token`, true, false])
+    if (result[1] === 200) setLoadingStatus([true, 'Token renewed', true, true])
+    else setLoadingStatus([true, `Failed to renew token`, true, false])
   }
 
   /*
-   * Decode the token in the cookie
+   * Hit the /whoami endpoint on load
    */
-  const account = decodeJwt(cookies.morio)
+  useEffect(() => {
+    whoIsThis(api, setAccount, logout)
+  }, [api])
+
 
   return {
     account,
@@ -65,9 +49,21 @@ export const useAccount = () => {
     /*
      * Add these for easy access to destructuring
      */
-    provider: account.provider,
-    role: account.role,
-    user: account.user,
-    maxRole: account.maxrole,
+    provider: account?.provider,
+    role: account?.role,
+    user: account?.user,
+    maxRole: account?.maxrole,
+  }
+}
+
+async function whoIsThis(api, setAccount, logout) {
+  let result
+  try {
+    result = await api.whoAmI()
+    if (![200, 304, 429].includes(result[1])) logout()
+    else setAccount(result[0])
+  }
+  catch (err) {
+    console.log(`Failed to check account status: ${err.message}`)
   }
 }

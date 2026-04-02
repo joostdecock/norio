@@ -25,7 +25,7 @@ export const Card = ({
   ...aProps
 }) => {
   const { account } = useAccount()
-  const hasRole = role ? rbac(account.role, role) : true
+  const hasRole = role ? rbac(account?.role, role) : true
 
   return (
     <Link
@@ -46,7 +46,7 @@ export const Card = ({
 
 export const CardButton = ({ desc, Icon = null, width = 'w-72', role = false, ...btnProps }) => {
   const { account } = useAccount()
-  const hasRole = role ? rbac(account.role, role) : true
+  const hasRole = role ? rbac(account?.role, role) : true
   const { pushModal } = useContext(ModalContext)
 
   return (

@@ -1,8 +1,5 @@
 import { AuthLayout } from './layout.mjs'
 import { Login } from './login.mjs'
-import { useApi } from 'hooks/use-api.mjs'
-import { useRouter } from 'next/router'
-import { useEffect, useState } from 'react'
 import { Spinner } from 'components/animations.mjs'
 import { roles } from 'config/roles.mjs'
 
@@ -32,46 +29,7 @@ const checkRole = (role = false, requiredRole = 'user') => {
   return false
 }
 
-const ephemeralUrlList = [
-  '/',
-  '/setup',
-  '/setup/upload',
-  '/setup/preseed',
-  '/setup/subca-wipe',
-  '/setup/subca-complete',
-]
-
-export const AuthWrapper = ({ role = 'user', account, setAccount, children, logout }) => {
-  const [user, setUser] = useState(false)
-  const { api } = useApi()
-  const router = useRouter()
-
-  /*
-   * Avoid hydration errros
-   */
-  useEffect(() => {
-    if (!user) setUser(true)
-    /*
-     * Don't bother if token is invalid
-     */
-    const whoAmI = async () => {
-      const result = await api.whoAmI()
-      if (result[1] !== 200) logout()
-    }
-    const ephemeral = async () => {
-      const result = await api.getStatus()
-      /*
-       * If we are running in ephemeral mode, always load homepage
-       * unless it's one of the allow-listed URLs
-       */
-      if (result[0]?.state?.ephemeral && !ephemeralUrlList.includes(router.pathname))
-        router.push('/')
-    }
-    whoAmI()
-    ephemeral()
-    /* eslint-disable-next-line react-hooks/exhaustive-deps */
-  }, [user])
-
+export const AuthWrapper = ({ role = 'user', account, setAccount, children }) => {
   /*
    * If no role is specified, we default to user.
    * But if role is explictly passed as false, it means authentication is not
@@ -87,7 +45,7 @@ export const AuthWrapper = ({ role = 'user', account, setAccount, children, logo
    * because it feels more polished when there's a very
    * brief loading screen rather than a mere flash
    */
-  if (!user) return <OneMomentPlease />
+  if (account === undefined) return <OneMomentPlease />
 
   /*
    * If the user is not logged in, show login form

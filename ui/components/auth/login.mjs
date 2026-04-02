@@ -109,7 +109,7 @@ export const Login = ({ setAccount, account = false, role = false }) => {
    * it is there we hard-force the login for the MRT only
    */
   let forceMrt = false
-  if (window) {
+  if (typeof window !== 'undefined') {
     const queryParams = new URLSearchParams(window.location.search)
     forceMrt = queryParams.get('force_mrt')
   }

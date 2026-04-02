@@ -80,7 +80,7 @@ export const PageWrapper = ({
           {header && <Header {...{ theme, toggleTheme, page }} />}
           <main className={`bg-base-100 grow ${header ? 'mt-12' : ''}`}>
             {Layout ? (
-              <Layout {...{ title, page }} role={account.role}>
+              <Layout {...{ title, page }} role={account?.role}>
                 {children}
               </Layout>
             ) : (
