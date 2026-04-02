@@ -51,15 +51,15 @@ const OidcLoginPage = (props) => {
               <li className="flex flex-row items-center gap-2">
                 <BoolYesIcon /> Read data from the{' '}
                 <span className="text-warning font-bold">
-                  {account.user}
+                  {account?.user}
                   <small>@</small>
-                  {account.provider}
+                  {account?.provider}
                 </span>{' '}
                 Morio account
               </li>
               <li className="flex flex-row items-center gap-2">
                 <BoolYesIcon /> Act on your behalf, with the{' '}
-                <b className="text-warning">{account.role}</b> role
+                <b className="text-warning">{account?.role}</b> role
               </li>
             </ul>
             <div className="py-4">

@@ -36,11 +36,11 @@ const OidcLoginPage = (props) => {
             <h4 className="px-4">
               You are currently signed in to Morio as{' '}
               <span className="text-warning font-bold">
-                {account.user}
+                {account?.user}
                 <small>@</small>
-                {account.provider}
+                {account?.provider}
               </span>{' '}
-              using the <span className="text-warning font-bold">{account.role}</span> role
+              using the <span className="text-warning font-bold">{account?.role}</span> role
             </h4>
             <ul className="px-4 list list-inside m-4">
               <li className="flex flex-row items-center gap-2 py-1">You can:</li>
