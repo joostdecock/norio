@@ -24,7 +24,6 @@ COPY . .
 
 ## Copy in entrypoint.sh
 COPY ./entrypoint.sh /entrypoint.sh
-COPY ./entrypoint-loader.mjs /entrypoint-loader.mjs
 
 ## This is some advance npm voodoo because we ran into trouble where
 ## npm inside the container was not functioning well. Typically that
