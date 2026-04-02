@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - [api] Only validate connectivity in ephemeral mode
 - [core] Protect internal routes from non-API access
 - [core] Keep serial in state file
+- [db] Upgraded Rqlite from 8.43.4 to 9.4.5
 
 ### Fixed
 
