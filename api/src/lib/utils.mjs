@@ -509,12 +509,18 @@ utils.setOidcPkce = async (id, state, data) => {
   // Prune stale entries (older than 10 minutes) to avoid unbounded growth
   await utils.db.write(`DELETE FROM oidc_pkce WHERE created_at < datetime('now', '-10 minutes')`)
   await utils.db.write(
-    `INSERT OR REPLACE INTO oidc_pkce (state, provider_id, verifier, role) VALUES (:state, :provider_id, :verifier, :role)`,
+    `INSERT OR REPLACE INTO oidc_pkce (
+      state, provider_id, verifier, role, created_at
+    ) VALUES (
+      :state, :provider_id, :verifier, :role, :created_at
+    )`,
     {
       state: String(state),
       provider_id: String(id),
       verifier: String(data.verifier),
       role: data.role ? String(data.role) : null,
+      // See: https://github.com/rqlite/rqlite/issues/2592
+      created_at: new Date().toISOString().replace('T', ' ').substring(0, 19),
     }
   )
   return utils

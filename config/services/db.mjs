@@ -270,7 +270,7 @@ export const resolveServiceConfiguration = ({ utils }) => {
         provider_id TEXT NOT NULL,
         verifier TEXT NOT NULL,
         role TEXT,
-        created_at DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP)
+        created_at DATETIME NOT NULL,
       )`,
     },
   }
