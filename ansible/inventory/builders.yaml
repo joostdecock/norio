@@ -7,7 +7,7 @@ builders:
     # Everything that matters runs on Linux
     linux:
       ansible_host: linux.builder.morio.internal
-      GIT_REF_TO_BUILD: &gitref ansible
+      GIT_REF_TO_BUILD: &gitref develop
 
     # The MacOS client .pkg requires MacOS to build
     macos:
