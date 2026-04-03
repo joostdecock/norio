@@ -271,6 +271,12 @@ tools.cache = {
     // Run ValKey pipeline
     return pipeline.exec((result) => logCacheErrors(result, { in: 'cacheTop', key, data }))
   },
+
+  /**
+   * Attach the Redis/Valkey client so that people can do fancy caching
+   * operations in their stream processors if they want to
+   */
+  ioredis: valkey,
 }
 
 /* ----------------------------------------------------------------------*/
