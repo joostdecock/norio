@@ -614,6 +614,8 @@ export function loadSigmaSeedGlobs(type, settings, report) {
  * @param {object} report - The report object
  */
 export async function sigmaGlobIterator(globs, handler, report) {
+  // Don't just assume we have sigma rule sources
+  if (!Array.isArray(globs)) return
   for (const entry of globs) {
     if (entry.slice(0, 4) === 'git:') {
       const [pattern, repo] = entry.slice(4).split('@')
