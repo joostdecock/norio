@@ -170,6 +170,11 @@ export const service = {
       if (keysData.serial) {
         log.debug(`Found keys with serial ${keysData.serial}`)
         const keys = unsealKeyData(keysData.keys)
+        if (keys) {
+          // TODO: Remove me in version 0.12
+          // We need to write this back to disk, since key data might be legacy encrypted
+          await writeKeyData(keys, keysData.serial)
+        }
         utils.setKeys(keys)
       } else log.error(`Unable to load keys. This is unexpected.`)
 

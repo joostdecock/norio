@@ -532,7 +532,16 @@ export function encryptionMethods(stringKey, salt, logger) {
         throw 'Could not parse encrypted data in decrypt() call'
       }
       if (data.v !== 2 || !data.iv || !data.ct || !data.tag) {
-        throw 'Encrypted data passed to decrypt() was malformed'
+        // Could be legacy data
+        let legacy = false
+        try {
+          legacy = legacyDecrypt(key, data, log)
+        }
+        catch (err) {
+          console.log(`Legacy decrypt failed: ${err}`)
+        }
+        if (legacy) return legacy
+        else throw 'Encrypted data passed to decrypt() was malformed'
       }
 
       /*
@@ -574,6 +583,32 @@ export function encryptionMethods(stringKey, salt, logger) {
       return false
     },
   }
+}
+
+/*
+ * This is a migration function to handle decryption of legacy data
+ * TODO: Remove this in version 0.12
+ */
+function legacyDecrypt(key, data, log) {
+  if (!data.iv || typeof data.ct === 'undefined') {
+    log.error('Encrypted data passed to legacy decrypt() was malformed')
+    return false
+  }
+  /*
+   * The thing that does the decrypting
+   */
+  const algorithm = 'aes-256-cbc'
+  const decipher = createDecipheriv(algorithm, key, Buffer.from(data.iv, 'hex'))
+  const clear = Buffer.concat([decipher.update(Buffer.from(data.ct, 'hex')), decipher.final()]).toString('utf-8')
+  let json = false
+  try {
+    json = JSON.parse(clear)
+  }
+  catch (err) {
+    log.error('Failed to parse legacy data as JSON', {err})
+  }
+
+  return json
 }
 
 /**
