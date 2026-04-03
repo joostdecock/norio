@@ -277,13 +277,13 @@ export async function generateStreamProcessorBundle(report, utils) {
       i++
       const importId = hash(MSP.file)
       const mspTopics = asTopicList(
-        report.get(`settings.${id}.topic`, report.get(`settings.${id}.topics`, []))
+        report.get(['settings', id, 'topic'], report.get(['settings', id, 'topics'], []))
       )
       const mspModules = asModuleList(
-        report.get(`settings.${id}.module`, report.get(`settings.${id}.modules`, []))
+        report.get(['settings', id, 'module'], report.get(['settings', id, 'modules'], []))
       )
       const mspDatasets = asDatasetList(
-        report.get(`settings.${id}.dataset`, report.get(`settings.${id}.datasets`, false))
+        report.get(['settings', id, 'dataset'], report.get(['settings', id, 'datasets'], []))
       )
       for (const topic of mspTopics) {
         topics.add(topic)
@@ -317,7 +317,7 @@ export async function generateStreamProcessorBundle(report, utils) {
         importedAs: importId,
         topics: mspTopics,
         modules: mspModules,
-        config: report.get(`settings.${id}`, {}),
+        config: report.get(['settings', id], {}),
         id,
         i,
         ...MSP,
