@@ -268,9 +268,10 @@ Controller.prototype.reseed = async function (req, res) {
   if (JSON.stringify(currentSettings) !== JSON.stringify(seededSettings)) {
     /*
      * Settings update, write to disk
+     * FIXME: Do not allow dynamic settings in the on-disk file
      */
-    const result = await deployNewSettings(seededSettings)
-    if (!result) return utils.sendErrorResponse(res, 'morio.core.fs.write.failed', req.url)
+    //const result = await deployNewSettings(seededSettings)
+    //if (!result) return utils.sendErrorResponse(res, 'morio.core.fs.write.failed', req.url)
   }
 
   /*
