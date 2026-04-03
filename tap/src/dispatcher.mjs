@@ -39,7 +39,8 @@ export function dispatch({ topic, message }, tools, utils) {
     try {
       processor.handler({
         tools,
-        settings: config.tap.settings?.[processor.id] || {},
+        // TODO: We need to make sure these settings can be modified via the API
+        settings: processor.settings,
         topic,
         module,
         dataset,
