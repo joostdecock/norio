@@ -30,7 +30,7 @@ Controller.prototype.read = async function (req, res) {
   try {
     result = await axios.get(url)
   } catch (err) {
-    log.warn(err, 'SNMP proxy request failed')
+    log.warn(`SNMP proxy request failed: err.message`)
     return utils.sendErrorResponse(res, 'morio.api.internal.error', req.url)
   }
 
