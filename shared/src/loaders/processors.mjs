@@ -191,7 +191,7 @@ export async function writeProcessorsBundle(report, utils) {
   // Write the reduced settings bundle
   ok = await writeFile(
     `${targetFolder}/settings.mjs`,
-    `export default ${JSON.stringify(report.get('processors', {}), null, 2)}`,
+    `export default ${JSON.stringify(report.get('settings', {}), null, 2)}`,
     report.log
   )
   if (!ok) report.error(`Failed to write file ${targetFolder}/settings.mjs`)
