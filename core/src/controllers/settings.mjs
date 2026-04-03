@@ -728,6 +728,8 @@ const reseedHandler = async function (newSettings = false) {
  */
 async function ensureSeededContent(settings) {
   const start = Date.now()
+  // First, make sure the git repos are on disk
+  await ensurePreseededContent(settings.preseed, log)
   // We'll store this in KV to allow the UI to report on this
   const report = {
     charts: await loadChartSeedData(settings, log),
