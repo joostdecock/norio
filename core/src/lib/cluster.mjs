@@ -786,7 +786,7 @@ export async function pullClusterData(remote) {
    * Validate response
    */
   const [valid, err] = await validate(`res.cluster.sync`, result)
-  if (!valid) log.error(err, `Invalid sync response, discarding update`)
+  if (!valid) log.error(`Invalid sync response, discarding update: ${err.message}`)
   else {
     /*
      * Verify the checksum.
