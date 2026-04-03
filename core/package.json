@@ -28,6 +28,7 @@
     "node-jose": "^2.2.0",
     "openpgp": "^5.11.2",
     "pino": "^9.6.0",
+    "prettier": "^3.8.1",
     "redoc-express": "^2.1.0",
     "simple-git": "^3.27.0"
   },
