@@ -167,7 +167,7 @@ tools.cache = {
    */
   logline: async function (data, params, customset) {
     // Extract what we need from params
-    const { module = '*', hostId = 'unknown-host', settings = {} } = params
+    const { module = '*', hostid = 'unknown-host', settings = {} } = params
     const dataset = customset ? customset : params.dataset || '*'
     const { cap = 50 } = settings
 
@@ -175,7 +175,7 @@ tools.cache = {
     const d = tools.format.stringify(data)
 
     // Create cache key
-    const key = tools.create.key('log', hostId, module, dataset)
+    const key = tools.create.key('log', hostid, module, dataset)
 
     // Prepare ValKey commands
     const ops = valkey.pipeline()
@@ -198,7 +198,7 @@ tools.cache = {
    */
   metricset: async function cacheMetricset(data, params, customset = false) {
     // Extract what we need from params
-    const { module = '*', hostId = 'unknown-host', settings = {} } = params
+    const { module = '*', hostid = 'unknown-host', settings = {} } = params
     const dataset = customset ? customset : params.dataset || '*'
     const { cap = 150 } = settings
 
@@ -208,7 +208,7 @@ tools.cache = {
     }
 
     // Create cache key
-    const key = tools.create.key('metric', hostId, module, dataset)
+    const key = tools.create.key('metric', hostid, module, dataset)
 
     // Prepare ValKey commands
     const ops = valkey.pipeline()

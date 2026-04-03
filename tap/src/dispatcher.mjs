@@ -45,7 +45,7 @@ export function dispatch({ topic, message }, tools, utils) {
         dataset,
         processor,
         ...parsedMessage,
-        host: tools.extract.hostid(parsedMessage.data),
+        hostid: tools.extract.hostid(parsedMessage.data),
       })
     } catch (err) {
       tools.cache.note(`Error in processor ${processor.id}: ${err.message}`)
