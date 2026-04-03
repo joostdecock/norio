@@ -1,4 +1,4 @@
-import { processors } from '../config/processors/index.mjs'
+import { processors, settings } from '../config/processors/index.mjs'
 import { config } from '../config/tap.mjs'
 
 /*
@@ -39,8 +39,7 @@ export function dispatch({ topic, message }, tools, utils) {
     try {
       processor.handler({
         tools,
-        // TODO: We need to make sure these settings can be modified via the API
-        settings: processor.settings,
+        settings: settings[processor.id] || {},
         topic,
         module,
         dataset,
