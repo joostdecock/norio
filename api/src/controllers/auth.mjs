@@ -716,7 +716,10 @@ export const verifyToken = async (token) => {
   if (utils.kv) {
     const currentEpoch = await utils.getTokenEpoch()
     if (currentEpoch && payload.epoch !== currentEpoch) {
-      log.debug('JWT rejected: epoch mismatch')
+      // TODO: We currently carve out an expection for ccdb traffic
+      if (payload.user === 'ccdb' && payload.role === 'ccdb') return payload
+      log.warn('JWT rejected: epoch mismatch')
+      log.debug(`JWT epoch mismatch: Expected ${currentEpoch} but got ${payload.epoch}`)
       return false
     }
   }
