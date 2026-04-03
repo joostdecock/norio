@@ -3,6 +3,8 @@ import ipaddr from 'ipaddr.js'
 import { node } from '../config/tap.mjs'
 import { createHash, randomBytes, randomUUID } from 'crypto'
 import querystring from 'querystring'
+import get from 'lodash/get.js'
+import set from 'lodash/set.js'
 
 /*
  * These are functions that we place at the top because while
@@ -760,3 +762,9 @@ tools.time = {
   // See when function at the top of this file
   when,
 }
+
+/* ----------------------------------------------------------------------*/
+/*   _ TOOLS - Helpers from lodash                                       */
+/* ----------------------------------------------------------------------*/
+tools._ = { get, set }
+
