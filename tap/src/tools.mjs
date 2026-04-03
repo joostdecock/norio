@@ -358,6 +358,18 @@ tools.link = {
        * @param {string} title - The title to use for the link
        * @return {string} md - The markdown code
        */
+      log: (uuid, module, dataset, title) =>
+        mdLink(
+          `/boards/logs/show/log|${uuid}|${module}|${dataset}/`,
+          title ? title : `${module}:${dataset} on ${tools.format.shortUuid(uuid)}`
+        ),
+      /*
+       * Creates a Markdown link to a page with user audit
+       *
+       * @param {string} username - The username to audit
+       * @param {string} title - The title to use for the link
+       * @return {string} md - The markdown code
+       */
       user: (username, title) =>
         mdLink(`/boards/audit/user/${username}/`, title ? title : username),
     },
