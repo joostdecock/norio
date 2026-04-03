@@ -239,7 +239,7 @@ export async function consumerHeartbeatHandler(utils) {
   const topics = Object.keys(counters.topics || {})
 
   try {
-    const admin = utils.client.admin()
+    const admin = utils.kafkaClient.admin()
     await admin.connect()
 
     const groupId = utils.config.kafka.clientId
