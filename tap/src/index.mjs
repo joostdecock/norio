@@ -17,11 +17,6 @@ process.on('SIGUSR1', exitGracefully.bind())
 process.on('SIGUSR2', exitGracefully.bind())
 
 /*
- * Start the tap service
- */
-subscribe()
-
-/*
  * Utils is a container object like tools, but for internal use
  * It will be populated at startup
  */
@@ -39,6 +34,11 @@ const utils = {
     },
   },
 }
+
+/*
+ * Start the tap service
+ */
+subscribe()
 
 /*
  * Subscribe to topics and dispatch messages
