@@ -44,8 +44,8 @@ export function routes(app) {
 
   /*
    * Request a custom token (used by EdA).
-   * Requires Basic auth with a valid API key.
-   * Accessible to any API key holder, but only from within the docker network.
+   * Requires Basic auth with an internal API key using the customToken role.
+   * Accessible from within the docker network only.
    */
   app.post(`/token/custom`, Auth.getCustomToken)
 

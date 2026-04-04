@@ -1,5 +1,6 @@
 import { utils } from '../lib/utils.mjs'
 import { statusCodes } from '#shared/errors'
+//import { forceUpdateRunningServicesState } from '../lib/docker.mjs'
 
 /**
  * This status controller handles the MORIO status endpoint
@@ -49,6 +50,18 @@ Controller.prototype.getReloadData = async function (req, res) {
       : false
 
   data.presets = utils.getPresets()
+
+  return res.status(200).send(data)
+}
+
+/**
+ * Get a service name for a given IP on the Docker network
+ *
+ * @param {object} req - The request object from Express
+ * @param {object} res - The response object from Express
+ */
+Controller.prototype.getServiceNameFromIp = async function (req, res) {
+  const data = await utils.getServicesState()
 
   return res.status(200).send(data)
 }

@@ -21,4 +21,12 @@ export function routes(app) {
    * the API gets the bootstrap secret in the first place).
    */
   app.get('/reload', internalOnly, (req, res) => Status.getReloadData(req, res))
+
+  /*
+   * Hit this route to match a Morio service container name to an IP address
+   * This is typically use in internal routes (like the API's customToken endpoint)
+   * to either restrict which services can access it, or encode the name of the
+   * service in the generated token
+   */
+  app.post('/service-ip', internalOnly, (req, res) => Status.getServiceNameFromIp(req, res))
 }

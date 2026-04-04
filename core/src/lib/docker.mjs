@@ -666,6 +666,7 @@ function dockerStateToServiceState(ds) {
   return {
     id: ds.Id,
     name: ds.Names.pop(),
+    ip: ds.NetworkSettings?.Networks?.morionet?.IPAddress,
     image: ds.Image,
     state: ds.State,
     status: ds.Status,
