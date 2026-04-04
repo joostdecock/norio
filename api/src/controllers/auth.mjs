@@ -634,6 +634,13 @@ Controller.prototype.getCustomToken = async function (req, res) {
   const ip = utils.getIpFromRequest(req)
   const container = { container_ip: ip }
 
+  /*
+   * Based on the source IP, fetch the service name from core
+   */
+  const service = await utils.coreClient.get(`/service-ip/${ip}`)
+  log.todo(service, `Service lookup`)
+  if (service[0] === 200 && service[1]) container.container_morio_service = service[1]
+
   // Prepare JWT - only include validated body fields, never let user override system fields
   const data = {
     user: 'eda',

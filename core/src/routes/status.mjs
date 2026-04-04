@@ -28,5 +28,5 @@ export function routes(app) {
    * to either restrict which services can access it, or encode the name of the
    * service in the generated token
    */
-  app.post('/service-ip', internalOnly, (req, res) => Status.getServiceNameFromIp(req, res))
+  app.get('/service-ip/:ip', internalOnly, (req, res) => Status.getServiceNameFromIp(req, res))
 }
