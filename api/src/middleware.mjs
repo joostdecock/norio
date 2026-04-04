@@ -1,10 +1,12 @@
 import process from 'node:process'
+import Buffer from 'node:buffer'
 import { randomBytes } from 'node:crypto'
-import { roles, hiddenRoles } from '#config/roles'
+import { roles, hiddenRoles, internalRoles } from '#config/roles'
 import { log, utils } from './lib/utils.mjs'
 import { currentRole, currentProvider, currentUser, isRoleAvailable } from './rbac.mjs'
 import sessionMiddleware from 'express-session'
 import { rateLimit } from 'express-rate-limit'
+import { idps } from './idps/index.mjs'
 
 /*
  * Generate a cryptographically-random session secret at startup.
@@ -137,6 +139,45 @@ function requireRole(req, res, next, role) {
   return utils.sendErrorResponse(res, 'morio.api.authentication.required', req.url)
 }
 
+const internalRoleAccess = {
+  customToken: async (req, res, next) => {
+    /*
+     * This requires API key authentnication
+     * FIXME: We have similar logic in the auth controller. We should DRY this.
+     */
+    if (req.headers.authorization && req.headers.authorization.includes('Basic ')) {
+      const [apiKey, ...authRest] = Buffer.from(
+        req.headers.authorization.split('Basic ')[1].trim(),
+        'base64'
+      )
+        .toString('utf-8')
+        .split(':')
+      const apiSecret = authRest.join(':')
+      // We do not allow MRT here, only API keys
+      if (apiKey !== 'root') {
+        const idpResult = await idps.apikey('apikey', { apiKey, apiSecret })
+        if (Array.isArray(idpResult) && idpResult[0] === true) {
+          // FIXME: We may want to include more checks here
+          return next()
+        }
+      }
+    }
+
+    return utils.sendErrorResponse(res, 'morio.api.authentication.required', req.url)
+  },
+}
+
+/*
+ * Middleware to require a certain (internal) role for an internal endpoint
+ *
+ * Since these internal routes are very specific, each role has its own logic.
+ */
+function requireInternalRole(req, res, next, role) {
+  if (typeof internalRoleAccess[role] === 'function')
+    return internalRoleAccess[role](req, res, next)
+  return utils.sendErrorResponse(res, 'morio.api.authentication.required', req.url)
+}
+
 /*
  * Middleware to ensure either ABAC or RBAC allows this request
  *
@@ -147,10 +188,18 @@ function requireRole(req, res, next, role) {
  * It is critical that Traefik is configured to STRIP these headers from
  * incoming client requests (authRequestHeaders) so that clients cannot
  * inject their own values to bypass authentication.
+ *
+ * It is also important to understand that request from inside the docker
+ * network can fake these headers. So do not use this for internal requests
+ * instead use verifyInternalAccess for those.
  */
 function verifyAccess(req, res, next, role) {
   if (req.headers['x-morio-access-policy'] === 'allow') return next()
   else return requireRole(req, res, next, role)
+}
+
+function verifyInternalAccess(req, res, next, role) {
+  return requireInternalRole(req, res, next, role)
 }
 
 /*
@@ -159,6 +208,8 @@ function verifyAccess(req, res, next, role) {
 export const abac = {}
 for (const role of [...roles, ...hiddenRoles])
   abac[role] = (req, res, next) => verifyAccess(req, res, next, role)
+for (const role of internalRoles)
+  abac[role] = (req, res, next) => verifyInternalAccess(req, res, next, role)
 
 /*
  * Add custom middleware to load roles from header

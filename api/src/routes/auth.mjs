@@ -44,12 +44,14 @@ export function routes(app) {
 
   /*
    * Request a custom token (used by EdA).
-   * Requires Basic auth with a valid API key — accessible to any API key holder.
+   * Requires Basic auth with a valid API key.
+   * Accessible to any API key holder, but only from within the docker network.
    */
   app.post(`/token/custom`, Auth.getCustomToken)
 
   /*
-   * Rotate the token epoch — immediately invalidates all currently issued JWTs
+   * Rotate the token epoch
+   * This immediately invalidates all currently issued JWTs
    */
   app.post(`/token/epoch/rotate`, abac.operator, Auth.rotateTokenEpoch)
 

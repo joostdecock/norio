@@ -592,8 +592,8 @@ Controller.prototype.getCcdbToken = async function (req, res) {
 Controller.prototype.getCustomToken = async function (req, res) {
   /*
    * Require Basic auth with an API key.
-   * Bearer JWT tokens and the MRT root token are explicitly rejected —
-   * only a dedicated API key (service account) may call this endpoint.
+   * Bearer JWT tokens and the MRT root token are explicitly rejected
+   * Note that only a dedicated API key (service account) may call this endpoint.
    */
   if (!req.headers.authorization || !req.headers.authorization.startsWith('Basic '))
     return utils.sendErrorResponse(res, 'morio.api.authentication.required', req.url)
@@ -603,7 +603,7 @@ Controller.prototype.getCustomToken = async function (req, res) {
     .split(':')
   const credSecret = credRest.join(':')
 
-  // Reject root/MRT — only API keys are accepted here
+  // Reject root/MRT as only API keys are accepted here
   if (!credKey || credKey === 'root' || !credSecret)
     return utils.sendErrorResponse(res, 'morio.api.authentication.required', req.url)
 
@@ -700,7 +700,7 @@ export const verifyToken = async (token) => {
   if (!payload) return false
 
   /*
-   * Cluster check — reject tokens issued by a different Morio cluster.
+   * Cluster check, ensures we reject tokens issued by a different Morio cluster.
    * The RSA key already makes cross-cluster token replay impossible, but
    * an explicit check here enforces the intent and catches edge cases.
    */
@@ -710,7 +710,7 @@ export const verifyToken = async (token) => {
   }
 
   /*
-   * Epoch check — rejects all tokens issued before the last rotation.
+   * Epoch check, ensures we reject tokens issued before the last rotation.
    * Only enforced once the KV store is available (so not in ephemeral mode).
    */
   if (utils.kv) {
@@ -736,7 +736,7 @@ export const verifyToken = async (token) => {
 Controller.prototype.rotateTokenEpoch = async function (req, res) {
   const newEpoch = randomString(32)
   await utils.setTokenEpoch(newEpoch)
-  log.info('Token epoch rotated — all previously issued JWTs are now invalid')
+  log.info('Token epoch rotated: All previously issued JWTs are now invalid')
   return res.status(200).send({ rotated: true })
 }
 

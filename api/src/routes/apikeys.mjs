@@ -20,6 +20,11 @@ export function routes(app) {
   app.post(`/apikey`, abac.user, Apikeys.create)
 
   /*
+   * Create an API key (for internal role)
+   */
+  app.post(`/internal-apikey`, abac.operator, Apikeys.createInternal)
+
+  /*
    * Update an API key
    */
   app.patch(`/apikeys/:key/:action`, abac.user, Apikeys.update)

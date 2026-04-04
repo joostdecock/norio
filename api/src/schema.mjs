@@ -9,7 +9,7 @@ import {
   subca,
   preseedKeys,
 } from '#shared/schema'
-import { roles } from '#config/roles'
+import { roles, internalRoles } from '#config/roles'
 import { statuses } from '#config/account-statuses'
 
 /*
@@ -31,6 +31,12 @@ const role = Joi.string()
   .required()
   .description(
     'The requested role to assign after authentication.  Must be one of: user, manager, operator, engineer, root. Although root can only be assigned by the MRT identity provider.'
+  )
+const internalRole = Joi.string()
+  .valid(...internalRoles)
+  .required()
+  .description(
+    'The requested internal role to assign after authentication.  Must be one of: customToken.'
   )
 const username = Joi.string().min(2).max(255).description('The username of the account')
 const overwrite = Joi.boolean()
@@ -134,6 +140,15 @@ export const schema = {
       .max(730)
       .description('Number of days before the API key expires'),
     role: role.required().description('The role to assign to the API key'),
+  }),
+  'req.apikey.createInternal': Joi.object({
+    name: Joi.string().required().min(2).description('A name for the API key'),
+    expires: Joi.number()
+      .required()
+      .min(1)
+      .max(730)
+      .description('Number of days before the API key expires'),
+    role: internalRole.required().description('The role to assign to the API key'),
   }),
   'req.apikey.update': Joi.object({
     key: uuid.required().description('The ID of the API key'),

@@ -159,8 +159,8 @@ export async function addHostNamesToList(list, idField = 'id') {
 /**
  * Helper method to get host names for a list of host IDs
  *
- * Uses named placeholders so values are passed as parameters — never
- * interpolated raw into the SQL string.
+ * Uses named placeholders so values are passed as parameters
+ * Never interpolated raw into the SQL string.
  *
  * @param {array} hostIds - An array of host IDs
  * @return {object|false} hosts - An object with hostId as keys and { name, fqdn } as values

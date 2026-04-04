@@ -64,9 +64,6 @@ Mod.prototype.update = async function (mod, data = '') {
 /**
  * Save (upsert) the current Mod instance.
  *
- * Uses ON CONFLICT(mod) — the actual primary key of inventory_mods — instead
- * of the incorrect ON CONFLICT(id) that appears in other entity save() methods.
- *
  * @return {Mod} this - chainable
  */
 Mod.prototype.save = async function () {
@@ -155,7 +152,8 @@ Mod.prototype.isAvailable = async function (mod) {
 }
 
 /*
- * Field setters — kept for API compatibility with save()-based callers
+ * Field setters
+ * Kept for API compatibility with save()
  */
 Mod.prototype.setMod = function (mod) {
   return mod === undefined ? this : this.setRecordField('mod', mod).setSaved(false)

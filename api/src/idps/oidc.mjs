@@ -99,7 +99,7 @@ export async function oidcCallbackHandler(req, res) {
   if (!client || !provider || !pkce) return res.redirect(`/?error=morio.api.oidc.callback.mismatch`)
 
   /*
-   * Consume the PKCE state immediately — it is single-use.
+   * Consume the PKCE state immediately as it is single-use.
    * This prevents replay attacks and avoids an in-memory leak.
    */
   await utils.clearOidcPkce(req.params.provider_id, req.query.state)

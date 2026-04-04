@@ -138,7 +138,8 @@ Mac.prototype.isAvailable = async function (mac) {
 }
 
 /*
- * Field setter — kept for API compatibility with save()-based callers
+ * Field setter
+ * Kept for API compatibility with save()
  */
 Mac.prototype.setMac = function (mac) {
   return mac === undefined ? this : this.setRecordField('mac', mac).setSaved(false)

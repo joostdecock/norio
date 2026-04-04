@@ -60,7 +60,7 @@ function ruleMatches(context, when) {
    */
   for (const key of Object.keys(when)) {
     if (!conditions.includes(key)) {
-      log.warn(`Access policy 'when' block contains unknown key "${key}" — it will be ignored`)
+      log.warn(`Access policy 'when' block contains unknown key "${key}" and will be ignored`)
     }
   }
 

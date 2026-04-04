@@ -265,8 +265,9 @@ utils.getNodeSerial = () => store.get('state.node.serial', false)
 utils.getNodeUuid = () => store.get('state.node.uuid')
 
 /*
- * OIDC client cache TTL — clients are rebuilt via autodiscovery after this interval
- * to pick up key rotations and endpoint changes. 1 hour is a safe default.
+ * OIDC client cache TTL
+ * Clients are rebuilt via autodiscovery after this
+ * interval to pick up key rotations and endpoint changes.
  */
 const OIDC_CLIENT_CACHE_TTL = 3_600_000 // 1 hour
 
@@ -710,7 +711,7 @@ utils.clearOidcPkce = async (id, state) => {
 }
 
 /*
- * Token epoch — nuclear JWT revocation
+ * Token epoch allows global JWT revocation
  *
  * Every issued JWT carries an `epoch` claim. When the epoch is rotated,
  * all previously issued tokens are immediately rejected.
@@ -725,7 +726,7 @@ utils.getTokenEpoch = async () => {
   const cached = store.get('token.epoch')
   if (cached && Date.now() - cached.cachedAt < TOKEN_EPOCH_CACHE_TTL) return cached.value
 
-  // Cache miss or expired — re-fetch from KV
+  // Cache miss or expired, grab from KV
   if (!utils.kv) return null
   const result = await utils.kv.get('.internal/morio/token/epoch')
   if (result[1] === null && result[0]) {
@@ -733,7 +734,7 @@ utils.getTokenEpoch = async () => {
     return result[0]
   }
 
-  // KV read failed — return stale cache rather than rejecting all tokens
+  // KV read failed, return stale cache rather than rejecting all tokens
   return cached?.value || null
 }
 
@@ -763,8 +764,9 @@ utils.initTokenEpoch = async () => {
 }
 
 /*
- * Shared headers object for the Core client — mutated in-place when the bootstrap
- * secret is received from Core, so all subsequent requests carry the secret automatically.
+ * Shared headers object for the Core client. These are mutated in-place when
+ * the bootstrap secret is received from Core, so all subsequent requests carry
+ * the secret.
  */
 const coreClientHeaders = {}
 

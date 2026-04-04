@@ -83,6 +83,72 @@ Controller.prototype.create = async function (req, res) {
 }
 
 /**
+ * Create an internal API key
+ *
+ * An internal API key is like any other, but it only allows internal roles
+ * An internal role grants access to internal routes (internal meaning from
+ * within the Docker network) but does not grant any access on the public API.
+ *
+ * @param {object} req - The request object from Express
+ * @param {string} req.body.name - The name for the API key
+ * @param {string} req.body.expires - The amount of time the key is valid, in days
+ * @param {string} req.body.role - The (internal) role to assign to the key
+ * @param {object} res - The response object from Express
+ */
+Controller.prototype.createInternal = async function (req, res) {
+  /*
+   * Check user
+   */
+  const user = currentUser(req)
+  if (!user) return utils.sendErrorResponse(res, 'morio.api.authentication.required', req.url)
+
+  /*
+   * Validate input
+   */
+  const [valid, err] = await utils.validate(`req.apikey.createInternal`, req.body)
+  if (!valid)
+    return utils.sendErrorResponse(res, 'morio.api.schema.violation', req.url, {
+      schema_violation: err.message,
+    })
+
+  /*
+   * Only nominative accounts can create API keys
+   * In other words, when the current user is authenticated with either
+   * an API key or the Morio Root Token, we say no
+   */
+  if (['mrt', 'apikey'].includes(currentProvider(req)))
+    return utils.sendErrorResponse(res, 'morio.api.nominative.account.required', req.url)
+
+  /*
+   * We require operator role to assign an internal role
+   * However, operators can create any internal role
+   */
+  if (!isRoleAvailable(req, 'operator'))
+    return res.status(403).send({ error: 'The requested role exceeds your permission level' })
+
+  /*
+   * Create the API key
+   */
+  const key = uuid()
+  const secret = randomString(48)
+  const data = {
+    name: valid.name,
+    status: 'active',
+    created_by: currentUser(req),
+    role: valid.role,
+    created_at: asTime(),
+    expires_at: asTime(Date.now() + Number(valid.expires) * 86400000), // ms in a day
+    id: key,
+  }
+
+  const dbStatus = await createApikey({ ...data, secret: hashPassword(secret) })
+
+  return dbStatus
+    ? res.send({ ...data, secret })
+    : utils.sendErrorResponse(res, 'morio.api.db.failure', req.url)
+}
+
+/**
  * List API keys
  *
  * Lists the API keys for the current account

@@ -168,7 +168,8 @@ Ip.prototype.isAvailable = async function (ip) {
 }
 
 /*
- * Field setters — kept for API compatibility with save()-based callers
+ * Field setters
+ * Kept for API compatibility with save()-based callers
  */
 Ip.prototype.setIp = function (ip) {
   return ip === undefined ? this : this.setRecordField('ip', ip).setSaved(false)
