@@ -637,9 +637,13 @@ Controller.prototype.getCustomToken = async function (req, res) {
   /*
    * Based on the source IP, fetch the service name from core
    */
-  const service = await utils.coreClient.get(`/service-ip/${ip}`)
-  log.todo(service, `Service lookup`)
-  if (service[0] === 200 && service[1]) container.container_morio_service = service[1]
+  const ipResult = await utils.coreClient.get(`/service-ip/${ip}`)
+  if (ipResult[0] === 200 && ipResult[1].ip && ipResult[1].name) {
+    container.container_name = ipResult[1].name
+    if (ipResult[1].instance)
+      container.container_morio_service = `${ipResult[1].service}-${ipResult[1].instance}`
+    else if (ipResult[1].service) container.container_morio_service = ipResult[1].service
+  } else return utils.sendErrorResponse(res, 'morio.api.authentication.required', req.url)
 
   // Prepare JWT - only include validated body fields, never let user override system fields
   const data = {

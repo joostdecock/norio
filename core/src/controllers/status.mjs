@@ -62,8 +62,31 @@ Controller.prototype.getReloadData = async function (req, res) {
  */
 Controller.prototype.getServiceNameFromIp = async function (req, res) {
   const data = await utils.getServicesState()
+  for (const service of Object.keys(data)) {
+    // Handle multi-instance services
+    if (typeof data[service] === 'object' && !data[service].name) {
+      for (const instance of Object.keys(data[service])) {
+        if (data[service][instance].ip === req.params.ip)
+          return res.status(200).send({
+            service,
+            instance,
+            name: data[service][instance].name.slice(1),
+            ip: data[service][instance].ip,
+          })
+      }
+    } else {
+      // And of course regular services too
+      if (data[service].ip === req.params.ip)
+        return res.status(200).send({
+          service,
+          instance: false,
+          name: data[service].name.slice(1),
+          ip: data[service].ip,
+        })
+    }
+  }
 
-  return res.status(200).send(data)
+  return res.status(404).send()
 }
 
 /*
