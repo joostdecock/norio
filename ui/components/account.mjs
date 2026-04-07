@@ -213,7 +213,7 @@ export const AddApiKey = () => {
       ])
   }
 
-  return (
+  return account ? (
     <>
       <h2>Create a new API key</h2>
       <StringInput
@@ -226,7 +226,7 @@ export const AddApiKey = () => {
       <ExpiryPicker {...{ days, setDays }} />
       <RoleInput
         {...{ role, setRole }}
-        maxRole={account.role}
+        maxRole={account?.role}
         label="Key Role"
         labelBL="Limit the permissions of the API key to what is strictly required"
       />
@@ -238,7 +238,7 @@ export const AddApiKey = () => {
         Create API Key
       </button>
     </>
-  )
+  ) : null
 }
 
 const ShowNewApiKey = ({ data }) => (
