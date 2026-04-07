@@ -1,5 +1,5 @@
 import process from 'node:process'
-import Buffer from 'node:buffer'
+import { Buffer } from 'node:buffer'
 import { randomBytes } from 'node:crypto'
 import { roles, hiddenRoles, internalRoles } from '#config/roles'
 import { log, utils } from './lib/utils.mjs'
