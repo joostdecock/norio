@@ -17,10 +17,6 @@ const config = {
   url: 'https://morio.it',
   baseUrl: '/',
 
-  // Github pages
-  organizationName: 'certeu',
-  projectName: 'morio',
-
   // How to handle broken links
   onBrokenLinks: 'warn',
   onBrokenMarkdownLinks: 'warn',
@@ -41,7 +37,7 @@ const config = {
           remarkPlugins: [smartyPants],
           // Please change this to your repo.
           // Remove this to remove the "edit this page" links.
-          editUrl: 'https://github.com/certeu/morio/tree/develop/docs/',
+          editUrl: 'https://codeberg.org/certeu/morio/src/branch/develop/docs/',
         },
         blog: {
           showReadingTime: true,
@@ -49,7 +45,7 @@ const config = {
           //onUntruncatedBlogPost: 'throw',
           // Please change this to your repo.
           // Remove this to remove the "edit this page" links.
-          editUrl: 'https://github.com/certeu/morio/tree/develop/docs/',
+          editUrl: 'https://codeberg.org/certeu/morio/src/branch/develop/docs/',
         },
         theme: {
           customCss: './src/css/custom.css',
@@ -123,8 +119,8 @@ const config = {
           { to: '/blog', label: 'Blog', position: 'left' },
           { to: '/hub', label: 'MorioHub', position: 'right' },
           {
-            href: 'https://github.com/certeu/morio',
-            label: 'GitHub',
+            href: 'https://codeberg.org/certeu/morio',
+            label: 'Codeberg',
             position: 'right',
           },
         ],
