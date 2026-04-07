@@ -1,28 +1,17 @@
 ---
-title: Management API Guide
+title: Morio API Guide
+sidebar_label: API Guide
 ---
 
-The Morio Management API is a [OpenAPI v3.1](https://swagger.io/specification/)
-compliant API, and the main user-facing API in Morio.
+The Morio API allows you to manage your Morio system, consult data, and also
+provides specific endpoints for Morio clients.
 
-:::tip Management API reference documentation
+:::tip Morio API reference documentation
 If you're already familiar with the API, and are merely looking
 for answers on which endpoint to use or what data to expect, refer to
-[/docs/reference/apis/api](/docs/reference/apis/api).
+[/docs/reference/api/](/docs/reference/api/) for [OpenAPI 
+v3.1](https://swagger.io/specification/) compliant documentation.
 :::
-
-## Purpose of Morio's Management API
-
-Morio's Management API (the API) provides all functionality that you can access
-through the Morio user interface (UI).
-
-This includes configuring Morio, as well as handling identity providers,
-enabling and disabling services, managing user accounts and API keys,
-generating certificates, and building client packages.
-
-This API is Morio's main user-facing API, and when we mention _the API_ in the
-Morio documentation without being specific about _which API_ it is, you can
-assume we are referring to this one.
 
 ## Accessing the API
 
@@ -33,26 +22,12 @@ All documentation of API endpoints is relative to this prefix, so to access
 the `/status` endpoint of this API on a Morio node, you should use:
 
 ```
-https://[your-server-name]/-/api/status
-```
-
-If your server's DNS name
-is `example.morio.it`, you could run this curl command to get the `/status`
-endpoint:
-
-```title=curl
-curl https://example.morio.it/-/api/status
-```
-
-Or, if your system does not trust the Morio certificates:
-
-```title=curl
-curl --insecure https://example.morio.it/-/api/status
+https://[your-morio-node]/-/api/status
 ```
 
 ## Authentication
 
-:::tip JWT FTW
+:::tip Quick start
 Grab a JSON Web Token from [the `/login`
 endpoint](/docs/reference/apis/api#tag/authentication/paths/~1login/post) and
 use it in subsequent API calls as your Bearer token.  Pre-expiry, tokens can be
@@ -64,25 +39,26 @@ endpoint](/docs/reference/apis/api#tag/authentication/paths/~1token/get).
 
 The Morio Management API supports all authentication types that are supported
 by Morio for HTTP-based access. In practical terms, HTTP-based authentication
-in Morio is backed by an _identity provider_, of which there are currently four
-supported types:
+in Morio is backed by an _identity provider_. These are the supported types:
 
-- [The `mrt` identity provider](/docs/guides/settings/idps#mrt) lets you authenticate
-  via **the Morio Root Token**
 - [The `apikey` identity provider](/docs/guides/settings/idps#apikey) lets you
   authenticate via an **API Key**
-- [The `local` identity provider](/docs/guides/settings/idps#local) lets you
-  authenticate via a **Local Morio Account**
 - [The `ldap` identity provider](/docs/guides/settings/idps#ldap) lets you
   authenticate using an **LDAP Account**, including LDAP-compatible backends
   such as Active Directory
+- [The `local` identity provider](/docs/guides/settings/idps#local) lets you
+  authenticate via a **Local Morio Account**
+- [The `mrt` identity provider](/docs/guides/settings/idps#mrt) lets you authenticate
+  via **the Morio Root Token**
+- [The `oidc` identity provider](/docs/guides/settings/idps#oidc) lets you authenticate
+  via **OpenID Connect**
 
 ### Logging In
 
 Use [the `/login`
 endpoint](/docs/reference/apis/api#tag/authentication/paths/~1login/post) to
 exchange your credentials for a [JSON Web Token (JWT)](https://jwt.io/).  That
-JWT can then be used in subsequent API calls to authenticate them.
+_JWT_ can then be used in subsequent API calls to authenticate them.
 
 The [`/login` endpoint](/docs/guides/settings/idps#mrt) documentation includes
 examples for each identity providers listed above.  The response from the API

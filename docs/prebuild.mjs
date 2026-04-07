@@ -1,29 +1,20 @@
 import matter from 'gray-matter'
 import path from 'node:path'
 import yaml from 'js-yaml'
-// OpenAPI specifications
+// OpenAPI specification
 import { spec as apiSpec } from '../api/openapi/index.mjs'
-import { spec as coreSpec } from '../core/openapi/index.mjs'
 // Presets
 import { presets, presetDocs, presetsSafeToEdit } from '../config/presets.mjs'
 // Errors
-import { errors as apiErrors } from '../api/src/errors.mjs'
-import { errors as coreErrors } from '../core/src/errors.mjs'
+import { errors } from '../api/src/errors.mjs'
 // Utils
 import { globDir, readDirectory, writeFile, readFile, mkdir } from '../shared/src/fs.mjs'
-
-// Combine errors
-const errors = { ...apiErrors, ...coreErrors }
 
 /*
  * Helper method to write out OpenAPI specification files
  */
 const writeOpenAPISpecs = async () => {
-  for (const [name, spec] of Object.entries({
-    api: apiSpec,
-    core: coreSpec,
-  }))
-    await writeFile(`./static/oas-${name}.yaml`, yaml.dump(spec))
+  await writeFile(`./static/oas-api.yaml`, yaml.dump(apiSpec))
 }
 
 /*
