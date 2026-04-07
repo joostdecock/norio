@@ -44,6 +44,7 @@
     "ansible:build": "ansible-playbook -i ansible/inventory/builders.yaml -l builders ansible/playbooks/build-morio-release.yaml",
     "ansible:ship": "ansible-playbook -i ansible/inventory/builders.yaml -l builders ansible/playbooks/ship-morio-release.yaml",
     "build:clients": "./scripts/build-clients.sh",
+    "build:dev": "./scripts/build-dev.sh",
     "build:morio.deb": "./scripts/build-morio-client-deb.sh",
     "build:morio.msi": "./scripts/build-morio-client-msi.sh",
     "build:morio.pkg": "./scripts/build-morio-client-pkg.sh",
