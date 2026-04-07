@@ -365,6 +365,20 @@ Controller.prototype.login = async function (req, res, form = false) {
     },
     key: utils.getKeys().private,
     passphrase: utils.getKeys().unseal,
+    options: {
+      expiresIn: utils.getPreset('MORIO_API_JWT_EXPIRY'),
+    },
+  })
+
+  /*
+   * Set cookie with JWT, then return
+   */
+  res.cookie('morio', jwt, {
+    path: '/',
+    maxAge: 3600000,
+    secure: true,
+    sameSite: 'Strict',
+    httpOnly: true,
   })
 
   return res.send({ jwt, data })
@@ -440,6 +454,9 @@ Controller.prototype.renewToken = async function (req, res) {
       },
       key: utils.getKeys().private,
       passphrase: utils.getKeys().unseal,
+      options: {
+        expiresIn: utils.getPreset('MORIO_API_JWT_EXPIRY'),
+      },
     })
 
     return res.send({ jwt })

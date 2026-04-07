@@ -157,6 +157,10 @@ presets.MORIO_DOCKER_ADD_HOST = false
  * API presets
  */
 
+// Lifetime of an API Cookie
+predocs.MORIO_API_COOKIE_EXPIRY = `Maximum lifetime of a morio auth cookie in seconds.`
+presets.MORIO_API_COOKIE_EXPIRY = 14000 // 4 hours
+
 predocs.MORIO_API_JWT_EXPIRY = `Maximum lifetime of a JSON Web Token generated
 by Morio.
 
@@ -166,7 +170,7 @@ package](https://pkg.go.dev/time#ParseDuration).
 To change this, set \`tokens.presets.MORIO_API_JWT_EXPIRY\` in your Morio
 settings.`
 // Lifetime of an API JSON Web Token
-presets.MORIO_API_JWT_EXPIRY = '12h'
+presets.MORIO_API_JWT_EXPIRY = '4h'
 
 predocs.MORIO_API_PREFIX = `URL prefix for accessing the API service through
 the proxy service`

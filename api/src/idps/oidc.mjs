@@ -174,6 +174,9 @@ export async function oidcCallbackHandler(req, res) {
     data,
     key: utils.getKeys().private,
     passphrase: utils.getKeys().unseal,
+    options: {
+      expiresIn: utils.getPreset('MORIO_API_JWT_EXPIRY'),
+    },
   })
 
   /*
