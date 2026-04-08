@@ -1,3 +1,5 @@
+# Morio
+
 > [!Warning]
 >
 > ##### Morio is currently early-access alpha code.
@@ -7,37 +9,18 @@
 >
 > That being said, you probably don't want to run this in production yet.
 
-# Morio
-
-![image](https://github.com/certeu/morio/assets/1708494/91892e94-0cb5-4c94-8845-ffe52c19c417)
-
 ## What is Morio?
 
-Morio is an end-to-end streaming data backbone for your observability needs.
+Morio is doing a lot, and we should probably make an effort to explain that.
 
-Deploy the Morio client (based on Elastic Beats) on your endpoints, and collect
-their data on one or more centralized Morio instances for analysis, further
-processing, downstream routing & filtering, or event-driven automation.
-
-Under the hood, Morio utilizes best-of-breed open source technologies, such as
-[RedPanda](https://redpanda.com/) for its Kafka-compatible streaming API,
-[Smallstep Step-CA](https://smallstep.com/docs/step-ca/) for X.509 certificate
-provisioning and mTLS authentication, [Beats](https://www.elastic.co/beats) and
-[Logstash](https://www.elastic.co/logstash) from [Elastic](https://www.elastic.co/) for
-collecting/shipping and routing data respectively, and
-[Traefik](https://traefik.io/traefik/) as entrypoint proxy for all HTTP-based
-services.
-
-While anyone with sufficient expertise, time, and dedication can build a
-state-of-the-art streaming data infrastructure out of these components, with Morio
-you don't have to.
-Morio provides an appliance-like experience where you can setup and configure
-the entire system through it's web UI or REST API.
+For now, please bear with us. If you have questions, feel free to [reach 
+out](https://codeberg.org/certeu/morio/issues).
 
 ## Current status
 
 Morio is **alpha code and under active development**.
-It is not ready to handle your production workloads, and likely won't be for a while.
+It is not ready to handle your production workloads, and likely won't be for a
+while.
 
 ## What's with the name?
 
@@ -79,16 +62,32 @@ The `api` folder holds that API.
 The main ingestion of data in Morio is handled by RedPanda, which exposes a
 Kafka-compatible API.
 
+### Cache (ValKey)
+
+Morio can (optionally) cache and visualize (recent) data that passes through
+the broker.
+
 ### Certificate Authority (SmallStep CA)
 
 We require encryption, and thus need X.509 certificates. Morio provides its own
 Certificate Authority (CA) based on SmallStep.
 
+Clients also use mTLS for authentication to the broker.
+
 ### Clients
 
-Morio provides a single client package for linux and windows. It's an umbrella
-package that bundles preconfigured instances of filebeat, metricbeat, as well
-as audibeat (linux only) and winlogbeat (windows only).
+Morio provides a client package for Linux, MacOs, and Windows. Apart from the
+morio client binary, the package also bundles various agents, which are
+preconfigured instances of filebeat, metricbeat, and
+audibeat. On windows, the client also includes winlogbeat.
+
+### Connector (Vector)
+
+The connector service is used to route and transform data inside Morio.
+
+### Console (RedPanda)
+
+The console service is the management UI for the RedPanda broker.
 
 ### Core
 
@@ -96,21 +95,47 @@ Morio core (for COnfig REsolution) is responsible for turning your high-level
 Morio settings into the detailed configuration required for the various
 components.
 
-It is also responsible for taking actions on the system level (the host OS),
-including starting and stopping the other components, by talking to the Docker
-daemon.
+It is also responsible for container orchestration.
 
 Note that core is not exposed to users. Instead, it will be called internally
 by the API over the internal Docker network.
+
+### Database (Rqlite)
+
+Morio comes with its own database service, powered by [Rqlite](https://rqlite.io/).
+
+### EdA (NodeRED)
+
+Morio's Event-driven Automation service (EdA) is a pre-configured instance
+of [Node-RED](https://nodered.org/) which you can hook up to the broker service
+with minimal config to unlock event-driven automation.
 
 ### Proxy (Traefik)
 
 Traefik is an edge router and is used as reverse proxy inside Morio.
 
+### SNMP Proxy (Prometheus)
+
+The SNMP proxy service brings support for fetching SNMP data to Morio.
+
+### SNMP Traps (Zabbix)
+
+The SNMP traps service adds support for receiving SNMP traps.
+
+### Tap
+
+The tap service provides stream processing capabilities without having to run
+your owns tream processing infrastructure.
+
 ### UI
 
 The Morio UI provides a web interface to interact with and configure Morio.
 The `ui` folder holds that web interface.
+
+### Watcher (Heartbeat)
+
+The watcher service is an instance of Elastic Hearbeat, and runs healtchecks
+inside Morio.
 
 ## Getting started
 
@@ -132,7 +157,7 @@ This will setup dependencies, and get your repository in a state that is ready t
 To start the development environment, you first need to build the various container images:
 
 ```
-npm run build
+npm run build:dev
 ```
 
 Then you can run:
@@ -140,6 +165,8 @@ Then you can run:
 ```
 npm run dev
 ```
+
+See below for more details.
 
 ## Development environment setup
 
@@ -156,10 +183,10 @@ sudo apt-get install git docker.io vim curl
 
 We will also need NodeJS. I recommend using nvm to install it: https://github.com/nvm-sh/nvm
 
-We will be using NodeJS 20, specifically the LTS release known as iron. So install it:
+We will be using NodeJS 22, specifically the LTS release known as jod. So install it:
 
 ```
-nvm install lts/iron
+nvm install lts/jod
 ```
 
 ### Clone repository
@@ -204,12 +231,14 @@ The development environment will start (the development version of) a couple of 
 Before we can do that, we need to build them:
 
 ```
-npm run build
+npm run build:dev
 ```
 
 ### Permissions
 
-FIXME: Detail permissions and UIDs here.
+The `morio-ui` container will need write access to the `ui/.next` folder.
+For a quick fix you can run `mkdir ui/.next && chmod 777 ui/.next` in the
+repository root.
 
 ### Start the development environment
 
