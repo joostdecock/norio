@@ -376,7 +376,7 @@ describe('sigmaGlobIterator', () => {
 
     const report   = makeReport()
     const collected = []
-    await sigmaGlobIterator(['git:rules/*.yml@myrepo'], (data) => { collected.push(data) }, report)
+    await sigmaGlobIterator([{ glob: 'git:rules/*.yml@myrepo', root: 'rules' }], (data) => { collected.push(data) }, report)
     assert.equal(collected.length, 1)
     assert.equal(collected[0].id, 'test-rule')
   })
@@ -386,7 +386,7 @@ describe('sigmaGlobIterator', () => {
     mockReadYamlResult  = { id: 'r' }
 
     const collected = []
-    await sigmaGlobIterator(['git:*.yml@r'], (d) => { collected.push(d) }, makeReport())
+    await sigmaGlobIterator([{ glob: 'git:*.yml@r', root: '/' }], (d) => { collected.push(d) }, makeReport())
     // .yaml extension is filtered out; only .yml files are processed
     assert.equal(collected.length, 1)
   })
@@ -395,7 +395,7 @@ describe('sigmaGlobIterator', () => {
     mockGlobFilesResult = { files: [], base: '' }
 
     const collected = []
-    await sigmaGlobIterator(['git:*.yml@r'], (d) => { collected.push(d) }, makeReport())
+    await sigmaGlobIterator([{ glob: 'git:*.yml@r', root: '/' }], (d) => { collected.push(d) }, makeReport())
     assert.equal(collected.length, 0)
   })
 })
@@ -419,7 +419,7 @@ describe('loadSigmaFieldData', () => {
     // Use the outer closure mock — set mockReadYamlResult before calling
     mockReadYamlResult  = { windows: { CommandLine: 'process.command_line' } }
     mockGlobFilesResult = { files: ['/root/r/fields.yml'], base: '/root/r' }
-    const settings2 = { preseed: { sigma: { fields: ['git:fields/*.yml@r'] } } }
+    const settings2 = { preseed: { sigma: { fields: [{ glob: 'git:fields/*.yml@r', root: '/' }] } } }
     const result = await loadSigmaFieldData(settings2, makeReport())
     assert.ok('windows' in result)
   })
@@ -443,7 +443,7 @@ describe('loadSigmaSubsData', () => {
     mockReadYamlResult  = [
       { sigma: { product: 'windows' }, morio: { topics: ['events'], modules: ['win'] } },
     ]
-    const settings = { preseed: { sigma: { subs: ['git:subs/*.yml@r'] } } }
+    const settings = { preseed: { sigma: { subs: [{ glob: 'git:subs/*.yml@r', root: '/' }] } } }
     const result = await loadSigmaSubsData(settings, makeReport())
     assert.equal(result.length, 1)
     assert.equal(result[0].sigma.product, 'windows')

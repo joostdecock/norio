@@ -616,8 +616,10 @@ export function loadSigmaSeedGlobs(type, settings, report) {
 export async function sigmaGlobIterator(globs, handler, report) {
   // Don't just assume we have sigma rule sources
   if (!Array.isArray(globs)) return
-  for (const entry of globs) {
-    if (entry.slice(0, 4) === 'git:') {
+  for (const globEntry of globs) {
+    const entry = globEntry.glob
+    const root = globEntry.root
+    if (entry && root && entry.slice(0, 4) === 'git:') {
       const [pattern, repo] = entry.slice(4).split('@')
       const { files } = await globFilesFromRepo(pattern, repo, '/etc/morio/shared')
       for (const sourceFile of files.filter((file) => path.extname(file) === '.yml').sort()) {

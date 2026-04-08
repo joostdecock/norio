@@ -4,7 +4,7 @@ import yaml from 'js-yaml'
 import { Report } from './report.mjs'
 import { asScalarOrJson } from '../utils.mjs'
 import { readFile } from '../fs.mjs'
-import { globFilesFromRepo } from './git.mjs'
+import { globFilesFromRepo, rehomeRepoPath } from './git.mjs'
 
 export async function loadModuleSeedData(settings, log, utils) {
   // We use this to report back
@@ -25,15 +25,18 @@ export async function loadModuleSeedData(settings, log, utils) {
    */
   const modules = {}
   const moduleFiles = {}
+  const gitroot = '/etc/morio/shared'
   /*
    * Now load client modules
    */
-  for (const entry of globs) {
-    if (entry.slice(0, 4) === 'git:') {
+  for (const globEntry of globs) {
+    const entry = globEntry.glob
+    const root = globEntry.root
+    if (entry && root && entry.slice(0, 4) === 'git:') {
       const [pattern, repo] = entry.slice(4).split('@')
       report.add('repos', repo)
       if (settings.preseed?.git?.[repo]) {
-        const { files } = await globFilesFromRepo(pattern, repo, '/etc/morio/shared')
+        const { files } = await globFilesFromRepo(pattern, repo, gitroot)
         for (const sourceFile of files) {
           report.incr('files')
           report.incr(`repo_${repo}_files`)
@@ -55,18 +58,22 @@ export async function loadModuleSeedData(settings, log, utils) {
                 modules[module].repos[repo] = pattern
               }
               const raw = await readFile(sourceFile)
-              moduleFiles[sourceFile] = {
-                mod: module,
-                folder: path.dirname(sourceFile),
-                file: path.basename(sourceFile),
-                content: raw,
-                source: repo,
+              const folder = rehomeRepoPath({ gitroot, repo, sourceFile, root })
+              if (folder) {
+                moduleFiles[sourceFile] = {
+                  mod: module,
+                  folder: rehomeRepoPath({ gitroot, repo, sourceFile, root }),
+                  file: path.basename(sourceFile),
+                  content: raw,
+                  source: repo,
+                }
+                const data = await loadMorioDataFromModule(raw, report, sourceFile)
+                if (data) {
+                  modules[module].info = [...modules[module].info, data.info]
+                  modules[module].vars = { ...modules[module].vars, ...data.vars }
+                }
               }
-              const data = await loadMorioDataFromModule(raw, report, sourceFile)
-              if (data) {
-                modules[module].info = [...modules[module].info, data.info]
-                modules[module].vars = { ...modules[module].vars, ...data.vars }
-              }
+              else report.warn(`Skipped module file '${sourceFile}' because rehoming it failed`)
             }
           }
         }

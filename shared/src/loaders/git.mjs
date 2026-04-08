@@ -1,7 +1,27 @@
+import path from 'node:path'
 import { simpleGit } from 'simple-git'
 import { hashName } from '../utils.mjs'
 import { globDir, mkdir, readFile, rm } from '../fs.mjs'
 import { asJsonOrYaml } from './files.mjs'
+
+/**
+ * Changed the file root based
+ */
+export function rehomeRepoPath({ gitroot, repo, sourceFile, root, report }) {
+  // Make sure that root is a folder starting and ending with /
+  if (root === '') root = '/'
+  if (root.length > 1 && root[0] !== '/') root = `/${root}`
+  if (root.length > 1 && root.slice(-1) !== '/') root = `${root}/`
+  const lead = `${gitroot}/${hashName(repo)}${root}`
+
+  const dir = path.dirname(sourceFile)
+  if (dir.length > lead.length) return dir.slice(lead.length)
+
+  // This is almost certainly a problem, so add an error to the report
+  report.error(`Failed to rehome repo path for sourceFile '${sourceFile}' in repo '${repo}'. The dirname '${dir}' does not contain lead '${lead}'`)
+
+  return false
+}
 
 /**
  * Determines whether a file should be read from a local git repo

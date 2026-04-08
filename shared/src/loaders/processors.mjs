@@ -29,8 +29,10 @@ export async function loadProcessorSeedData(settings, log, utils) {
   /*
    * Now load seeded stream processors
    */
-  for (const entry of globs) {
-    if (entry.slice(0, 4) === 'git:') {
+  for (const globEntry of globs) {
+    const entry = globEntry.glob
+    const root = globEntry.root
+    if (entry && root && entry.slice(0, 4) === 'git:') {
       const [pattern, repo] = entry.slice(4).split('@')
       report.add('repos', repo)
       if (settings.preseed?.git?.[repo]) {

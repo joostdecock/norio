@@ -168,37 +168,12 @@ export const preseedKeys = Joi.object({
 })
 
 /*
- * A preseed file object
+ * A preseed glob object
  */
-const preseedFile = Joi.alternatives().try(
-  Joi.object({
-    url: Joi.string().uri().required(),
-    headers: Joi.object(),
-    keys: preseedKeys,
-  }),
-  Joi.object({
-    gitlab: Joi.object({
-      url: Joi.string().uri().required(),
-      project_id: Joi.number().required(),
-      file_path: Joi.string().required(),
-      ref: Joi.string(),
-      token: Joi.alternatives().try(Joi.string(), vaultSecret).required(),
-    }),
-    keys: preseedKeys,
-  }),
-  Joi.object({
-    github: Joi.object({
-      url: Joi.string().uri(),
-      owner: Joi.string().required(),
-      repo: Joi.string().required(),
-      file_path: Joi.string().required(),
-      ref: Joi.string(),
-      token: Joi.alternatives().try(Joi.string(), vaultSecret).required(),
-    }),
-    keys: preseedKeys,
-  }),
-  Joi.string()
-)
+const preseedGlob = Joi.object({
+  glob: Joi.string().required(),
+  root: Joi.string().required(),
+})
 
 /*
  * A git repository to load
@@ -214,24 +189,20 @@ const gitRepo = Joi.object({
 /*
  * The Morio preseed object
  */
-const preseed = Joi.alternatives().try(
-  Joi.object({
-    base: preseedFile,
-    charts: Joi.array().items(preseedFile),
-    git: Joi.object().pattern(Joi.string(), gitRepo),
-    keys: preseedKeys,
-    modules: Joi.array().items(preseedFile),
-    overlays: Joi.array().items(preseedFile),
-    processors: Joi.array().items(preseedFile),
-    sigma: Joi.object({
-      fields: Joi.array().items(preseedFile),
-      rules: Joi.array().items(preseedFile),
-      subs: Joi.array().items(preseedFile),
-    }),
-    url: Joi.string(),
+const preseed = Joi.object({
+  charts: Joi.array().items(preseedGlob),
+  git: Joi.object().pattern(Joi.string(), gitRepo),
+  keys: preseedKeys,
+  modules: Joi.array().items(preseedGlob),
+  overlays: Joi.array().items(preseedGlob),
+  processors: Joi.array().items(preseedGlob),
+  sigma: Joi.object({
+    fields: Joi.array().items(preseedGlob),
+    rules: Joi.array().items(preseedGlob),
+    subs: Joi.array().items(preseedGlob),
   }),
-  Joi.string()
-)
+  url: Joi.string(),
+})
 
 /*
  * A single access policy pattern matcher (is/glob/regex with optional _not variants)
