@@ -142,22 +142,26 @@ function requireRole(req, res, next, role) {
 const internalRoleAccess = {
   customToken: async (req, res, next) => {
     /*
-     * This requires API key authentnication
+     * This requires API key authentication
      * FIXME: We have similar logic in the auth controller. We should DRY this.
      */
     if (req.headers.authorization && req.headers.authorization.includes('Basic ')) {
-      const [apiKey, ...authRest] = Buffer.from(
+      const [api_key, ...authRest] = Buffer.from(
         req.headers.authorization.split('Basic ')[1].trim(),
         'base64'
       )
         .toString('utf-8')
         .split(':')
-      const apiSecret = authRest.join(':')
+      const api_key_secret = authRest.join(':')
       // We do not allow MRT here, only API keys
-      if (apiKey !== 'root') {
-        const idpResult = await idps.apikey('apikey', { apiKey, apiSecret })
-        if (Array.isArray(idpResult) && idpResult[0] === true) {
-          // FIXME: We may want to include more checks here
+      if (api_key !== 'root') {
+        const idpResult = await idps.apikey('apikey', { api_key, api_key_secret })
+        // We only allow the 'customToken' role here
+        if (
+          Array.isArray(idpResult) &&
+          idpResult[0] === true &&
+          idpResult[1]?.role === 'customToken'
+        ) {
           return next()
         }
       }

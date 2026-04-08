@@ -39,7 +39,7 @@ export function routes(app) {
    * Requires Basic auth with an internal API key using the customToken role.
    * Accessible from within the docker network only.
    */
-  app.post(`/token/custom`, Auth.getCustomToken)
+  app.post(`/token/custom`, abac.customToken, Auth.getCustomToken)
 
   /*
    * Rotate the token epoch

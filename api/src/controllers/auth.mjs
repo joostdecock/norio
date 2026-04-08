@@ -39,6 +39,7 @@ const allowedUrisBase = [
 
 const blockedUris = [
   '/reload', // Used internally by core
+  '/token/custom', // Only internally available
 ]
 
 /*
@@ -324,7 +325,7 @@ Controller.prototype.login = async function (req, res, form = false) {
   }
 
   /*
-   * oidc provider cannot be handled in a singler request
+   * oidc provider cannot be handled in a single request
    * instead it will trigger a redirect
    */
   if (providerType === 'oidc') return idps[providerType](providerId, req, res)
