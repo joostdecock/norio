@@ -11,8 +11,8 @@ import process from 'node:process'
  *  - MORIO_ASCII_BANNER
  *  - MORIO_ABOUT
  *  - MORIO_GIT_ROOT
- *  - MORIO_GITHUB_REPO
- *  - MORIO_GITHUB_REPO_URL
+ *  - MORIO_REPO
+ *  - MORIO_REPO_URL
  *  - MORIO_VERSION
  *  - MORIO_VERSION_TAG
  *  - MORIO_WEBSITE
@@ -54,8 +54,8 @@ export const MORIO_GIT_ROOT = path.resolve(path.basename(import.meta.url), '..')
 /*
  * Morio repository
  */
-export const MORIO_GITHUB_REPO = 'certeu/morio'
-export const MORIO_GITHUB_REPO_URL = 'https://github.com/certeu/morio'
+export const MORIO_REPO = 'certeu/morio'
+export const MORIO_REPO_URL = 'https://codeberg.org/certeu/morio'
 
 /*
  * Morio version

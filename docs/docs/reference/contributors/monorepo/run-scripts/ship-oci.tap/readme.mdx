@@ -1,0 +1,25 @@
+---
+title: ship:oci.tap
+---
+
+<!-- start-spellcheck-skip -->
+
+import DockerBuildEnvDiffs from '@site/includes/docker-env-diffs.mdx'
+
+<!-- end-spellcheck-skip -->
+
+The `ship:oci.tap` _run script_ builds & publishes a container image for the _tap service_.
+In other words, it builds the
+[itsmorio/morio-tap](https://hub.docker.com/r/itsmorio/tap/) container image and publishes it.
+
+Run `npm run ship:oci.tap` in the _monorepo_ root to trigger this script.
+
+Under the hood, this will run:
+
+```sh title="Terminal"
+./scripts/ship-container.sh tap
+```
+:::note
+<DockerBuildEnvDiffs />
+:::
+

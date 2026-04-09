@@ -1,0 +1,25 @@
+---
+title: build:oci.api
+---
+
+<!-- start-spellcheck-skip -->
+
+import DockerBuildEnvDiffs from '@site/includes/docker-env-diffs.mdx'
+
+<!-- end-spellcheck-skip -->
+
+The `build:oci.api` _run script_ builds a container image for the _api service_.
+In other words, it builds the
+[itsmorio/morio-api](https://hub.docker.com/r/itsmorio/api/) container image.
+
+Run `npm run build:oci.api` in the _monorepo_ root to trigger this script.
+
+Under the hood, this will run:
+
+```sh title="Terminal"
+./scripts/build-container.sh api
+```
+:::note
+<DockerBuildEnvDiffs />
+:::
+

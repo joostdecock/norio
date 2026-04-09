@@ -1,0 +1,24 @@
+---
+title: ansible:build
+---
+
+The `ansible:build` _run script_ builds all Morio artifacts.
+
+Run `npm run ansible:build` in the _monorepo_ root to trigger this script.
+
+Under the hood, this will run:
+
+```sh title="Terminal"
+ansible-playbook \
+  -i ansible/inventory/builders.yaml \
+  -l builders ansible/playbooks/build-morio-release.yaml
+```
+
+:::tip BYOI (bring your own inventory)
+For this script to run successfully, you need to use an Ansible inventory that
+has a Linux and MacOS host.  Refer to
+[builders.yaml](https://codeberg.org/certeu/morio/src/branch/develop/ansible/inventory/builders.yaml)
+for an example.
+:::
+
+

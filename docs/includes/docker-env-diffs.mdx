@@ -1,29 +1,26 @@
-## Differences between development and production builds
+### Container differences between development and release channel images
 
-This applies to the containers we build ourselves, not the ones we use as-is from upstream.
+This lists the differences between container images used in the develop
+environment (develop builds) and the container images used in the various
+release channels (channel builds).
 
-### Container contents
+These differences apply only to the containers we build/publish ourselves. \
+Containers we use as-is from upstream are not different between release channels.
+
+#### Container contents
 
 - Development builds map the local source code in the container so you can make
   changes to the code running within without having to enter the container
-- Production builds bundle the source code inside the container
+- Channel builds bundle the source code inside the container
 
-### Container entrypoint
+#### PM2 configuration
+ 
+For those containers using [the PM2 process manager](https://pm2.keymetrics.io/) (core, api, tap):
 
-- Development builds running NodeJS (api, core, ui) willrun in _development mode_ where they automatically reload when changes are detected (using [nodemon](https://www.npmjs.com/package/nodemon))
+- Development builds run a PM2 config that includes _watch mode_ where changes to the source code will trigger a restart.
 - Production containers use [the PM2 process manager](https://pm2.keymetrics.io/) to run the NodeJS code
 
-### Run script prefix
-
-- Development builds are triggered with run scripts with the `build:` prefix
-- Production builds are triggered with run scripts with the `ci:` prefix (as they are intended to run in _CI_)
-
-### Container namespace
+#### Container namespace
 
 - Development builds use the `morio` namespace (which cannot be published on Dockerhub)
 - Production builds use the `itsmorio` namespace
-
-### Builder
-
-- Development builds are built using Docker's own BuildKit
-- Production builds are built using [Buildah](https://buildah.io/) as this avoids the need to access the Docker socket, which is often impossible in a _CI_ environment.

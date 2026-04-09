@@ -1,0 +1,16 @@
+---
+title: "build:morio-repo.deb" # skip-spellcheck
+---
+
+The `build:morio-repo.deb` _run script_ builds a Debian Linux package (`.deb)
+that adds the morio APT repository to the system, as well as its public key
+to verify signatures.
+
+Run `npm run build:morio-repo.deb` in the _monorepo_ root to trigger this script.
+
+Under the hood, this will run:
+
+```sh title="Terminal"
+./scripts/build-morio-repo-deb.sh
+```
+

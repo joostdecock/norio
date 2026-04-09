@@ -1,0 +1,18 @@
+---
+title: build:morio.msi
+---
+
+The `build:morio.msi` _run script_ builds Windows package (`.msi`) of the Morio client.
+
+Run `npm run build:morio.msi` in the _monorepo_ root to trigger this script.
+
+Under the hood, this will run:
+
+```sh title="Terminal"
+./scripts/build-morio-client-msi.sh
+```
+
+:::tip Relies on the client binaries being available
+Make sure to run `build:clients` first to build the client binaries
+:::
+

@@ -1,0 +1,25 @@
+---
+title: ship:oci.core
+---
+
+<!-- start-spellcheck-skip -->
+
+import DockerBuildEnvDiffs from '@site/includes/docker-env-diffs.mdx'
+
+<!-- end-spellcheck-skip -->
+
+The `ship:oci.core` _run script_ builds & publishes a container image for the _core service_.
+In other words, it builds the
+[itsmorio/morio-core](https://hub.docker.com/r/itsmorio/core/) container image and publishes it.
+
+Run `npm run ship:oci.core` in the _monorepo_ root to trigger this script.
+
+Under the hood, this will run:
+
+```sh title="Terminal"
+./scripts/ship-container.sh core
+```
+:::note
+<DockerBuildEnvDiffs />
+:::
+

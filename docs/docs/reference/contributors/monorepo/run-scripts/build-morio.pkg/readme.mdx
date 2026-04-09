@@ -1,0 +1,23 @@
+---
+title: build:morio.pkg
+---
+
+The `build:morio.pkg` _run script_ builds MacOS package (`.pkg`) of the Morio client.
+
+Run `npm run build:morio.pkg` in the _monorepo_ root to trigger this script.
+
+Under the hood, this will run:
+
+```sh title="Terminal"
+./scripts/build-morio-client-pkg.sh
+```
+
+:::tip Relies on the client binaries being available
+Make sure to run `build:clients` first to build the client binaries
+:::
+
+:::warning Requires MacOS
+You can only run this on a MacOS system as it relies on the MacOS native
+`pkgbuild` command.
+:::
+

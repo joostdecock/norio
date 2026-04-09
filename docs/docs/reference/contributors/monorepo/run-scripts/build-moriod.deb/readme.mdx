@@ -1,0 +1,15 @@
+---
+title: build:moriod.deb
+---
+
+The `build:moriod.deb` _run script_ builds a Debian Linux package (`.deb`) of
+the Morio distribution.
+
+Run `npm run build:moriod.deb` in the _monorepo_ root to trigger this script.
+
+Under the hood, this will run:
+
+```sh title="Terminal"
+./scripts/build-morio-client-deb.sh
+```
+

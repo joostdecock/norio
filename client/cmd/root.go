@@ -27,7 +27,7 @@ var RootCmd = &cobra.Command{
 	Long: `morio: The Morio client
 
 This client wraps different agents that each gather one type
-of observability data and ship it to a Morio collector.
+of observability data and ship it to a Morio broker.
 
 Use this to manage the various agents and their configuration.`,
 	PersistentPreRunE: func(cmd *cobra.Command, args []string) error {

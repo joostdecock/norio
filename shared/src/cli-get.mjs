@@ -8,8 +8,8 @@ import {
   MORIO_ASCII_BANNER,
   MORIO_ABOUT,
   MORIO_GIT_ROOT,
-  MORIO_GITHUB_REPO,
-  MORIO_GITHUB_REPO_URL,
+  MORIO_REPO,
+  MORIO_REPO_URL,
   MORIO_VERSION,
   MORIO_WEBSITE,
   MORIO_WEBSITE_URL,
@@ -38,8 +38,8 @@ Arguments:
   MORIO_ASCII_BANNER        Output the MORIO_ASCII_BANNER CLI variable
   MORIO_ABOUT               Output the MORIO_ABOUT CLI variable
   MORIO_GIT_ROOT            Output the MORIO_GIT_ROOT CLI variable
-  MORIO_GITHUB_REPO         Output the MORIO_GITHUB_REPO CLI variable
-  MORIO_GITHUB_REPO_URL     Output the MORIO_GITHUB_REPO_URL CLI variable
+  MORIO_REPO                Output the MORIO_REPO CLI variable
+  MORIO_REPO_URL            Output the MORIO_REPO_URL CLI variable
   MORIO_VERSION             Output the MORIO_VERSION CLI variable
   MORIO_WEBSITE             Output the MORIO_WEBSITE CLI variable
   MORIO_WEBSITE_URL         Output the MORIO_WEBSITE_URL CLI variable
@@ -57,8 +57,8 @@ const cliParamToVar = {
   MORIO_ASCII_BANNER,
   MORIO_ABOUT,
   MORIO_GIT_ROOT,
-  MORIO_GITHUB_REPO,
-  MORIO_GITHUB_REPO_URL,
+  MORIO_REPO,
+  MORIO_REPO_URL,
   MORIO_VERSION,
   MORIO_WEBSITE,
   MORIO_WEBSITE_URL,

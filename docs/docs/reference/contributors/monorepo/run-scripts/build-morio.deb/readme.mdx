@@ -1,0 +1,19 @@
+---
+title: build:morio.deb
+---
+
+The `build:morio.deb` _run script_ builds a Debian Linux package (`.deb`) of
+the Morio client.
+
+Run `npm run build:morio.deb` in the _monorepo_ root to trigger this script.
+
+Under the hood, this will run:
+
+```sh title="Terminal"
+./scripts/build-morio-client-deb.sh
+```
+
+:::tip Relies on the client binaries being available
+Make sure to run `build:clients` first to build the client binaries
+:::
+

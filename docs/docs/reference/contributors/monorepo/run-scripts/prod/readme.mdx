@@ -1,0 +1,20 @@
+---
+title: prod
+---
+
+The `prod` _run script_ starts a Morio production environment.
+Specifically, it will start the production version of the _core service_
+container.
+
+Run `npm run prod` in the _monorepo_ root to trigger this script.
+
+Under the hood, this will run:
+
+```sh title="Terminal"
+./core/run-prod-container.sh
+```
+
+:::warning
+This is not how you should run Morio in production, but rather a way to test a
+production run of the images you've built locally.
+:::

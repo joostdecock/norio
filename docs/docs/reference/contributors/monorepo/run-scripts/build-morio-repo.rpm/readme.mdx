@@ -1,0 +1,20 @@
+---
+title: "build:morio-repo.rpm" # skip-spellcheck
+---
+
+The `build:morio-repo.rpm` _run script_ builds a RedHat Linux package (`.rpm)
+that adds the morio RPM repository to the system, as well as its public key
+to verify signatures.
+
+Run `npm run build:morio-repo.rpm` in the _monorepo_ root to trigger this script.
+
+Under the hood, this will run:
+
+```sh title="Terminal"
+./scripts/build-morio-repo-rpm.sh
+```
+
+:::warning FIXME
+This documents something that is not yet implemented
+:::
+

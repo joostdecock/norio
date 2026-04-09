@@ -1,0 +1,25 @@
+---
+title: build:oci.ui
+---
+
+<!-- start-spellcheck-skip -->
+
+import DockerBuildEnvDiffs from '@site/includes/docker-env-diffs.mdx'
+
+<!-- end-spellcheck-skip -->
+
+The `build:oci.ui` _run script_ builds a container images for the _ui service_.
+In other words, it builds the
+[itsmorio/morio-ui](https://hub.docker.com/r/itsmorio/ui/) container image.
+
+Run `npm run build:oci.ui` in the _monorepo_ root to trigger this script.
+
+Under the hood, this will run:
+
+```sh title="Terminal"
+./scripts/build-container.sh ui
+```
+:::note
+<DockerBuildEnvDiffs />
+:::
+

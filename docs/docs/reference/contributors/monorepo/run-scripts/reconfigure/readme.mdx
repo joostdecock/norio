@@ -23,3 +23,13 @@ every contributor's machine, we need to generate this script dynamically.
 It is safe to run this script more than once without compounding effects.
 :::
 
+:::note
+The reason there is both a `preconfigure` and a `reconfigure` _run script_ is
+because some things -- like creating folders and managing permissions -- are
+easier to do in a shell script than in Javascript.
+
+As such, the `preconfigure` script runs shell commands, whereas the
+`reconfigure` run script runs javascript code.  Together, the get the job done.
+:::
+
+

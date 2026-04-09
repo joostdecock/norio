@@ -1,0 +1,22 @@
+---
+title: ansible:ship
+---
+
+The `ansible:ship` _run script_ builds and publishes all Morio artifacts.
+
+Run `npm run ansible:ship` in the _monorepo_ root to trigger this script.
+
+Under the hood, this will run:
+
+```sh title="Terminal"
+ansible-playbook \
+  -i ansible/inventory/builders.yaml \
+  -l builders ansible/playbooks/ship-morio-release.yaml
+```
+
+:::tip Not for contributors
+This script won't work for contributors as it requires access to the
+repositories we maintain for Morio.
+:::
+
+

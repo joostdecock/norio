@@ -1,0 +1,26 @@
+---
+title: reprod
+---
+
+The `reprod` _run script_ will first remove all morio containers, and then
+start the production core container again.
+
+Run `npm run reprod` in the _monorepo_ root to trigger this script.
+
+Under the hood, this will run:
+
+```sh title="Terminal"
+npm run destroy && \
+npm run prod
+```
+
+In other words, this has the same effect as
+running [the `destroy` run script](/docs/reference/contributors/monorepo/run-scripts/destroy/),
+followed by
+running [the `dev` run script](/docs/reference/contributors/monorepo/run-scripts/dev/).
+
+:::warning
+The `destroy` script will not _destroy_ the production data.
+It will merely remove the containers.
+:::
+

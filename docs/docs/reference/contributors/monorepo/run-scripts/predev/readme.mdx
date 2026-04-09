@@ -16,7 +16,7 @@ npm run reconfigure
 In other words `npm run predev` is an alias of `npm run reconfigure`.
 See [reconfigure](/docs/reference/contributors/monorepo/run-scripts/reconfigure).
 
-## Side-effects of pre and post run scripts
+:::note Side-effects of pre and post run scripts
 
 A feature of [NPM run
 scripts](https://docs.npmjs.com/cli/v10/using-npm/scripts) is that for a run
@@ -26,3 +26,4 @@ and `postx` after running `x`. But only if `prex` and/or `postx` exist of course
 In other words, when you run `npm run dev`, this will run first, then [the
 dev run script](/docs/reference/contributors/monorepo/run-scripts/dev/)
 will run.
+:::
