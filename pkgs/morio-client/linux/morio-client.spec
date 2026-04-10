@@ -56,6 +56,8 @@ cp -r %{_builddir}/morio-client-%{version}/* %{buildroot}/
 %dir /etc/morio/metrics/modules.d
 %dir /etc/morio/metrics/module-templates.d
 %dir /etc/morio/vars.d
+%dir /usr/share/man
+%dir /usr/share/man/man1
 # Config
 %config(noreplace) /etc/morio/morio.yml
 %config(noreplace) /etc/morio/audit/config-template.yml
@@ -63,7 +65,7 @@ cp -r %{_builddir}/morio-client-%{version}/* %{buildroot}/
 %config(noreplace) /etc/morio/metrics/config-template.yml
 # Client vars
 /etc/morio/default.vars.d/MORIO_TICK
-# READMEs
+# Documentation
 /etc/morio/audit/modules.d/README.md
 /etc/morio/audit/module-templates.d/README.md
 /etc/morio/audit/rules.d/README.md
@@ -74,6 +76,7 @@ cp -r %{_builddir}/morio-client-%{version}/* %{buildroot}/
 /etc/morio/logs/module-templates.d/README.md
 /etc/morio/metrics/modules.d/README.md
 /etc/morio/metrics/module-templates.d/README.md
+/usr/share/man/man1/morio.1
 # Client binary
 /usr/sbin/morio
 # Systemd unit files

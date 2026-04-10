@@ -1,0 +1,210 @@
+.TH MORIO 1 "April 2025" "Version __MORIO_VERSION__" "User Commands"
+
+.SH NAME
+morio \- The Morio client
+
+.SH SYNOPSIS
+.B morio
+[\fICOMMAND\fR] [\fIFLAGS\fR]
+
+.SH DESCRIPTION
+\fBmorio\fR wraps the different agents that gather observability data
+and ship it to a Morio broker. Use it to manage the various agents
+and their configuration.
+
+Most commands require root privileges. The \fBversion\fR command is
+the only exception and can be run as a regular user.
+
+.SH COMMANDS
+
+.SS "Cluster"
+.TP
+\fBjoin\fR [\fIcluster\fR]
+Join this client to a Morio cluster
+
+.TP
+\fBrejoin\fR [\fIcluster\fR]
+Re-join this client to a Morio cluster
+
+.TP
+\fBunjoin\fR
+Remove this client from the currently joined cluster
+
+.TP
+\fBjoin-group\fR
+Join this client to an inventory group
+
+.TP
+\fBleave-group\fR
+Remove this client from an inventory group
+
+.TP
+\fBreport\fR
+Send local system info to the Morio cluster to keep the inventory up-to-date
+
+.SS "Configuration"
+.TP
+\fBfetch\fR
+Fetch client configuration from the Morio cluster
+
+.TP
+\fBpull\fR
+Pull client configuration from the Morio cluster (fetch + template)
+
+.TP
+\fBpush\fR
+Push the local client configuration to the Morio cluster
+
+.TP
+\fBtemplate\fR
+Template out the configuration for the different agents
+
+.SS "Agents"
+.TP
+\fBstart\fR [\fIagent\fR]
+Start all agents, or the one specified. Available agents: audit, logs, metrics, eventlogs
+
+.TP
+\fBstop\fR [\fIagent\fR]
+Stop all agents, or the one specified
+
+.TP
+\fBrestart\fR [\fIagent\fR]
+Restart all agents, or the one specified
+
+.TP
+\fBstatus\fR [\fIagent\fR]
+Show the status of all agents, or the one specified
+
+.TP
+\fBaudit\fR
+Invoke the audit agent (auditbeat)
+
+.TP
+\fBlogs\fR
+Invoke the logs agent (filebeat)
+
+.TP
+\fBmetrics\fR
+Invoke the metrics agent (metricbeat)
+
+.TP
+\fBeventlogs\fR
+Invoke the eventlogs agent (winlogbeat)
+
+.SS "Modules"
+.TP
+\fBmodules list\fR
+List locally enabled modules
+
+.TP
+\fBmodules enable\fR [\fImodule-name\fR]
+Enable a local module
+
+.TP
+\fBmodules disable\fR [\fImodule-name\fR]
+Disable a local module
+
+.TP
+\fBmodules info\fR [\fImodule-name\fR]
+Show info about a local module
+
+.TP
+\fBmodules list-remote\fR
+List modules available on the Morio cluster
+
+.TP
+\fBmodules enable-remote\fR [\fImodule-name\fR]
+Enable a module for this client on the Morio cluster
+
+.TP
+\fBmodules disable-remote\fR [\fImodule-name\fR]
+Disable a module for this client on the Morio cluster
+
+.SS "Variables"
+.TP
+\fBvars list\fR
+List all template variables and their values
+
+.TP
+\fBvars get\fR \fINAME\fR
+Get the value of a template variable
+
+.TP
+\fBvars set\fR \fINAME\fR \fIvalue\fR
+Set the value of a template variable
+
+.TP
+\fBvars clear\fR \fINAME\fR
+Set a template variable to an empty string
+
+.TP
+\fBvars enable\fR \fINAME\fR
+Set a template variable to true
+
+.TP
+\fBvars disable\fR \fINAME\fR
+Set a template variable to false
+
+.TP
+\fBvars rm\fR \fINAME\fR
+Remove a custom template variable
+
+.TP
+\fBvars export\fR
+Export all template variables to JSON
+
+.TP
+\fBvars import\fR [\fIfile_path\fR]
+Import template variables from a JSON file
+
+.SS "Reset"
+.TP
+\fBreset vars\fR
+Remove all custom client variables
+
+.TP
+\fBreset modules\fR
+Remove all module templates
+
+.TP
+\fBreset join\fR
+Remove the cluster-specific configuration
+
+.TP
+\fBreset all\fR
+Remove all local client configuration
+
+.SS "Other"
+.TP
+\fBversion\fR
+Show the Morio client version (does not require root)
+
+.SH EXAMPLES
+.TP
+$ sudo \fBmorio join morio.example.com\fR
+Join this client to a Morio cluster
+
+.TP
+$ sudo \fBmorio start\fR
+Start all agents
+
+.TP
+$ sudo \fBmorio status audit\fR
+Show the status of the audit agent
+
+.TP
+$ sudo \fBmorio modules enable nginx\fR
+Enable the nginx module locally
+
+.TP
+$ sudo \fBmorio vars set MY_VAR my_value\fR
+Set the value of a template variable
+
+.SH AUTHOR
+Joost De Cock (joost.decock@cert.europa.eu)
+
+.SH SEE ALSO
+Full documentation is available at \fBhttps://morio.it\fR
+.br
+Use \fBmorio --help\fR or \fBmorio [command] --help\fR for detailed inline help.
