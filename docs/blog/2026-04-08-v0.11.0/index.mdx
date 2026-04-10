@@ -1,0 +1,65 @@
+---
+title: 'Morio v0.11.0'
+authors: [joostdecock] # skip-spellcheck
+tags: [morio, release, alpha, v0.11.0]
+---
+
+We have released version 0.11.0 of Morio, a new minor release that
+is not focussed on bringing new features, but instead is a refactor
+of some of our API code to clean and harden Morio.
+
+This includes several breaking changes, so this seems like a good 
+time to remind people that we are both in alpha and version 0.x,
+which means that the guarantees of [semantic versioning](https://semver.org/)
+do not apply.
+
+<!-- truncate -->
+
+## Initial support for native Sigma detection support
+
+While new features were not the _focus_ of this release, it does contain our
+intial work for bringing native support for [Sigma detections](https://sigmahq.io/)
+to Morio.
+
+This is currently in the _it compiles_ state, we have not gotten around to
+testing this with real-world data. But it seemed meaningful to mention it as it
+indicates the direction we are heading.
+
+Sigma is a vendor-agnostic detection format that allows people to write _rules_
+to detect various things in (typically) their logs.
+Sigma is not _merely_ a detection format, it also comes with so-called
+_backends_ that can _transate_ those rules into specific query language for a
+SIEM like Elasticsearh or Splunk.
+
+That's the high-level idea. There's _a lot_ of caveats here for this
+to actually work, but the goal of allowing detection engineers to write
+detections in a vendor-agnostic way is a worthy endeavour, and something we want
+to support. Morio is also vendor-agnostic, so we feel it is a natural fit.
+
+However, we cannot really implement a _sigma backend_ for Morio.
+Because these backends take sigma rules as input, and generated query language
+for a specific SIEM from it. Then, you take those queries and run them on your
+SIEM.
+
+:::info
+There's a whole bunch of adjacent tooling to reduce
+friction in these various steps, our colleagues' [DROID
+project](https://github.com/certeu/droid) is one of them.
+:::
+
+Since Morio is not a SIEM, this _backend_ approach doesn't work for us.
+What queries would we generate? Where would we even run them?
+
+Our _ideal_ scenario looks like this:
+- Step 1: Write your Sigma detection rule
+- Step 2: Morio does the rest
+
+So that's what we're working towards. You point Morio to your git repository of
+Sigma rules, and it will transform them into detection logic that can be loaded
+in [Morio's tap service](https://morio.it/docs/guides/services/tap/) to unlock 
+real-time stream processing detections based on
+your Sigma rules.
+
+This will certainly require more work before it becomes a viable way to run
+your detections. And some detections that rely on ontext windows may
+never be supported, but it's an exciting idea and we're working on it.
