@@ -8,6 +8,7 @@
 # - nvm: https://github.com/nvm-sh/nvm
 # - go: https://go.dev/doc/install
 # - mistools & wixl: sudo apt install -y msitools wixl
+# - rpm build tools: sudo apt install -y rpm createrepo-c
 #
 #
 # VARIABLES
@@ -55,29 +56,41 @@
     - name: Clone git repo
       include_tasks: shared/clone-git-repo.yaml
 
-    ### Install dependencies, run kickstart
+    # Install dependencies, run kickstart
     - name: Install dependencies, and initialize git repo
       include_tasks: shared/init-git-repo.yaml
 
-    ## Build the (Go) client binaries
+    # Build the (Go) client binaries
     - name: Build client binaries
       include_tasks: shared/build-client-binaries.yaml
 
-    ## Build the Morio client package for Debian
+    # Build the Morio client package for Debian
     - name: Build Morio client package for Debian
       include_tasks: shared/build-client-deb.yaml
 
-    ## Build the Morio client package for Windows
+    # Build the Morio client package for RPM
+    - name: Build Morio client package for RPM
+      include_tasks: shared/build-client-rpm.yaml
+
+    # Build the Morio client package for Windows
     - name: Build Morio client package for Windows
       include_tasks: shared/build-client-msi.yaml
 
-    ## Build the moriod package for Debian
+    # Build the moriod package for Debian
     - name: Build the moriod package for Debian
       include_tasks: shared/build-moriod-deb.yaml
 
-    ## Build the morio-repo package for Debian
+    # Build the moriod package for RPM
+    - name: Build the moriod package for RPM
+      include_tasks: shared/build-moriod-rpm.yaml
+    
+    # Build the morio-repo package for Debian
     - name: Build the morio-repo package for Debian
       include_tasks: shared/build-morio-repo-deb.yaml
+
+    # Build the morio-repo package for RPM
+    - name: Build the morio-repo package for RPM
+      include_tasks: shared/build-morio-repo-rpm.yaml
 
     # Build the various Morio container images
     - name: Build the container images
