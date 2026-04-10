@@ -36,6 +36,9 @@ show_help() {
   echo -e "    $SRV  inspect   Inspect the service container"
   echo -e "    $SRV  kill      Terminate the service container (not available on core)"
   echo -e "    $SRV  logs      Follow the service container logs"
+  echo    ""
+  echo    "  [core] Service Commands:"
+  echo    "    core reseed     Reseed the Morio core service"
   exit 0
 }
 
@@ -112,6 +115,12 @@ run_container_command() {
       fi
       exit 0
       ;;
+      reseed)
+      if [ "$1" = "core" ]; then
+        docker exec -it morio-core reseed
+        exit 0
+      fi
+      ;;
     esac
   esac
   show_help
@@ -168,6 +177,11 @@ while [[ $# -gt 0 ]]; do
         inspect|kill|logs)
           run_container_command $@
           exit 0
+          ;;
+        reseed)
+          run_container_command $@
+          exit 0
+          ;;
       esac
       show_help
       exit 1
