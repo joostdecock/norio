@@ -11,9 +11,9 @@ Source0:        %{name}-%{version}.tar.gz
 # That is because we build for both amd64 (x86_64) and arm64 (aarch64)
 # as we bundle the Morio client binary compiled for the relevant architecture.
 
-Requires:       auditbeat >= 8.12
-Requires:       filebeat >= 8.12
-Requires:       metricbeat >= 8.12
+Requires:       auditbeat >= 9.0
+Requires:       filebeat >= 9.0
+Requires:       metricbeat >= 9.0
 Requires:       systemd
 
 # The Morio client binaries are pre-stripped at compile time

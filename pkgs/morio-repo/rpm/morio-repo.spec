@@ -23,15 +23,15 @@ cp -r %{_builddir}/morio-repo-%{version}/* %{buildroot}/
 %files
 %dir /etc/yum.repos.d
 /etc/yum.repos.d/morio.repo
-/etc/yum.repos.d/elastic-8-morio.repo
+/etc/yum.repos.d/elastic-9-morio.repo
 %dir /etc/pki/rpm-gpg
 /etc/pki/rpm-gpg/morio.asc
-/etc/pki/rpm-gpg/elastic-8-morio.asc
+/etc/pki/rpm-gpg/elastic-9-morio.asc
 
 %post
 # Import GPG keys
 rpm --import /etc/pki/rpm-gpg/morio.asc
-rpm --import /etc/pki/rpm-gpg/elastic-8-morio.asc
+rpm --import /etc/pki/rpm-gpg/elastic-9-morio.asc
 
 # Update package metadata
 dnf makecache || true

@@ -3,10 +3,10 @@
 # This ensures the Morio client's dependencies are available without breaking
 # any other Elastic packages or expectations on where dnf will find them.
 # See: https://morio.it/docs/guides/install-client/#elastic-rpm-repo-priority
-[elastic-8-morio]
-name=Elastic 8 repository (Morio)
-baseurl=https://artifacts.elastic.co/packages/8.x/yum
+[elastic-9-morio]
+name=Elastic 9 repository (Morio)
+baseurl=https://artifacts.elastic.co/packages/9.x/yum
 enabled=1
 gpgcheck=1
-gpgkey=file:///etc/pki/rpm-gpg/elastic-8-morio.asc
+gpgkey=file:///etc/pki/rpm-gpg/elastic-9-morio.asc
 cost=2000
