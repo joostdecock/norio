@@ -1,0 +1,11 @@
+- name: Build Morio client package for RPM (.rpm)
+  ansible.builtin.shell:
+    executable: /bin/bash
+    cmd: |
+      export NVM_DIR="$HOME/.nvm" && \
+      [ -s "$NVM_DIR/nvm.sh" ] && \
+      \. "$NVM_DIR/nvm.sh" && nvm use lts/jod
+
+      cd ~/builds/morio
+
+      npm run build:morio.rpm {{ RELEASE_CHANNEL | default('testing') }}

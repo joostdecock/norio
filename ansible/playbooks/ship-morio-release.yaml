@@ -32,6 +32,7 @@
   gather_facts: false
   tasks:
 
+    # Set up facts/variables
     - name: Ensure ship variables
       include_tasks: shared/ensure-ship-vars.yaml
 
@@ -64,6 +65,15 @@
           - "morio-repo/debian/morio-repo_{{ VERSION }}_all.deb"
           - "moriod/debian/moriod_{{ VERSION }}_amd64.deb"
 
+    - name: Make RPM_PACKAGES available
+      ansible.builtin.set_fact:
+        RPM_PACKAGES:
+          - "client/rpm/morio-client-{{ VERSION }}-1.x86_64.rpm"
+          - "client/rpm/morio-client-{{ VERSION }}-1.aarch64.rpm"
+          - "morio-repo/rpm/morio-repo-{{ VERSION }}-1.noarch.rpm"
+          - "moriod/rpm/moriod-{{ VERSION }}-1.x86_64.rpm"
+
+    # Ship .deb packages
     - name: Copy DEB packages to the Aptly repository source
       ansible.builtin.shell: 
         executable: /bin/bash
@@ -80,7 +90,6 @@
       ansible.builtin.shell: 
         executable: /bin/bash
         cmd: "aptly publish update -passphrase-file=\"/home/ansible/.gnupg/.ansible\" {{ CHANNEL }} {{ CHANNEL }}"
-  
 
     - name: Rsync APT repo contents to repo webserver
       ansible.builtin.shell: 
@@ -91,6 +100,69 @@
           ~/.aptly/public/{{ CHANNEL }}/ \
           {{ REPO_USER }}@{{ REPO_HOST }}:/home/{{ REPO_USER }}/www/apt.repo.morio.it/{{ CHANNEL }}/
 
+    # Ship .rpm packages
+    - name: Copy RPM packages to the repository tree
+      ansible.builtin.shell:
+        executable: /bin/bash
+        cmd: |
+          PKG="{{ item }}"
+          BASENAME=$(basename $PKG)
+          # Determine architecture from filename
+          if [[ "$BASENAME" == *".x86_64.rpm" ]]; then
+            ARCH="x86_64"
+          elif [[ "$BASENAME" == *".aarch64.rpm" ]]; then
+            ARCH="aarch64"
+          else
+            ARCH="noarch"
+          fi
+          mkdir -p ~/repos/rpm/{{ CHANNEL }}/$ARCH
+          cp ~/builds/morio/local/artifacts/$PKG ~/repos/rpm/{{ CHANNEL }}/$ARCH/
+      loop: "{{ RPM_PACKAGES }}"
+
+    - name: Sign RPM packages
+      ansible.builtin.shell:
+        executable: /bin/bash
+        cmd: |
+          cat /home/ansible/.gnupg/.ansible | \
+          rpm --addsign \
+            --define "_gpg_name morio@morio.it" \
+            --define "_gpg_sign_cmd_extra_args --pinentry-mode loopback --passphrase-fd 0" \
+            ~/repos/rpm/{{ CHANNEL }}/x86_64/*.rpm \
+            ~/repos/rpm/{{ CHANNEL }}/aarch64/*.rpm \
+            ~/repos/rpm/{{ CHANNEL }}/noarch/*.rpm
+
+    - name: Sign RPM repository metadata
+      ansible.builtin.shell:
+        executable: /bin/bash
+        cmd: |
+          for ARCH in x86_64 aarch64 noarch; do
+            gpg --batch \
+              --passphrase-file "/home/ansible/.gnupg/.ansible" \
+              --detach-sign --armor \
+              ~/repos/rpm/{{ CHANNEL }}/$ARCH/repodata/repomd.xml
+          done
+
+    - name: Sign RPM repository metadata
+      ansible.builtin.shell:
+        executable: /bin/bash
+        cmd: |
+          for ARCH in x86_64 aarch64 noarch; do
+            gpg --batch \
+              --passphrase-file "/home/ansible/.gnupg/.ansible" \
+              --detach-sign --armor \
+              ~/repos/rpm/{{ CHANNEL }}/$ARCH/repodata/repomd.xml
+          done
+
+    - name: Rsync RPM repo contents to repo webserver
+      ansible.builtin.shell:
+        executable: /bin/bash
+        cmd: |
+          rsync -av --delete \
+          -e "ssh -i ~/.ssh/{{ REPO_USER }}.rsa -o StrictHostKeyChecking=no" \
+          ~/repos/rpm/{{ CHANNEL }}/ \
+          {{ REPO_USER }}@{{ REPO_HOST }}:/home/{{ REPO_USER }}/www/rpm.repo.morio.it/{{ CHANNEL }}/
+
+    # Ship client binaries
     - name: Rsync client binaries to repo webserver
       ansible.builtin.shell: 
         executable: /bin/bash
@@ -104,6 +176,7 @@
           ~/builds/morio/local/artifacts/client/bin/ \
           {{ REPO_USER }}@{{ REPO_HOST }}:/home/{{ REPO_USER }}/www/bin.repo.morio.it/{{ CHANNEL }}/{{ VERSION }}/
 
+    # Ship .msi packages
     - name: Rsync Windows MSI to repo webserver
       ansible.builtin.shell: 
         executable: /bin/bash
@@ -119,9 +192,11 @@
   gather_facts: false
   tasks:
 
+    # Set up facts/variables
     - name: Ensure ship variables
       include_tasks: shared/ensure-ship-vars.yaml
 
+    # Ship .pkg packages
     - name: Rsync MacOS PKG to repo webserver
       ansible.builtin.shell: 
         executable: /bin/bash
@@ -130,4 +205,6 @@
           -e "ssh -i ~/.ssh/{{ REPO_USER }}.rsa -o StrictHostKeyChecking=no" \
           ~/builds/morio/local/artifacts/client/macos/ \
           {{ REPO_USER }}@{{ REPO_HOST }}:/home/{{ REPO_USER }}/www/pkg.repo.morio.it/{{ CHANNEL }}/
+      # FIXME: Ignoring errors here until we configure the MacOS builder for this
+      ignore_errors: yes
 
