@@ -145,7 +145,7 @@
         executable: /bin/bash
         cmd: |
           for ARCH in x86_64 aarch64 noarch; do
-            gpg --batch \
+            gpg --batch --yes \
               --passphrase-file "/home/ansible/.gnupg/.ansible" \
               --detach-sign --armor \
               ~/repos/rpm/{{ CHANNEL }}/$ARCH/repodata/repomd.xml
