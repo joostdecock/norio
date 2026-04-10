@@ -53,6 +53,7 @@
     "build:moriod.deb": "./scripts/build-moriod-deb.sh",
     "build:moriod.rpm": "./scripts/build-moriod-rpm.sh",
     "build:morio-repo.deb": "./scripts/build-morio-repo-deb.sh",
+    "build:morio-repo.rpm": "./scripts/build-morio-repo-rpm.sh",
     "build:oci.api": "./scripts/build-container.sh api",
     "build:oci.core": "./scripts/build-container.sh core",
     "build:oci.tap": "./scripts/build-container.sh tap",

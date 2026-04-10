@@ -1,0 +1,6 @@
+[morio-__MORIO_CHANNEL__]
+name=Morio repository - __MORIO_CHANNEL__ channel
+baseurl=https://rpm.repo.morio.it/__MORIO_CHANNEL__/$basearch
+enabled=1
+gpgcheck=1
+gpgkey=file:///etc/pki/rpm-gpg/morio.asc

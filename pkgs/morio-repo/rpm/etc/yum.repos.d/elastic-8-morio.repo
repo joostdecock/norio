@@ -1,0 +1,12 @@
+# Elastic 8 repository - Added to provide the Morio client dependencies.
+# This repository is configured with twice the default cost (2000 vs 1000).
+# This ensures the Morio client's dependencies are available without breaking
+# any other Elastic packages or expectations on where dnf will find them.
+# See: https://morio.it/docs/guides/install-client/#elastic-rpm-repo-priority
+[elastic-8-morio]
+name=Elastic 8 repository (Morio)
+baseurl=https://artifacts.elastic.co/packages/8.x/yum
+enabled=1
+gpgcheck=1
+gpgkey=file:///etc/pki/rpm-gpg/elastic-8-morio.asc
+cost=2000
