@@ -125,6 +125,7 @@
         cmd: |
           cat /home/ansible/.gnupg/.ansible | \
           rpm --addsign \
+            --define "__gpg /usr/bin/gpg" \
             --define "_gpg_name morio@morio.it" \
             --define "_gpg_sign_cmd_extra_args --pinentry-mode loopback --passphrase-fd 0" \
             ~/repos/rpm/{{ CHANNEL }}/x86_64/*.rpm \
