@@ -132,15 +132,12 @@
             ~/repos/rpm/{{ CHANNEL }}/aarch64/*.rpm \
             ~/repos/rpm/{{ CHANNEL }}/noarch/*.rpm
 
-    - name: Sign RPM repository metadata
+    - name: Update RPM repository metadata
       ansible.builtin.shell:
         executable: /bin/bash
         cmd: |
           for ARCH in x86_64 aarch64 noarch; do
-            gpg --batch \
-              --passphrase-file "/home/ansible/.gnupg/.ansible" \
-              --detach-sign --armor \
-              ~/repos/rpm/{{ CHANNEL }}/$ARCH/repodata/repomd.xml
+            createrepo_c --update ~/repos/rpm/{{ CHANNEL }}/$ARCH/
           done
 
     - name: Sign RPM repository metadata
