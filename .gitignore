@@ -79,6 +79,7 @@ yarn-error.log*
 *.env*
 !pkgs/moriod/etc/morio/moriod/moriod.env
 !pkgs/moriod/etc/morio/moriod/channel.env
+!pkgs/moriod/etc/morio/moriod/version.env
 
 # Nx
 .nx/installation
