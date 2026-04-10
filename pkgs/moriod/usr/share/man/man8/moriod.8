@@ -1,19 +1,23 @@
-.TH MORIOD 8 "March 2024" "Version 0.1.1" "Administrative Commands"
+.TH MORIOD 8 "April 2025" "Version __MORIO_VERSION__" "Administrative Commands"
 
 .SH NAME
-moriod \- Manage the morio installation
-
-Morio is an end-to-end streaming data backbone for your observability needs.
+moriod \- Manage the Morio installation
 
 .SH SYNOPSIS
-.B morios
+.B moriod
 [\fIOPTION\fR]
 .br
 .B moriod
 [\fICOMMAND\fR]
+.br
+.B moriod
+[\fISERVICE\fR] [\fICOMMAND\fR]
 
 .SH DESCRIPTION
-\fIMoriod\fR is a umbrella package to install the Morio distribution, and provides some command-line features to manage morio's core service.
+\fBmoriod\fR is an umbrella package to install the Morio distribution, and provides
+command-line features to manage Morio's core service and its constituent containers.
+
+Morio is an end-to-end streaming data backbone for your observability needs.
 
 .SH OPTIONS
 .TP
@@ -26,30 +30,83 @@ Display version information
 
 .SH COMMANDS
 .TP
-
 \fBrestart\fR
-Restarts the morio core service
+Restart the moriod service
+
+.TP
+\fBrestartall\fR
+Stop all Morio containers (except core) and restart moriod
 
 .TP
 \fBstart\fR
-Starts the morio core service
+Start the moriod service
 
 .TP
 \fBstatus\fR
-Shows the status of the morio core service
+Show the status of the moriod service
 
 .TP
 \fBstop\fR
-Stops the morio core service
+Stop the moriod service
 
 .TP
-\fBrestart\fR
-Restart morio beats agents
+\fBstopall\fR
+Stop all Morio containers (except core) and stop moriod
+
+.SH SERVICE COMMANDS
+Service commands target a specific Morio service container.
+Replace \fISERVICE\fR with the name of the service, e.g. \fBapi\fR or \fBbroker\fR.
+
+.SS "Commands available for: api, core, ui"
+.TP
+\fISERVICE\fR \fBinfo\fR
+Show info about the service running inside the container
+
+.TP
+\fISERVICE\fR \fBreload\fR
+Reload the service running inside the container
+
+.TP
+\fISERVICE\fR \fBstatus\fR
+Show the status of the service running inside the container
+
+.SS "Commands available for: api, broker, ca, connector, console, core, dbuilder, ui"
+.TP
+\fISERVICE\fR \fBinspect\fR
+Inspect the service container
+
+.TP
+\fISERVICE\fR \fBkill\fR
+Terminate the service container (not available on core)
+
+.TP
+\fISERVICE\fR \fBlogs\fR
+Follow the service container logs
+
+.SS "Commands available for: core"
+.TP
+\fBcore reseed\fR
+Reseed the Morio core service
 
 .SH EXAMPLES
+.TP
 $ sudo \fBmoriod status\fR
-.br
-Query systemd for the status of the morio core service
+Query systemd for the status of the moriod service
+
+.TP
+$ sudo \fBmoriod restartall\fR
+Stop all Morio containers (except core) and restart moriod
+
+.TP
+$ sudo \fBmoriod api logs\fR
+Follow the log output of the Morio API container
+
+.TP
+$ sudo \fBmoriod core reseed\fR
+Reseed the Morio core service
 
 .SH AUTHOR
 Joost De Cock (joost.decock@cert.europa.eu)
+
+.SH SEE ALSO
+Full documentation is available at \fBhttps://morio.it\fR
