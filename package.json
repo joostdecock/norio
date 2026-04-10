@@ -51,6 +51,7 @@
     "build:morio.pkg": "./scripts/build-morio-client-pkg.sh",
     "build:morio.rpm": "./scripts/build-morio-client-rpm.sh",
     "build:moriod.deb": "./scripts/build-moriod-deb.sh",
+    "build:moriod.rpm": "./scripts/build-moriod-rpm.sh",
     "build:morio-repo.deb": "./scripts/build-morio-repo-deb.sh",
     "build:oci.api": "./scripts/build-container.sh api",
     "build:oci.core": "./scripts/build-container.sh core",

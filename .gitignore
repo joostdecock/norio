@@ -34,6 +34,7 @@ api/coverage
 build-context
 build-context/*
 build-context.*
+build-context-*
 
 # Docs prebuild artifacts
 docs/prebuild/*
