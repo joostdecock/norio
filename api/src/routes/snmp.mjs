@@ -12,5 +12,5 @@ export function routes(app) {
   /*
    * Write/Update a key
    */
-  app.get(`/snmp/json`, abac.user, SNMP.read)
+  app.get(`/snmp/json`, abac.operator, SNMP.read)
 }
