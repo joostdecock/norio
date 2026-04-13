@@ -18,42 +18,7 @@ export const resolveServiceConfiguration = ({ utils }) => {
    */
   const PROD = utils.isProduction()
 
-  /*
-   * Figure out whether we need to add a proxy config
-   */
-  const traefik =
-    utils.getCacheNode() === utils.getNodeFqdn()
-      ? {
-          cache: {
-            tcp: {
-              routers: {
-                cache: {
-                  entryPoints: ['cache'],
-                  rule: 'HostSNI(`*`)',
-                  service: 'cache',
-                  tls: {
-                    passthrough: false,
-                  },
-                },
-              },
-              services: {
-                cache: {
-                  loadBalancer: {
-                    servers: [
-                      {
-                        address: `morio-cache.internal:${utils.getPreset('MORIO_CACHE_PORT')}`,
-                      },
-                    ],
-                  },
-                },
-              },
-            },
-          },
-        }
-      : null
-
   return {
-    traefik,
     container: {
       ...pullConfig,
       // Name to use for the running container

@@ -1,3 +1,4 @@
+import get from 'lodash/get.js'
 import set from 'lodash/set.js'
 import yaml from 'js-yaml'
 
@@ -30,6 +31,16 @@ YamlConfig.prototype.asYaml = function () {
   return yaml.dump(data)
 }
 
+/**
+ * Get value path key
+ *
+ * @param {string|array} path - Key path
+ * @return {mixed} dflt - The default value if there's nothing to return
+ * @return {mixed} value - The value
+ */
+YamlConfig.prototype.get = function (path, dflt) {
+  return get(this, path, dflt)
+}
 /**
  * Set key at path to value
  *

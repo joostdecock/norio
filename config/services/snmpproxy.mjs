@@ -78,14 +78,6 @@ export const resolveServiceConfiguration = ({ utils }) => {
           'snmpproxy'
         )
         /*
-         * Middleware for central authentication/access control
-         */
-        .set(
-          'http.middlewares.snmpproxy-auth.forwardAuth.address',
-          `http://${utils.getPreset('MORIO_CONTAINER_PREFIX')}api.internal:${utils.getPreset('MORIO_API_PORT')}/auth`
-        )
-        .set('http.middlewares.snmpproxy-auth.forwardAuth.authResponseHeadersRegex', `^X-Morio-`)
-        /*
          * Add middlewares to router
          * The order in which middleware is loaded matters. Prefix shoud go first, auth last.
          */
@@ -93,7 +85,7 @@ export const resolveServiceConfiguration = ({ utils }) => {
           'strip-auth-headers@file',
           'snmpproxy-prefix@file',
           'snmpproxy-service-header@file',
-          'snmpproxy-auth@file',
+          'morio-auth@file',
         ]),
     },
   }

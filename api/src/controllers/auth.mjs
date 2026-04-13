@@ -190,14 +190,6 @@ Controller.prototype.authenticate = async function (req, res) {
   if (payload && service) {
     let allow = false
     /*
-     * RedPanda console needs to be shielded from all but operator and up roles
-     * Since Console is not an API, rather than return JSON, we redirect to an error page
-     */
-    if (service === 'console') {
-      if (isRoleAvailable(payload.role, 'operator')) allow = true
-      else return res.redirect(redirectPath(req, '/http-errors/rbac/'))
-    }
-    /*
      * Node-Red needs to be shielded from all but operator and up roles
      * Since this is not an API, rather than return JSON, we redirect to an error page
      * However, imcoming webhooks are allowed for all users
@@ -206,7 +198,17 @@ Controller.prototype.authenticate = async function (req, res) {
       if (uri.slice(0, 14) === '/eda/webhooks/' || isRoleAvailable(payload.role, 'operator'))
         allow = true
       else return res.redirect(redirectPath(req, '/http-errors/rbac/'))
-    } else if (service === 'api') allow = true
+    }
+    /*
+     * These services are shielded from all but operator and up roles
+     * but of course you can override that with an access policy.
+     */
+    if (['console', 'snmpproxy', 'rpadmin', 'rpproxy', 'watcher'].includes(service)) {
+      if (isRoleAvailable(payload.role, 'operator')) allow = true
+      else return res.redirect(redirectPath(req, '/'))
+    }
+    // Allow dashboard and API access to any role
+    if (['api', 'dashboard'].includes(service)) allow = true
 
     /*
      * API endpoints will handle their own RBAC so we just
@@ -219,13 +221,6 @@ Controller.prototype.authenticate = async function (req, res) {
         .set('X-Morio-Provider', payload.provider)
         .status(200)
         .end()
-  }
-
-  /*
-   * If service is console, this is a human
-   */
-  if (!payload && service === 'console') {
-    return res.redirect(redirectPath(req, '/http-errors/rbac/'))
   }
 
   /*

@@ -53,21 +53,13 @@ export const resolveServiceConfiguration = ({ utils }) => ({
         'console'
       )
       /*
-       * Middleware for central authentication/access control
-       */
-      .set(
-        'http.middlewares.console-auth.forwardAuth.address',
-        `http://${utils.getPreset('MORIO_CONTAINER_PREFIX')}api:${utils.getPreset('MORIO_API_PORT')}/auth`
-      )
-      .set('http.middlewares.console-auth.forwardAuth.authResponseHeadersRegex', `^X-Morio-`)
-      /*
        * Add middleware to router
        * The order in which middleware is loaded matters. Auth should go last.
        */
       .set('http.routers.console.middlewares', [
         'strip-auth-headers@file',
         'console-service-header@file',
-        'console-auth@file',
+        'morio-auth@file',
         'pretty-errors@file',
       ]),
   },

@@ -27,7 +27,8 @@ export const resolveServiceConfiguration = ({ utils }) => {
   const middleware = [
     'api-prefix@file',
     'api-service-header@file',
-    'api-auth@file',
+    'morio-auth@file',
+    'security-headers@file',
   ]
   /*
    * Middleware that is not active in ephemeral mode
@@ -63,20 +64,24 @@ export const resolveServiceConfiguration = ({ utils }) => {
        * Middleware for central authentication/access control
        */
       .set(
-        'http.middlewares.api-auth.forwardAuth.address',
+        'http.middlewares.morio-auth.forwardAuth.address',
         `http://${utils.getPreset('MORIO_CONTAINER_PREFIX')}api.internal:${utils.getPreset('MORIO_API_PORT')}/auth`
       )
-      .set('http.middlewares.api-auth.forwardAuth.authResponseHeadersRegex', `^X-Morio-`)
-      .set(
-        'http.middlewares.ccdb-auth.forwardAuth.address',
-        `http://${utils.getPreset('MORIO_CONTAINER_PREFIX')}api.internal:${utils.getPreset('MORIO_API_PORT')}/ccdbauth`
-      )
-      .set('http.middlewares.ccdb-auth.forwardAuth.authResponseHeadersRegex', `^X-Morio-`)
+      .set('http.middlewares.morio-auth.forwardAuth.authResponseHeadersRegex', `^X-Morio-`)
       /*
        * Add middleware to router
        */
       .set('http.routers.api.middlewares', middleware)
   }
+  if (utils.getFlankingCount() > 0 && utils.isBrokerNode()) {
+    traefik.api
+      .set('http.middlewares.ccdb-auth.forwardAuth.authResponseHeadersRegex', `^X-Morio-`)
+      .set(
+        'http.middlewares.ccdb-auth.forwardAuth.address',
+        `http://${utils.getPreset('MORIO_CONTAINER_PREFIX')}api.internal:${utils.getPreset('MORIO_API_PORT')}/ccdbauth`
+      )
+  }
+
   if (utils.getSettings) {
     const cors = utils.getSettings('api.cors', false)
     if (cors && Array.isArray(cors.origins) && cors.origins.length > 0) {
@@ -94,7 +99,7 @@ export const resolveServiceConfiguration = ({ utils }) => {
         'api-prefix@file',
         'api-service-header@file',
         'api-cors-headers@file',
-        'api-auth@file',
+        'morio-auth@file',
       ])
     }
   }

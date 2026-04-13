@@ -101,7 +101,8 @@ export const generateTraefikConfig = (
     tls = {},
     router = false,
     customPort = false,
-  }
+    //withSecurityHeadersMiddleware = true
+  },
 ) => {
   const port = customPort || getServicePort(service, utils)
   // Paths to save us from typing them too often
@@ -149,6 +150,11 @@ export const generateTraefikConfig = (
     if (paths.length > 0) tc.set(RULE, `( ${paths.map((p) => 'Path(`' + p + '`)').join(' || ')} )`)
     else if (prefixes.length > 0)
       tc.set(RULE, `( ${prefixes.map((p) => 'PathPrefix(`' + p + '`)').join(' || ')} )`)
+    // Add security headers middleware unless explicitly disabled
+    //if (withSecurityHeadersMiddleware) {
+    //  tc.set([...ROUTER, 'middlewares'], ['security-headers@file'])
+    //  tc.set(['http', 'middlewares', 'security-headers'], securityHeadersMiddleware)
+    //}
   }
 
   return tc

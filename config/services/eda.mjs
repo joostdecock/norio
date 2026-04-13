@@ -74,24 +74,13 @@ export const resolveServiceInstanceConfiguration = (instance, instanceIndex, uti
       'eda'
     )
     /*
-     * Middleware for central authentication/access control
-     */
-    .set(
-      `http.middlewares.eda${instanceSuffix}-auth.forwardAuth.address`,
-      `http://${utils.getPreset('MORIO_CONTAINER_PREFIX')}api.internal:${utils.getPreset('MORIO_API_PORT')}/auth`
-    )
-    .set(
-      `http.middlewares.eda${instanceSuffix}-auth.forwardAuth.authResponseHeadersRegex`,
-      `^X-Morio-`
-    )
-    /*
      * Add middleware to router
      * The order in which middleware is loaded matters. Prefix shoud go first, auth last.
      */
     .set(`http.routers.eda${instanceSuffix}.middlewares`, [
       'strip-auth-headers@file',
       `eda${instanceSuffix}-service-header@file`,
-      `eda${instanceSuffix}-auth@file`,
+      `morio-auth@file`,
     ])
 
   const cors = utils.getSettings('eda.cors', false)
@@ -108,7 +97,7 @@ export const resolveServiceInstanceConfiguration = (instance, instanceIndex, uti
     traefik[instanceServiceName].set(`http.routers.eda${instanceSuffix}.middlewares`, [
       `eda${instanceSuffix}-service-header@file`,
       `eda${instanceSuffix}-cors-headers@file`,
-      `eda${instanceSuffix}-auth@file`,
+      `morio-auth@file`,
     ])
   }
 

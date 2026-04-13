@@ -74,7 +74,7 @@ export const resolveServiceConfiguration = ({ utils }) => {
           `^${utils.getPreset('MORIO_WATCHER_PREFIX')}/(.*)`
         )
         .set('http.middlewares.watcher-prefix.replacepathregex.replacement', '/$1')
-        .set('http.routers.watcher.middlewares', ['watcher-prefix@file']),
+        .set('http.routers.watcher.middlewares', ['watcher-prefix@file', 'morio-auth@file']),
     },
     /*
      * Heartbeat configuration file

@@ -20,6 +20,29 @@ export const resolveServiceConfiguration = ({ utils }) => {
    */
   const PROD = utils.isProduction()
 
+  /*
+   * Traefik (proxy) configuration for the DB service
+   */
+  const traefik = {
+    db: generateTraefikConfig(utils, {
+      service: 'db',
+      prefixes: ['/-/db/status', '/-/db/nodes', '/-/db/readyz'],
+      priority: 666,
+    })
+      .set('http.middlewares.db-prefix.replacepathregex.regex', '^/-/db/(.*)')
+      .set('http.middlewares.db-prefix.replacepathregex.replacement', '/$1')
+      .set('http.routers.db.middlewares', ['db-prefix@file'])
+  }
+  if (utils.getFlankingCount() > 0 && utils.isBrokerNode()) {
+    traefik.ccdb = generateTraefikConfig(utils, {
+      service: 'db',
+      prefixes: ['/'],
+      priority: 666,
+      entrypoint: 'ccdb',
+      router: 'ccdb',
+    }).set('http.routers.ccdb.middlewares', ['ccdb-auth@file'])
+  }
+
   return {
     /**
      * Container configuration
@@ -81,26 +104,6 @@ export const resolveServiceConfiguration = ({ utils }) => {
             'data',
           ]
         : false,
-    },
-    /*
-     * Traefik (proxy) configuration for the DB service
-     */
-    traefik: {
-      db: generateTraefikConfig(utils, {
-        service: 'db',
-        prefixes: ['/-/db/status', '/-/db/nodes', '/-/db/readyz'],
-        priority: 666,
-      })
-        .set('http.middlewares.db-prefix.replacepathregex.regex', '^/-/db/(.*)')
-        .set('http.middlewares.db-prefix.replacepathregex.replacement', '/$1')
-        .set('http.routers.db.middlewares', ['db-prefix@file']),
-      ccdb: generateTraefikConfig(utils, {
-        service: 'db',
-        prefixes: ['/'],
-        priority: 666,
-        entrypoint: 'ccdb',
-        router: 'ccdb',
-      }).set('http.routers.ccdb.middlewares', ['ccdb-auth@file']),
     },
     /**
      * This is the schema, or more accurately, the SQL commands to create the

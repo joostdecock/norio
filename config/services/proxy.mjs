@@ -38,12 +38,14 @@ export const resolveServiceConfiguration = ({ utils }) => {
       .set('http.routers.dashboard.service', 'api@internal')
       .set('http.routers.dashboard.tls', true)
       .set('http.routers.dashboard.entrypoints', 'https')
+      .set('http.middlewares.dashboard-service-header.headers.customRequestHeaders.X-Morio-Service', 'dashboard')
+      .set('http.routers.dashboard.middlewares', ['dashboard-service-header@file', 'morio-auth@file'])
       .set('http.routers.http.rule', '( PathPrefix(`/`) )')
       .set('http.routers.http.priority', 666)
       .set('http.routers.http.entrypoints', 'http')
       .set('http.routers.http.service', 'api@file')
       .set('http.middlewares.redirect-to-https.redirectscheme.scheme', 'https')
-      .set('http.routers.http.middlewares', ['redirect-to-https@file']),
+      .set('http.routers.http.middlewares', ['redirect-to-https@file'])
   }
   if (!utils.isEphemeral()) {
     if (utils.getFlag('ENABLE_PROXY_LETSENCRYPT_CERTIFICATES'))
@@ -87,18 +89,39 @@ export const resolveServiceConfiguration = ({ utils }) => {
       .set('http.middlewares.strip-auth-headers.headers.customRequestHeaders.X-Morio-Provider', '')
       .set('http.middlewares.strip-auth-headers.headers.customRequestHeaders.X-Morio-Access-Policy', '')
       .set('http.middlewares.strip-auth-headers.headers.customRequestHeaders.X-Morio-Service', '')
-      .set(
-        'http.middlewares.api-auth.forwardAuth.address',
-        `http://${utils.getPreset('MORIO_CONTAINER_PREFIX')}api.internal:${utils.getPreset('MORIO_API_PORT')}/auth`
-      )
-      .set('http.middlewares.api-auth.forwardAuth.authResponseHeadersRegex', `^X-Morio-`)
-      .set('http.routers.api.middlewares', ['strip-auth-headers@file', 'api-auth@file', 'redirect-to-https@file'])
-      .set(
+      .set('http.routers.api.middlewares', ['strip-auth-headers@file', 'morio-auth@file', 'redirect-to-https@file'])
+    if (utils.getFlankingCount() > 0 && utils.isBrokerNode()) {
+      traefik.proxy.set(
         'http.middlewares.ccdb-auth.forwardAuth.address',
         `http://${utils.getPreset('MORIO_CONTAINER_PREFIX')}api.internal:${utils.getPreset('MORIO_API_PORT')}/ccdbauth`
       )
-      .set('http.middlewares.ccdb-auth.forwardAuth.authResponseHeadersRegex', `^X-Morio-`)
-      .set('http.routers.ccdb.middlewares', ['strip-auth-headers@file', 'ccdb-auth@file'])
+      .set('http.routers.ccdb.middlewares', ['strip-auth-headers@file', 'ccdb-auth@file', 'security-headers@file'])
+    }
+    traefik.proxy.set('http.middlewares.ccdb-auth.forwardAuth.authResponseHeadersRegex', `^X-Morio-`)
+      /*
+       * Security headers middleware for Traefik
+       */
+      .set('http.middlewares.security-headers', {
+        headers: {
+          // STS
+          stsSeconds: 31536000,
+          stsIncludeSubdomains: true,
+          stsPreload: true,
+          forceSTSHeader: true,
+          // Content Type
+          contentTypeNosniff: true,
+          frameDeny: true,
+          // Not really relevant, but why not
+          permissionsPolicy: "camera=(), microphone=(), geolocation=()"
+        }
+      })
+    // FIXME: Review this after migrating away from NextJS
+    if (PROD) traefik.proxy.set(
+      'http.middlewares.security-headers.headers.contentSecurityPolicy',
+      "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'"
+    )
+
+
     if (utils.getFlag('ENFORCE_HTTP_MTLS'))
       traefik.proxy
         .set('tls.options.default.clientAuth.caFiles', [

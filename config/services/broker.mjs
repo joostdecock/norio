@@ -93,21 +93,13 @@ export const resolveServiceConfiguration = ({ utils }) => {
           'rpadmin'
         )
         /*
-         * Middleware for central authentication/access control
-         */
-        .set(
-          'http.middlewares.rpadmin-auth.forwardAuth.address',
-          `http://${utils.getPreset('MORIO_CONTAINER_PREFIX')}api:${utils.getPreset('MORIO_API_PORT')}/auth`
-        )
-        .set('http.middlewares.rpadmin-auth.forwardAuth.authResponseHeadersRegex', `^X-Morio-`)
-        /*
          * Add middleware to router
          * The order in which middleware is loaded matters. Auth should go last.
          */
         .set('http.routers.rpadmin.middlewares', [
           'strip-auth-headers@file',
           'rpadmin-service-header@file',
-          'rpadmin-auth@file',
+          'morio-auth@file',
         ]),
       rpproxy: generateTraefikConfig(utils, {
         service: 'rpproxy',
@@ -127,14 +119,6 @@ export const resolveServiceConfiguration = ({ utils }) => {
           'rpproxy'
         )
         /*
-         * Middleware for central authentication/access control
-         */
-        .set(
-          'http.middlewares.rpproxy-auth.forwardAuth.address',
-          `http://${utils.getPreset('MORIO_CONTAINER_PREFIX')}api:${utils.getPreset('MORIO_API_PORT')}/auth`
-        )
-        .set('http.middlewares.rpproxy-auth.forwardAuth.authResponseHeadersRegex', `^X-Morio-`)
-        /*
          * Add middleware to router
          * The order in which middleware is loaded matters. Auth should go last.
          */
@@ -142,7 +126,7 @@ export const resolveServiceConfiguration = ({ utils }) => {
           'strip-auth-headers@file',
           'rpproxy-prefix@file',
           'rpproxy-service-header@file',
-          'rpproxy-auth@file',
+          'morio-auth@file',
         ]),
     },
     /*

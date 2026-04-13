@@ -55,7 +55,7 @@ export const resolveServiceConfiguration = ({ utils }) => {
           service: 'ui',
           query: '/http-errors/{status}/',
         })
-        .set('http.routers.ui.middlewares', ['pretty-errors@file']),
+        .set('http.routers.ui.middlewares', ['pretty-errors@file', 'security-headers@file']),
     },
   }
 }
