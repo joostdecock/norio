@@ -34,8 +34,9 @@ export async function local(id, data) {
 
     /*
      * Only active accounts can log in
+     * This returned error is misleading, but it's to prevent account enumeration
      */
-    if (account.status !== 'active') return [false, 'morio.api.account.disabled']
+    if (account.status !== 'active') return [false, 'morio.api.account.credentials.mismatch']
 
     /*
      * Verify the password
