@@ -107,7 +107,12 @@ export const AccountToken = () => {
 }
 
 export const LogoutButton = () => {
-  const { logout } = useAccount()
+  const { api } = useApi()
+
+  const logout = async () => {
+    await api.logout()
+    if (typeof window !== 'undefined') window.location.reload()
+  }
 
   return (
     <button className="btn btn-neutral flex flex-row justify-between gap-4" onClick={logout}>

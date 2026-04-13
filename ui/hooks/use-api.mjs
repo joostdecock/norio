@@ -208,6 +208,18 @@ MorioClient.prototype.login = async function (provider, data) {
 }
 
 /**
+ * Logout
+ *
+ * @return {object} - The result
+ */
+MorioClient.prototype.logout = async function () {
+  return await this.call(`${morioConfig.api}/logout`, {
+    headers: this.jsonHeaders,
+    method: 'POST'
+  })
+}
+
+/**
  * Create (local) morio account
  *
  * @param {object} data - The data to submit

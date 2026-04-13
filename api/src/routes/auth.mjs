@@ -35,6 +35,11 @@ export function routes(app) {
   app.get(`/token`, abac.user, Auth.renewToken)
 
   /*
+   * Logout route
+   */
+  app.post(`/logout`, abac.user, Auth.logout)
+
+  /*
    * Request a custom token (used by EdA).
    * Requires Basic auth with an internal API key using the customToken role.
    * Accessible from within the docker network only.

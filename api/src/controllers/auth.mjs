@@ -386,6 +386,21 @@ Controller.prototype.login = async function (req, res, form = false) {
 }
 
 /**
+ * Logout
+ *
+ * This handles user logout
+ *
+ * @param {object} req - The request object from Express
+ * @param {object} res - The response object from Express
+ */
+Controller.prototype.logout = async function (req, res) {
+  /*
+   * Clear the cookie, and return
+   */
+  return res.clearCookie('morio').status(200).send()
+}
+
+/**
  * Renew token
  *
  * This renews a token (that is not expired yet)
