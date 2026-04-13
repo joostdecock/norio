@@ -17,6 +17,7 @@ export const LocalProvider = ({ id, api, setLoadingStatus, setAccount, setError 
       setLoadingStatus([true, 'Authentication Succeeded', true, true])
       setError(false)
       setAccount(result[0].jwt)
+      if (typeof window !== 'undefined') window.location.reload()
     } else {
       setLoadingStatus([true, `Authentication Failed`, true, false])
       setAccount(null)
