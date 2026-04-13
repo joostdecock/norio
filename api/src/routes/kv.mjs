@@ -12,7 +12,7 @@ export function routes(app) {
   /*
    * Write/Update a key
    */
-  app.post(`/kv/keys/*`, abac.user, KV.writeKey)
+  app.post(`/kv/keys/*`, abac.operator, KV.writeKey)
 
   /*
    * List all keys in KV
@@ -22,12 +22,12 @@ export function routes(app) {
   /*
    * Read a key
    */
-  app.get(`/kv/keys/*`, abac.user, KV.readKey)
+  app.get(`/kv/keys/*`, abac.operator, KV.readKey)
 
   /*
    * Delete a key
    */
-  app.delete(`/kv/keys/*`, abac.user, KV.deleteKey)
+  app.delete(`/kv/keys/*`, abac.operator, KV.deleteKey)
 
   /*
    * List all keys in KV
