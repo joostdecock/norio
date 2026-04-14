@@ -9,7 +9,7 @@ export const pullConfig = {
   // Image to run
   image: 'nodered/node-red',
   // Image tag (version) to run
-  tag: '4.1.5-22-minimal',
+  tag: '4.1.8-22-minimal',
 }
 
 /*
