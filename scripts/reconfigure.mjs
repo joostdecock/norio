@@ -64,6 +64,7 @@ const getHelpers = (env) => {
   utils.isUnitTest = () => false
   utils.isSwarm = () => false
   utils.getAllFqdns = () => []
+  utils.getFlankingCount = () => 0
 
   return { store, utils }
 }
@@ -104,7 +105,6 @@ const cliOptions = async (name, env) => {
     try {
       const extra = await readFile('./local/clioptions.dev')
       if (extra) extraCliOptions = extra
-      else console.log('No lolca/clioptions.dev file found')
     } catch (err) {
       console.log('Error reading local/clioptions.dev', err)
     }
