@@ -8,7 +8,7 @@ export const pullConfig = {
   // Image to run
   image: 'rqlite/rqlite',
   // Image tag (version) to run
-  tag: '8.43.4',
+  tag: '9.4.5',
 }
 
 /*
