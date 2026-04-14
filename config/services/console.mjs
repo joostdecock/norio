@@ -8,7 +8,7 @@ export const pullConfig = {
   // Image to run
   image: 'redpandadata/console',
   // Image tag (version) to run
-  tag: 'v2.8.10',
+  tag: 'v3.2.2',
 }
 
 /*
@@ -42,7 +42,10 @@ export const resolveServiceConfiguration = ({ utils }) => ({
   traefik: {
     console: generateTraefikConfig(utils, {
       service: 'console',
-      prefixes: [`/${utils.getPreset('MORIO_CONSOLE_PREFIX')}`],
+      prefixes: [
+        `/${utils.getPreset('MORIO_CONSOLE_PREFIX')}`,
+        `/redpanda.api`
+      ],
       priority: 666,
     })
       /*
@@ -72,7 +75,10 @@ export const resolveServiceConfiguration = ({ utils }) => ({
         .getBrokerFqdns()
         .map((fqdn) => `${fqdn}:${utils.getPreset('MORIO_BROKER_KAFKA_API_EXTERNAL_PORT')}`),
       clientId: `console_${utils.getNodeSerial()}`,
-      schemaRegistry: { enabled: false },
+      sasl: {
+        enabled: false,
+        impersonateUser: false,
+      },
       tls: {
         enabled: true,
         caFilepath: '/etc/morio/console/tls-ca.pem',
@@ -83,16 +89,22 @@ export const resolveServiceConfiguration = ({ utils }) => ({
     },
     redpanda: {
       adminApi: {
-        enabled: false,
-        urls: utils.getBrokerFqdns().map((fqdn) => `https://${fqdn}:443`),
-        tls: {
-          enabled: true,
-          caFilepath: '/etc/morio/console/tls-ca.pem',
-          certFilepath: '/etc/morio/console/tls-cert.pem',
-          keyFilepath: '/etc/morio/console/tls-key.pem',
-          insecureSkipTlsVerify: true,
+        authentication: {
+          impersonateUser: false
         },
+        enabled: true,
+        tls: {
+          // No TLS over the internal Docker network
+          enabled: false,
+        },
+        urls: [`http://morio-broker.internal:9644`]
       },
+    },
+    schemaRegistry: {
+      authentication: {
+        impersonateUser: false
+      },
+      enabled: false
     },
     server: {
       basePath: utils.getPreset('MORIO_CONSOLE_PREFIX'),

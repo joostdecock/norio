@@ -8,7 +8,7 @@ export const pullConfig = {
   // Image to run
   image: 'redpandadata/redpanda',
   // Image tag (version) to run
-  tag: 'v24.3.18',
+  tag: 'v25.1.12',
 }
 
 /*
