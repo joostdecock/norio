@@ -9,7 +9,7 @@ export const pullConfig = {
   // Image to run
   image: 'docker.elastic.co/beats/heartbeat',
   // Image tag (version) to run
-  tag: '8.17.4',
+  tag: '9.3.3',
 }
 
 /*
