@@ -18,13 +18,13 @@ export const service = {
      */
     heartbeat: async () => {
       const result = await testUrl(
-        `https://${utils.getPreset('MORIO_CONTAINER_PREFIX')}proxy.internal/api/overview`,
+        `https://${utils.getPreset('MORIO_CONTAINER_PREFIX')}proxy.internal/api/version`,
         {
           returnAs: 'json',
           ignoreCertificate: true,
         }
       )
-      const status = result?.http ? 0 : 1
+      const status = result?.Version ? 0 : 1
       utils.setServiceStatus('proxy', status)
 
       return status === 0 ? true : false
