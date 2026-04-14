@@ -16,6 +16,7 @@ import { loadApikey } from '../lib/apikey.mjs'
 const allowedUrisBase = [
   `/activate-account`,
   `/activate-mfa`,
+  `/api/version`,
   `/ca/certificates`,
   `/clients/join`,
   `/cluster/join`,
