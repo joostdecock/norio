@@ -7,6 +7,40 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-04-14
+
+### Added
+
+- [morio-client] Added support for RPM-based Linux systems
+- [morio-repo] Added support for RPM-based Linux systems
+- [moriod] Added support for RPM-based Linux systems
+
+### Changed
+
+- [api] Add logout route
+- [api] Require operator role for cache endpoints
+- [api] Require operator role for kb endpoints
+- [api] Require operator role for snmp endpoint
+- [db] Upgrade Rqlite from 8.43.4 to 9.4.5
+- [broker] Update broker (and console)
+- [ca] Upgrade StepCA from 0.29.0 to 0.30.2
+- [cache] Upgrade Valkey from 8.1.5 to 8.1.6
+- [connector] Upgrade Vector from 0.53.0 to 0.54.0
+- [eda] Upgrade NodeRED from 4.1.5 to 4.1.8
+- [morio-client] Migrated to Beats 9.x
+- [proxy] Upgrade Traefik from 3.6.8 to 3.6.13
+- [snmptraps] Upgrade zabbix-snmptraps from 7.4.7 to 7.4.9
+- [watcher] Upgrade watcher from 8.17.4 to 9.3.3
+
+### Fixed
+
+- [api] Return same error for local account login failures
+- [moriod] Ensure version.env file is included
+- [ui] Force refresh after login
+
+
+## [0.11.0] - 2026-04-08
+
 ### Added
 
 - [api] Added token epoch support
