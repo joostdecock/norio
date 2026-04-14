@@ -6,7 +6,7 @@ export const pullConfig = {
   // Image to run
   image: 'zabbix/zabbix-snmptraps',
   // Image tag (version) to run
-  tag: 'alpine-7.4.7',
+  tag: 'alpine-7.4.9',
 }
 
 /*
