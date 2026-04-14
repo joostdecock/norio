@@ -13,7 +13,7 @@ COPY . .
 ## Install all the latest updates
 ## We need to bust the cache for this, or we'll get stale images
 ARG CACHEBUST=1
-RUN apt-get update && apt-get upgrade -y && apt-get install -y git vim
+RUN apt-get update && apt-get upgrade -y && apt-get install -y git vim curl
 
 ## Install dependencies
 RUN npm i
