@@ -21,11 +21,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - [api] Require operator role for cache endpoints
 - [api] Require operator role for kb endpoints
 - [api] Require operator role for snmp endpoint
-- [db] Upgrade Rqlite from 8.43.4 to 9.4.5
-- [broker] Update broker (and console)
+- [broker] Upgrade broker from 24.3.18 to 25.1.12
 - [ca] Upgrade StepCA from 0.29.0 to 0.30.2
 - [cache] Upgrade Valkey from 8.1.5 to 8.1.6
 - [connector] Upgrade Vector from 0.53.0 to 0.54.0
+- [console] Upgrade console from 2.8.10 to 3.2.2
 - [eda] Upgrade NodeRED from 4.1.5 to 4.1.8
 - [morio-client] Migrated to Beats 9.x
 - [proxy] Upgrade Traefik from 3.6.8 to 3.6.13
