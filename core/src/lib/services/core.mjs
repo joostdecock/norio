@@ -602,7 +602,7 @@ export async function ensureMorioService(serviceName, hookParams = {}) {
   if (serviceConfig.multiInstance) {
     const promises = []
     for (const instanceName of Object.keys(serviceConfig.instances)) {
-      promises.push(await ensureMorioServiceInstance(serviceName, instanceName, hookParams))
+      promises.push(ensureMorioServiceInstance(serviceName, instanceName, hookParams))
     }
 
     return Promise.all(promises)
@@ -914,5 +914,13 @@ export async function startMorio(hookParams = {}) {
     }
   }
 
-  return await Promise.all(promises)
+  return true
+  /*
+   * FIXME: We need to look closer into these promises because
+   * when one of them doesn't resolve, it puts core in a state
+   * where it never completes its startup, and thus it is perpetual
+   * in 'reloading' state where it will not respond to requests
+   * This breaks a bunch of stuff, so for now we just return true
+   */
+  //return await Promise.all(promises)
 }
