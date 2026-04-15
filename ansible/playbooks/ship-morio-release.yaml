@@ -203,6 +203,3 @@
           -e "ssh -i ~/.ssh/{{ REPO_USER }}.rsa -o StrictHostKeyChecking=no" \
           ~/builds/morio/local/artifacts/client/macos/ \
           {{ REPO_USER }}@{{ REPO_HOST }}:/home/{{ REPO_USER }}/www/pkg.repo.morio.it/{{ CHANNEL }}/
-      # FIXME: Ignoring errors here until we configure the MacOS builder for this
-      ignore_errors: yes
-
