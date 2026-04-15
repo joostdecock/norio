@@ -40,7 +40,8 @@ const allowedUrisBase = [
 
 const blockedUris = [
   '/reload', // Used internally by core
-  '/token/custom', // Only internally available
+  '/token/custom', // Only available internally
+  '/token/ccdbauth', // Only available internally
 ]
 
 /*
@@ -578,11 +579,35 @@ Controller.prototype.authenticateCcdb = async function (req, res) {
  * These requests come with a JWT that we generate here.
  *
  * This endpoint is only accessible over the internal Docker network.
+ * In addition, we  restrict this to EdA containers, because
+ * this endpoint is created for the NodeRED storage plugin
  *
  * @param {object} req - The request object from Express
  * @param {object} res - The response object from Express
  */
 Controller.prototype.getCcdbToken = async function (req, res) {
+  /*
+   * Grab the IP address from the request
+   */
+  const ip = utils.getIpFromRequest(req)
+  /*
+   * Based on the source IP, fetch the service name from core
+   */
+  const ipResult = await utils.coreClient.get(`/service-ip/${ip}`)
+  /*
+   * Now check for:
+   * - Response status = 200
+   * - Response includes and ip
+   * - Response includes a service name
+   * If any of these fail, return 403
+   */
+  if (ipResult[0] !== 200 || !ipResult[1].ip || !ipResult[1].name) {
+    return utils.sendErrorResponse(res, 'morio.api.ccdb.token.forbidden', req.url)
+  }
+
+  /*
+   * Looks good, generate the token and return it
+   */
   const jwt = await generateJwt({
     data: {
       user: 'ccdb',

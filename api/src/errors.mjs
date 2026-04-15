@@ -403,4 +403,12 @@ export const errors = {
     detail:
       'We were unable to complete the OIDC flow. This typically indicates an issue in the OIDC client configuration.',
   },
+  /*
+   * Invalid CCDB token request
+   */
+  'morio.api.ccdb.token.forbidden': {
+    status: 403,
+    title: 'CCDB Token Forbidden',
+    detail: 'This request does not satisfy the conditions to generate a CCDB token.',
+  },
 }

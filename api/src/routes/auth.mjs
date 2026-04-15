@@ -47,6 +47,12 @@ export function routes(app) {
   app.post(`/token/custom`, abac.customToken, Auth.getCustomToken)
 
   /*
+   * Request a token for ccdbauth
+   * (not accessible from outside the docker network)
+   */
+  app.get(`/token/ccdbauth`, Auth.getCcdbToken)
+
+  /*
    * Rotate the token epoch
    * This immediately invalidates all currently issued JWTs
    */

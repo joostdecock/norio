@@ -35,6 +35,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - [api] Return same error for local account login failures
+- [api] Restore internal CCDB token endpoint
 - [moriod] Ensure version.env file is included
 - [ui] Force refresh after login
 

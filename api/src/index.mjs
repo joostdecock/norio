@@ -98,9 +98,10 @@ app.use(`/downloads`, express.static(`/morio/${getPreset('MORIO_DOWNLOADS_FOLDER
 app.use(`/repos`, express.static(`/morio/${getPreset('MORIO_REPOS_FOLDER')}`))
 
 /*
- * (Re)Load the API
+ * (Re)Load the API, but don't await it to avoid deadlock when core and api
+ * reload simultaneously
  */
-await reload()
+reload()
 
 /*
  * Start listening for requests
