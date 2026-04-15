@@ -127,7 +127,7 @@
           rpm --addsign \
             --define "__gpg /usr/bin/gpg" \
             --define "_gpg_name morio@morio.it" \
-            --define "_gpg_sign_cmd_extra_args --pinentry-mode loopback --passphrase-fd 0" \
+            --define "_gpg_sign_cmd_extra_args --batch --no-tty --pinentry-mode loopback --passphrase-file /home/ansible/.gnupg/.ansible" \
             ~/repos/rpm/{{ CHANNEL }}/x86_64/*.rpm \
             ~/repos/rpm/{{ CHANNEL }}/aarch64/*.rpm \
             ~/repos/rpm/{{ CHANNEL }}/noarch/*.rpm
