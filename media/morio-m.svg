@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- Created with Inkscape (http://www.inkscape.org/) -->
+
+<svg
+   width="100"
+   height="100"
+   viewBox="0 0 100 100"
+   version="1.1"
+   id="svg811"
+   sodipodi:docname="morio-m.svg"
+   inkscape:version="1.2.1 (9c6d41e, 2022-07-14)"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <sodipodi:namedview
+     id="namedview15544"
+     pagecolor="#ffffff"
+     bordercolor="#000000"
+     borderopacity="0.25"
+     inkscape:showpageshadow="2"
+     inkscape:pageopacity="0.0"
+     inkscape:pagecheckerboard="0"
+     inkscape:deskcolor="#d1d1d1"
+     inkscape:document-units="px"
+     showgrid="false"
+     inkscape:zoom="4.5506012"
+     inkscape:cx="108.77684"
+     inkscape:cy="91.74612"
+     inkscape:window-width="1920"
+     inkscape:window-height="1027"
+     inkscape:window-x="1080"
+     inkscape:window-y="463"
+     inkscape:window-maximized="1"
+     inkscape:current-layer="svg811" />
+  <defs
+     id="defs808" />
+  <g
+     id="layer1"
+     style="fill:#1b88a2;fill-opacity:1"
+     transform="translate(-48.565012,-35.25422)">
+    <g
+       id="g795"
+       transform="translate(41.3871,-118.90851)"
+       style="fill:#1b88a2;fill-opacity:1">
+      <path
+         id="path793"
+         style="font-weight:bold;font-size:68.7248px;font-family:Arial;-inkscape-font-specification:'Arial, Bold';fill:#1b88a2;fill-opacity:1;stroke-width:1;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:0.996587"
+         d="m 21.877207,188.88973 v 65.27345 h 21.734736 v -20.47679 l 13.643123,20.47679 h 0.670373 l 13.543937,-20.47679 v 20.47679 H 93.204115 V 188.88973 H 75.244713 L 57.591307,215.74661 39.836608,188.88973 Z" />
+    </g>
+  </g>
+</svg>

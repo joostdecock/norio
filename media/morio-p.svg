@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- Created with Inkscape (http://www.inkscape.org/) -->
+
+<svg
+   width="100"
+   height="100"
+   viewBox="0 0 100 100"
+   version="1.1"
+   id="svg811"
+   inkscape:version="1.2.1 (9c6d41e, 2022-07-14)"
+   sodipodi:docname="morio-p.svg"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <sodipodi:namedview
+     id="namedview813"
+     pagecolor="#ffffff"
+     bordercolor="#000000"
+     borderopacity="0.25"
+     inkscape:showpageshadow="2"
+     inkscape:pageopacity="0.0"
+     inkscape:pagecheckerboard="0"
+     inkscape:deskcolor="#d1d1d1"
+     inkscape:document-units="px"
+     showgrid="false"
+     inkscape:zoom="3.217761"
+     inkscape:cx="132.39019"
+     inkscape:cy="59.513432"
+     inkscape:window-width="1920"
+     inkscape:window-height="1027"
+     inkscape:window-x="1080"
+     inkscape:window-y="463"
+     inkscape:window-maximized="1"
+     inkscape:current-layer="g795-3" />
+  <defs
+     id="defs808" />
+  <g
+     inkscape:label="Layer 1"
+     inkscape:groupmode="layer"
+     id="layer1">
+    <g
+       id="g795-3"
+       transform="translate(-43.94721,-100.59005)">
+      <path
+         id="path791-6"
+         style="font-weight:normal;font-size:103.603px;font-family:Phosphate;-inkscape-font-specification:Phosphate;text-align:center;text-anchor:middle;fill:#1b88a2;fill-opacity:1;stroke:none;stroke-linecap:round;stroke-linejoin:round"
+         d="m 69.465904,135.51008 v 65.08024 h 21.83485 v -11.8892 c 4.3738,0 8.44,-0.4888 12.198736,-1.46606 3.82708,-0.97726 7.1416,-2.51283 9.94358,-4.60695 2.8703,-2.09413 5.12581,-4.81686 6.76599,-8.16746 1.64018,-3.42041 2.46032,-7.53883 2.46032,-12.35532 0,-4.81649 -0.82014,-8.89982 -2.46032,-12.25042 -1.64018,-3.4204 -3.89569,-6.17772 -6.76599,-8.27184 -2.80198,-2.09413 -6.1165,-3.6297 -9.94358,-4.60696 -3.758736,-0.97726 -7.824936,-1.46606 -12.198736,-1.46606 z m 21.83485,18.84691 h 0.92242 c 2.87032,0 4.92092,0.69837 6.15105,2.09445 1.29848,1.32628 1.947676,3.21077 1.947676,5.65392 0,2.44314 -0.649196,4.36274 -1.947676,5.75882 -1.23013,1.32628 -3.28073,1.98954 -6.15105,1.98954 h -0.92242 z"
+         sodipodi:nodetypes="cccccccsccccccscscscc" />
+    </g>
+  </g>
+</svg>
