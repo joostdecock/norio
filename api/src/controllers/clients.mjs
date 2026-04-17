@@ -141,6 +141,7 @@ Controller.prototype.join = async function (req, res, rejoin = false) {
       l: utils.getPreset('MORIO_X509_L'),
       o: utils.getPreset('MORIO_X509_O'),
       ou: utils.getPreset('MORIO_X509_OU'),
+      san: [`${uuid}.clients.morio.internal`],
     },
     notAfter: utils.getPreset('MORIO_CA_CERTIFICATE_LIFETIME_MAX'),
     headers: req.headers,
