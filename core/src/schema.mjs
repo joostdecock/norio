@@ -93,6 +93,7 @@ export const schema = {
       ou: Joi.string().required(),
       san: Joi.array().required(),
     }),
+    notAfter: Joi.string().required(),
   }),
   'req.encrypt': Joi.object({
     data: Joi.string().required(),

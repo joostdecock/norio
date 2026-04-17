@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - [api] Include SAN when requesting client certificate
+- [core] Strip headers when validating client certificate body
 
 ## [0.12.0] - 2026-04-14
 

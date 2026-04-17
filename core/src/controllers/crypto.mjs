@@ -41,9 +41,11 @@ Controller.prototype.getJwks = async function (req, res) {
  */
 Controller.prototype.createCertificate = async function (req, res) {
   /*
-   * Validate request against schema
+   * Validate request against schema, but strip headers from body first
    */
-  const [valid, err] = await validate(`req.certificate.create`, req.body)
+  const body = { ...req.body }
+  delete body.headers
+  const [valid, err] = await validate(`req.certificate.create`, body)
   if (!valid) return schemaViolation(err, res)
 
   const cert = await createX509Certificate(valid)
