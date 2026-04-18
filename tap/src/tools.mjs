@@ -447,6 +447,14 @@ tools.link = {
       user: (username) => localHref(`/boards/audit/user/${username}/`),
     },
 
+    /*
+     * Creates a link to a page with healthcheck data
+     *
+     * @param {string} id - The healthcheck ID
+     * @return {string} href - The HREF
+     */
+    healthcheck: (id) => `/boards/checks/${id}`,
+
     // Links to inventory data
     inventory: {
       /*
