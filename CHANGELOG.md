@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   
 ## [0.12.1] - 2026-04-18
 
+### Added
+
+- [tap] Added href helper for healthcheck href
+
 ### Fixed
 
 - [api] Include SAN when requesting client certificate
