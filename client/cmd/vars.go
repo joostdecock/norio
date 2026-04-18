@@ -333,7 +333,18 @@ func GetTypedVars() map[string]interface{} {
 		if isJSONValue(val) {
 			var parsed interface{}
 			if err := json.Unmarshal([]byte(val), &parsed); err == nil {
-				typedVars[key] = parsed
+				// If it's a JSON array, format it as proper YAML so that the
+				// mustache substitution also produces valid YAML (comma-separated)
+				// rather than Go's space-separated fmt.Sprintf("%v", slice) output.
+				if arr, ok := parsed.([]interface{}); ok {
+					items := make([]string, len(arr))
+					for i, item := range arr {
+						items[i] = fmt.Sprintf("%v", item)
+					}
+					typedVars[key] = "[" + strings.Join(items, ", ") + "]"
+				} else {
+					typedVars[key] = parsed
+				}
 				continue
 			}
 		}
