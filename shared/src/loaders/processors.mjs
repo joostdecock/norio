@@ -285,7 +285,7 @@ export async function generateStreamProcessorBundle(report, utils) {
         report.get(['settings', id, 'module'], report.get(['settings', id, 'modules'], []))
       )
       const mspDatasets = asDatasetList(
-        report.get(['settings', id, 'dataset'], report.get(['settings', id, 'datasets'], []))
+        report.get(['settings', id, 'dataset'], report.get(['settings', id, 'datasets'], '*'))
       )
       for (const topic of mspTopics) {
         topics.add(topic)

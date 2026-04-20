@@ -258,6 +258,22 @@ describe('generateStreamProcessorBundle', () => {
     assert.ok(result.includes("import"))
     assert.ok(result.includes('seeded/index.mjs'))
   })
+
+  it('includes all datasets if none are given', async () => {
+    const report = makeReport()
+    report.set('imports', {
+      test: { file: 'some_file.mjs' }
+    })
+    report.set('settings', {
+      test: {
+        topics: ['logs'],
+        modules: ['some-module'],
+        enabled: true,
+      }
+    })
+    const result = await generateStreamProcessorBundle(report, fakeUtils)
+    assert.ok(result.includes(`code["test"]`))
+  })
 })
 
 
