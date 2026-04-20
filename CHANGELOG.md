@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - [api] Include SAN when requesting client certificate
+- [api] Return specific error when cache service is disabled
 - [client] Fix incorrect handling of lists in client vars
 - [core] Strip headers when validating client certificate body
 - [shared] Include all datasets in processor bundle when none are specified

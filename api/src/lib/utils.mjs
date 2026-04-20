@@ -634,10 +634,12 @@ utils.isReloading = () => (store.get('state.reloading', false) ? true : false)
  *
  * @return {bool} wanted - True if Tap is wanted
  */
-utils.isTapWanted = () => {
-  const processors = utils.getSettings('tap', {})
+utils.isTapWanted = async () => {
+  // We need to check the seeded content report for processors
+  const report = await utils.kv.get('.internal.morio.reports.seeded_content')
+  const processors = report[0]?.data?.processors?.counters?.processors
 
-  return Object.keys(processors).length > 0
+  return processors ? true : false
 }
 
 /*  _                     __

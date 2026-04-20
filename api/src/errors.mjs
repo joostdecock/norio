@@ -345,7 +345,15 @@ export const errors = {
     detail: 'The request was not properly authenticated.',
   },
   /*
-   * Error for when a database backend is not available or caused an error
+   * Error for when a cache backend is not available
+   */
+  'morio.api.cache.disabled': {
+    status: 400,
+    title: 'Cache disabled',
+    detail: 'Could not complete the request because the cache service is not enabled.',
+  },
+  /*
+   * Error for when a cache backend caused an error
    */
   'morio.api.cache.failure': {
     status: 403,

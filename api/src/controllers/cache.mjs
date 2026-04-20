@@ -16,6 +16,9 @@ export function Controller() {}
  * @param {object} res - The response object from Express
  */
 Controller.prototype.listKeys = async function (req, res) {
+  // We may not have a cache service
+  if (!utils.cache) return utils.sendErrorResponse(res, 'morio.api.cache.disabled', req.url)
+
   const glob = req.params[0] || '*'
   /*
    * Validate input
@@ -40,6 +43,9 @@ Controller.prototype.listKeys = async function (req, res) {
  * @param {object} res - The response object from Express
  */
 Controller.prototype.readKey = async function (req, res) {
+  // We may not have a cache service
+  if (!utils.cache) return utils.sendErrorResponse(res, 'morio.api.cache.disabled', req.url)
+
   /*
    * Validate input
    */
@@ -74,6 +80,9 @@ Controller.prototype.readKey = async function (req, res) {
  * @param {object} res - The response object from Express
  */
 Controller.prototype.readKeys = async function (req, res, skim = false) {
+  // We may not have a cache service
+  if (!utils.cache) return utils.sendErrorResponse(res, 'morio.api.cache.disabled', req.url)
+
   /*
    * Validate input
    */
@@ -100,6 +109,9 @@ Controller.prototype.readKeys = async function (req, res, skim = false) {
  * @param {object} res - The response object from Express
  */
 Controller.prototype.globReadKeys = async function (req, res) {
+  // We may not have a cache service
+  if (!utils.cache) return utils.sendErrorResponse(res, 'morio.api.cache.disabled', req.url)
+
   /*
    * Validate input
    */
