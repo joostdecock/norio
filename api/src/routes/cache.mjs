@@ -27,7 +27,7 @@ export function routes(app) {
   /*
    * Read a list of keys from the cache
    */
-  app.post(`/cache/keys`, abac.operator, Cache.readKeys)
+  app.post(`/cache/keys`, abac.operator, (req, res) => Cache.readKeys(req, res, false))
 
   /*
    * Read a list of keys from the cache but only return 1 record of lists in Redis
