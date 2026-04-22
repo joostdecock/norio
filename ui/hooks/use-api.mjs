@@ -749,13 +749,43 @@ MorioClient.prototype.getCacheKey = async function (key) {
 }
 
 /**
+ * Get a list of prefixed cache keys
+ *
+ * @param {string} prefix - The cache key prefix
+ * @param {array} keys - The list of cache keys to retrieve
+ * @return {object} - The result
+ */
+MorioClient.prototype.getPrefixedCacheKeys = async function (prefix, keys) {
+  return await this.call(`${morioConfig.api}/cache/prefixed-keys/${prefix}`, {
+    headers: this.jsonHeaders,
+    method: 'POST',
+    body: JSON.stringify({ keys }),
+  })
+}
+
+/**
  * Get a list of cache keys
  *
- * @param {string} key - The cache key to retrieve
+ * @param {array} keys - The list of cache keys to retrieve
  * @return {object} - The result
  */
 MorioClient.prototype.getCacheKeys = async function (keys) {
   return await this.call(`${morioConfig.api}/cache/keys`, {
+    headers: this.jsonHeaders,
+    method: 'POST',
+    body: JSON.stringify({ keys }),
+  })
+}
+
+/**
+ * Get a list of prefixed cache keys, but fetch only one record in a Redis list
+ *
+ * @param {string} prefix - The cache key prefix
+ * @param {array} keys - The list of cache keys to retrieve
+ * @return {object} - The result
+ */
+MorioClient.prototype.skimPrefixedCacheKeys = async function (prefix, keys) {
+  return await this.call(`${morioConfig.api}/cache/prefixed-skimkeys/${prefix}`, {
     headers: this.jsonHeaders,
     method: 'POST',
     body: JSON.stringify({ keys }),

@@ -717,7 +717,7 @@ export async function loadMetricsChartTitles(type, matches, api, setMatches) {
   let result = false
   const data = {}
   try {
-    result = await api.skimCacheKeys([...keys])
+    result = await api.skimPrefixedCacheKeys('metric|', [...keys])
   } catch (err) {
     console.log(err)
   }

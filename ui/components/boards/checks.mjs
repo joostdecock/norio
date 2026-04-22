@@ -119,7 +119,7 @@ const HealthChecksList = ({ checks, filter, showFailingFirst }) => {
 
   // Fetch data for all health checks
   useEffect(() => {
-    api.getCacheKeys(checks.map((check) => check.key)).then((result) => {
+    api.getPrefixedCacheKeys('check|', checks.map((check) => check.key)).then((result) => {
       if (result[1] === 200 && typeof result[0] === 'object') {
         const data = {}
         for (const check of Object.values(result[0])) data[check.key] = check.value
