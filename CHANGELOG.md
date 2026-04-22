@@ -16,6 +16,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - [ui] Use prefixed API endpoints for checks/metrics to facilitate access control
 
+### Fixed
+
+- [api] Use x-forwarded-uri header in auth context for non-api services
+
 ## [0.12.1] - 2026-04-18
 
 ### Added

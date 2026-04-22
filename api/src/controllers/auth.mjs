@@ -253,7 +253,7 @@ Controller.prototype.authenticate = async function (req, res) {
 
 function createRequestContextForAccessPolicy(payload, req) {
   const context = {
-    url: req.headers['x-replaced-path'],
+    url: req.headers['x-replaced-path'] || req.headers['x-forwarded-uri'],
     method: req.headers['x-forwarded-method'],
   }
   for (const field of ['user', 'provider', 'labels', 'role']) {
