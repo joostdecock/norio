@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - [api] Add prefixed endpoints for bulk cache key retrieval
+- [api] Add startsWith pattern to abac
 
 ### Changed
 

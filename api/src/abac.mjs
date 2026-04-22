@@ -95,8 +95,8 @@ function matchCondition(contextValue, conditionDef, isArray = false) {
   // Complex condition with or/and/or_not/and_not
   if (typeof conditionDef === 'object') {
     /*
-     * Check for simple matcher: { is: "value", glob: "pattern", regex: "pattern" }
-     * Check for simple NOT matcher: { is_not: "value", glob_not: "pattern", regex_not: "pattern" }
+     * Check for simple matcher: { is: "value", startsWith: "pattern", glob: "pattern", regex: "pattern" }
+     * Check for simple NOT matcher: { is_not: "value", startsWith_not: "pattern", glob_not: "pattern", regex_not: "pattern" }
      *
      * IMPORTANT: always pass negate=false here.  matchPattern's internal matchFn
      * already handles the _not variants by returning the negated boolean directly.
@@ -105,9 +105,11 @@ function matchCondition(contextValue, conditionDef, isArray = false) {
      */
     if (
       'is' in conditionDef ||
+      'startsWith' in conditionDef ||
       'glob' in conditionDef ||
       'regex' in conditionDef ||
       'is_not' in conditionDef ||
+      'startsWith_not' in conditionDef ||
       'glob_not' in conditionDef ||
       'regex_not' in conditionDef
     ) {
@@ -174,10 +176,10 @@ export function matchAnd(contextValue, conditions, isArray) {
 }
 
 /**
- * Matches a pattern (is/glob/regex) against a value
+ * Matches a pattern (is/startsWith/glob/regex) against a value
  *
  * @param {string|string[]} contextValue - The value to match against
- * @param {Object} pattern - Pattern definition with is/glob/regex or is_not/glob_not/regex_not
+ * @param {Object} pattern - Pattern definition with is/startsWith/glob/regex or is_not/startsWith_not/glob_not/regex_not
  * @param {boolean} negate - Whether this is a _not pattern
  * @param {boolean} isArray - Whether contextValue is an array
  * @returns {boolean}
@@ -188,6 +190,12 @@ export function matchPattern(contextValue, pattern, negate = false, isArray = fa
     // Exact match
     if (pattern.is !== undefined) return value === pattern.is
     if (pattern.is_not !== undefined) return value !== pattern.is_not
+
+    // StartsWith match
+    if (pattern.startsWith !== undefined)
+      return value.slice(0, pattern.startsWith.length) === pattern.startsWith
+    if (pattern.startsWith_not !== undefined)
+      return value.slice(0, pattern.startsWith_not.length) !== pattern.startsWith_not
 
     // Glob match
     if (pattern.glob !== undefined) return minimatch(value, pattern.glob)
