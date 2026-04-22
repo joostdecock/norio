@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
   
+### Added
+
+- [api] Add prefixed endpoints for bulk cache key retrieval
+
+### Changed
+
+- [ui] Use prefixed API endpoints for checks/metrics to facilitate access control
+
 ## [0.12.1] - 2026-04-18
 
 ### Added
