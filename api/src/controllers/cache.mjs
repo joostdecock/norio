@@ -73,6 +73,63 @@ Controller.prototype.readKey = async function (req, res) {
 }
 
 /**
+ * Get multiple cache keys with a given prefix
+ *
+ * This exists because it allows one to write a specific access control policy
+ * that grants access to cache keys when using this POST endpoint.
+ * You cannot control access based on the POST body, so if you want to allow
+ * access to keys in bulk, you can use this insofar those keys share a common prefix.
+ *
+ * @param {object} req - The request object from Express
+ * @param {boolean} skim - Set to true return as little data as possible
+ * @param {object} res - The response object from Express
+ */
+Controller.prototype.readPrefixedKeys = async function (req, res, skim = false) {
+  // We may not have a cache service
+  if (!utils.cache) return utils.sendErrorResponse(res, 'morio.api.cache.disabled', req.url)
+
+  /*
+   * Validate input
+   */
+  const [valid, err] = await utils.validate(`req.cache.readKeys`, req.body)
+  if (!valid)
+    return utils.sendErrorResponse(res, 'morio.api.schema.violation', req.url, {
+      schema_violation: err.message,
+    })
+
+  /*
+   * Ensure we have a prefix
+   */
+  const prefix = req.params.prefix
+  if (!prefix) {
+    return utils.sendErrorResponse(res, 'morio.api.schema.violation', req.url, {
+      schema_violation: `Prefix is mandatory`,
+    })
+  }
+
+  /*
+   * Check that all the requested keys have the prefix
+   */
+  for (const key of valid.keys) {
+    if (key.slice(0, prefix.length) !== prefix) {
+      return utils.sendErrorResponse(res, 'morio.api.abac.denied', req.url)
+    }
+  }
+
+  /*
+   * Looks good, load the keys from the cache
+   */
+  const values = {}
+  const promises = []
+  for (const key of valid.keys)
+    promises.push(utils.cache.read(key, skim).then((result) => (values[key] = result)))
+
+  await Promise.all(promises)
+
+  return res.send(values)
+}
+
+/**
  * Get multiple cache keys
  *
  * @param {object} req - The request object from Express

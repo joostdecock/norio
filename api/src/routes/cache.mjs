@@ -25,9 +25,29 @@ export function routes(app) {
   app.get(`/cache/keys`, abac.operator, Cache.listKeys)
 
   /*
+   * Read a list of keys with a given prefix from the cache
+   * This route exists to facilitate access control as one can control access
+   * based on the URL but not on the POST body. So this allows you to grant
+   * access to keys with a given prefix, for example all healthcheck data.
+   */
+  app.post(`/cache/prefixed-keys/:prefix`, abac.operator, (req, res) =>
+    Cache.readPrefixedKeys(req, res, false)
+  )
+
+  /*
    * Read a list of keys from the cache
    */
   app.post(`/cache/keys`, abac.operator, (req, res) => Cache.readKeys(req, res, false))
+
+  /*
+   * Read a list of keys with a given prefix from the cache but only return 1 record of lists in Redis
+   * This route exists to facilitate access control as one can control access
+   * based on the URL but not on the POST body. So this allows you to grant
+   * access to keys with a given prefix, for example all healthcheck data.
+   */
+  app.post(`/cache/prefixed-skimkeys/:prefix`, abac.operator, (req, res) =>
+    Cache.readPrefixedKeys(req, res, true)
+  )
 
   /*
    * Read a list of keys from the cache but only return 1 record of lists in Redis
