@@ -1,6 +1,7 @@
 ---
 title: Morio Identity and Access Management (IAM) Guide
 sidebar_label: IAM Guide
+toc_max_heading_level: 4 # skip-spellcheck
 ---
 
 This _IAM_ guide for Morio provides an overview of how authentication and
@@ -41,7 +42,7 @@ certificate that is auto-generated and bundled with the client installer
 packages:
 
 ```
-1729850558315.clients.8ad0d33a-f283-4cdb-80b9-7f1f5ce622ae.morio.internal
+de3a8b39-c7c1-4ce3-beeb-5de2cbe41a30.clients.morio.internal 
 ```
 
 This is the user identity that is used to apply authorisation.
@@ -50,12 +51,10 @@ This is the user identity that is used to apply authorisation.
 The value of the certificate CN for the Morio client is constructed as:
 
 ```
-[timestamp].clients.[cluster-uuid].morio.internal
+[client-uuid].clients.morio.internal
 ```
 
-- Including the timestamp ensures every client version has its own `CN` value.
-- Including the cluster UUID ensures that clients certificates are linked to the
-  Morio collector that generated them.
+- Including the client UUID ensures every client has its own `CN` value.
 - Only accepting certificates from Morio's CA prevents users from generating a
   client certificate from a different CA with a `CN` value designed to bypass
   authorisation controls.
@@ -96,10 +95,17 @@ The user identity for HTTP access in Morio is constructed as:
 [Identity Provider ID].[Identity Provider Username]
 ```
 
+##### Provider ID
 The internal identity providers have a fixed ID. For example `mrt`, `local`, or
 `apikey`. Other identity providers, like `ldap` or `oidc` have an ID assigned
 when configuring that identity provider.
 
+
+##### Username
+The username field can be configured. For example, when using `ldap` to point
+to Active Directory, the username field is typically configured as `sAMAcountName`.
+
+##### Example
 If we assume a scenario where a identity provider of type `ldap` is configured
 with ID `ad`, then a user logging in as `aswartz` would be know to morio as
 `ad.aswartz`.
@@ -117,15 +123,16 @@ access control list (ACL) that is configured on the broker.
 [The RedPanda ACL
 documentation](https://docs.redpanda.com/current/manage/security/authorization/acl/)
 is the authoritative reference on the finer details of ACLs inside a broker
-node.
+node. However, in practice you will almost certainly configure the ACL through
+the _console service_.
 
 Below is an example if (a subset of) the default ACL configured by Morio:
 
 ```
-PRINCIPAL                                                           HOST  RESOURCE-TYPE  RESOURCE-NAME  RESOURCE-PATTERN-TYPE  OPERATION  PERMISSION
-User:*.clients.3ffcd9cd-a8a9-42ce-a29b-b9e0d0102f6f.morio.internal  *     TOPIC          logs           LITERAL                WRITE      ALLOW
-User:*.clients.3ffcd9cd-a8a9-42ce-a29b-b9e0d0102f6f.morio.internal  *     TOPIC          logs           LITERAL                CREATE     ALLOW
-User:*.clients.3ffcd9cd-a8a9-42ce-a29b-b9e0d0102f6f.morio.internal  *     TOPIC          logs           LITERAL                DESCRIBE   ALLOW
+PRINCIPAL                      HOST  RESOURCE-TYPE  RESOURCE-NAME  RESOURCE-PATTERN-TYPE  OPERATION  PERMISSION
+User:*.clients.morio.internal  *     TOPIC          logs           LITERAL                WRITE      ALLOW
+User:*.clients.morio.internal  *     TOPIC          logs           LITERAL                CREATE     ALLOW
+User:*.clients.morio.internal  *     TOPIC          logs           LITERAL                DESCRIBE   ALLOW
 ```
 
 For the purpose of this guide, it sufficient to understand the various fields
@@ -137,7 +144,7 @@ This is made up of `type:value` where `type` is **always** `User` so in
 practice this always is `User:id`, and it describes the user identity.
 
 :::tip
-Keep in mind that customises the broker configuration to extract the value of
+Keep in mind that Morio customises the broker configuration to extract the value of
 the `CN` as user identification. This is different from the examples you see in
 the RedPanda documentation where the entire certificate string is used.
 
@@ -208,7 +215,7 @@ before hitting a broader allow rule in your ACL.
 
 #### Managing Kafka authorisation
 
-You can manage the broker ACL through RedPanda console.
+You can manage the broker ACL through RedPanda console, aka the _console service_.
 
 In the Morio web interface, click **Status** and then **RedPanda Console**.
 In the console, click **Security** in the sidebar, then the **ACLs** tab.
@@ -233,29 +240,29 @@ There is currently no API to manage the broker ACL
 
 ### HTTP Authorisation
 
-Authorisation for HTTP is divided in two different approaches:
+Authorisation for HTTP is divided in two different levels of granularity:
 
-- _RBAC_: Role Based Access Control governs who can manage Morio
-- _ABAC_: Attribute Based Access Control governs who can use Morio
+- _RBAC_: Role Based Access Control is implemented by the Morio developers
+- _ABAC_: Attribute Based Access Control allows you to write a custom access policy
 
-The reasons for this split will become clear when we look at both.
+In other words, Morio ships with RBAC enabled, and you can not turn it off.
+But you can -- optinally -- write an ABAC access policy that will take
+precendence over the default RBAC access.
+
+Another way to look at this is that RBAC implements the default access control
+in Morio. And ABAC is a way to alter those defaults.
 
 #### RBAC
 
 Role-based access control governs which roles can do what when it comes to
-managing Morio. For example, creating users, or updating the Morio settings,
-or restarting a container. These are all things where RBAC is used.
+managing Morio. For example, creating users, or updating the Morio settings.
+Under the hood, each API endpoint requires a minimum role, and this cannot be
+changed.
 
-There is the base `user` role, and then there are various roles that elevate
-permissions to allow users to make changes to the system.
+The role with the lowest access level is the base `user` role. But there are
+various other roles that have elevated permissions to allow users with that
+role to make changes to the system.
 
-Another way to look at this is that RBAC governs everything where the Morio
-developers can unilaterally decide which role can do what. Like, updating the
-settings of a Morio instance is not something that can ever be done by the
-`user` role. That is decided by the developers, and you cannot change that.
-Our only job is to decide which user gets what role.
-
-To do that, we need to know what role can do what.
 Note that roles are cumulative, so every higher role can do everything the
 roles below it can. The _lowest_ role is `user`, the highest role is `root`.
 The table below includes all roles, from lowest to highest:
@@ -289,7 +296,7 @@ The exact process differs based on the identity provider in use:
   (`root`) and its role is always `root`.
 - `local`: When you create a new account, you decide on its (maximum) role. You
   can never create an account with a role higher than your own.
-- `local`: When you create a new API key, you decide on its (maximum) role. You
+- `apikey`: When you create a new API key, you decide on its (maximum) role. You
   can never create an API key with a role higher than your own.
 - `ldap`: The `ldap` identity provider allows configuring the assignment of
   Morio roles based on any field of the LDAP user object. Refer to the
@@ -302,20 +309,11 @@ The exact process differs based on the identity provider in use:
 
 #### ABAC
 
-Attribute-based access control governs which users can do what when it comes to
-using Morio. Or more accurately, accessing the data inside Morio.
+Attribute-based access control allows you to implement more granular access
+control inside Morio by writing your own access policy.
+So unlike RBAC, **ABAC is something you have to configure yourself**.
 
-When you start putting data in a Morio system, you may want to grant some users
-access to this data, and other users access to that data.  None of these users
-should have any elevated privileges to change the Morio system, so we don't
-want to give them a role that is higher than `user`. However, we still want
-control over who can do (or rather see) what. This is where ABAC comes in.
-
-Another way to look at this is that when you start putting your data in Morio,
-the Morio developers cannot make a decision on your behalf about which user can
-see what. So **ABAC is something you have to configure yourself**.
-
-:::warning FIXME
-Complete these docs
+:::tip There'a guide for that
+For all details, please refer to the [Morio Access Policy
+Guide](/docs/guides/settings/iam/access/).
 :::
-
