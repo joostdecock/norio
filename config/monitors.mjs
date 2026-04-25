@@ -16,6 +16,10 @@ const ssl = { ssl: { certificate_authorities: ['/usr/share/heartbeat/tls/tls-ca.
  */
 export function monitors(utils) {
   const cluster = utils.getClusterUuid()
+  // Healthchecks for public endpoints require custom SSL config unles we use Let's Encrypt certificates
+  const publicSsl = utils.getFlag('ENABLE_PROXY_LETSENCRYPT_CERTIFICATES')
+    ? {}
+    : ssl
 
   const any = {
     /*
@@ -75,7 +79,7 @@ export function monitors(utils) {
      */
     proxy: {
       ...imd,
-      ...ssl,
+      ...publicSsl,
       type: 'http',
       name: `Morio Proxy Service: HTTPS on ${utils.getNodeFqdn()}`,
       urls: [`https://${utils.getNodeFqdn()}/chartmark.svg`],
