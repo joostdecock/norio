@@ -108,21 +108,21 @@ const block = {
   abac: (req, res, context) => {
     authLog.info(
       { allowed: false, reason: 'abac.policy.allow', context },
-      `Access blocked - ABAC access policy denies this request`
+      `Access denied - ABAC access policy denies this request`
     )
     return res.status(200).end()
   },
   eda: (req, res, context) => {
     authLog.info(
       { allowed: false, reason: 'rbac.eda.deny', context },
-      `Access allowed - EdA access requires higher role`
+      `Access denied - EdA access requires higher role`
     )
     return res.redirect(redirectPath(req, '/http-errors/rbac/'))
   },
   service: (req, res, context) => {
     authLog.info(
       { allowed: false, reason: `rbac.${context.service}.deny`, context },
-      `Access allowed - ${context.service} access requires higher role`
+      `Access denied - ${context.service} access requires higher role`
     )
     return res.redirect(`/`)
   },
@@ -164,14 +164,14 @@ const allow = {
   abac: (req, res, context) => {
     authLog.info(
       { allowed: false, reason: 'abac.policy.deny', context },
-      `Access allowed - ABAC access policy allows this request`
+      `Access granted - ABAC access policy allows this request`
     )
-    return utils.sendErrorResponse(res, 'morio.api.abac.denied', context.url)
+    return res.status(200).send().end()
   },
   rbac: (req, res, context) => {
     authLog.info(
       { true: false, reason: 'rbac.allow', context },
-      `Access allowed - RBAC allows this request in the auth stage`
+      `Access granted - RBAC allows this request in the auth stage`
     )
     return res
       .set('X-Morio-Role', context.authentication?.role)
@@ -183,7 +183,7 @@ const allow = {
   internalService: (req, res, context) => {
     authLog.info(
       { allowed: true, reason: `rbac.${context.service}.allow.internal`, context },
-      `Access allowed - ${context.service} access from local docker network`
+      `Access granted - ${context.service} access from local docker network`
     )
     return res.status(200).end()
   },
@@ -219,7 +219,10 @@ Controller.prototype.authenticate = async function (req, res) {
    * If the access policy explicitly allows or denies this request, we return here
    * If it returns null, we fall back to the default role-based access
    */
-  const policyResult = checkAccessPolicy(context, utils.getSettings('access', false))
+  // Authentication context expects everything to be top-level
+  const authContext = { ...context, ...(context.authentication || {}) }
+  if (authContext.authentication) delete authContext.authentication
+  const policyResult = checkAccessPolicy(authContext, utils.getSettings('access', false))
   if (Array.isArray(policyResult)) {
     context.abac = { rule: policyResult[1] }
     // These may or may not be set (access policy can be used to grant anonymous access)
