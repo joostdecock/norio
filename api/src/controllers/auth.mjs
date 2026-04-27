@@ -1,4 +1,5 @@
 import { log, utils } from '../lib/utils.mjs'
+import { authLog } from '../lib/logger.mjs'
 import { generateJwt, randomString } from '#shared/crypto'
 import jwt from 'jsonwebtoken'
 import { idps } from '../idps/index.mjs'
@@ -79,6 +80,115 @@ export function Controller() {}
  */
 Controller.prototype.oidcCallback = oidcCallbackHandler
 
+/*
+ * Helper object for various ways to block the request
+ */
+const block = {
+  uriIsMissing: (req, res, context) => {
+    authLog.warn(
+      { allowed: false, reason: 'missing.uri', context },
+      `Access denied - Failed to extract URI from headers`
+    )
+    return utils.sendErrorResponse(res, 'morio.api.rbac.denied', context.url)
+  },
+  uriIsBlockListed: (req, res, context) => {
+    authLog.info(
+      { allowed: false, reason: 'blocked.uri', context },
+      `Access denied - URI is block-listed`
+    )
+    return utils.sendErrorResponse(res, 'morio.api.404', context.url)
+  },
+  ephemeralMode: (req, res, context) => {
+    authLog.info(
+      { allowed: false, reason: 'blocked.ephemeral', context },
+      `Access denied - URI is not allowed in ephemeral mode`
+    )
+    return utils.sendErrorResponse(res, 'morio.api.ephemeral.prohibited', context.url)
+  },
+  abac: (req, res, context) => {
+    authLog.info(
+      { allowed: false, reason: 'abac.policy.allow', context },
+      `Access blocked - ABAC access policy denies this request`
+    )
+    return res.status(200).end()
+  },
+  eda: (req, res, context) => {
+    authLog.info(
+      { allowed: false, reason: 'rbac.eda.deny', context },
+      `Access allowed - EdA access requires higher role`
+    )
+    return res.redirect(redirectPath(req, '/http-errors/rbac/'))
+  },
+  service: (req, res, context) => {
+    authLog.info(
+      { allowed: false, reason: `rbac.${context.service}.deny`, context },
+      `Access allowed - ${context.service} access requires higher role`
+    )
+    return res.redirect(`/`)
+  },
+  final: (req, res, context) => {
+    authLog.info(
+      { allowed: false, reason: `rbac.deny.final`, context },
+      `Access denied - Default final deny`
+    )
+    const error =
+      context.authentication.type === 'bearer'
+        ? 'morio.api.authentication.required'
+        : 'morio.api.rbac.denied'
+    return utils.sendErrorResponse(res, error, context.url)
+  },
+}
+const allow = {
+  uriIsAllowListed: (req, res, context) => {
+    authLog.info(
+      {
+        allowed: true,
+        reason: 'allowed.uri',
+        context,
+      },
+      `Access granted - URI is allow-listed`
+    )
+    return res.status(200).send().end()
+  },
+  uriPatternIsAllowListed: (req, res, context) => {
+    authLog.info(
+      {
+        allowed: true,
+        reason: 'allowed.uri.pattern',
+        context,
+      },
+      `Access granted - URI pattern is allow-listed`
+    )
+    return res.status(200).send().end()
+  },
+  abac: (req, res, context) => {
+    authLog.info(
+      { allowed: false, reason: 'abac.policy.deny', context },
+      `Access allowed - ABAC access policy allows this request`
+    )
+    return utils.sendErrorResponse(res, 'morio.api.abac.denied', context.url)
+  },
+  rbac: (req, res, context) => {
+    authLog.info(
+      { true: false, reason: 'rbac.allow', context },
+      `Access allowed - RBAC allows this request in the auth stage`
+    )
+    return res
+      .set('X-Morio-Role', context.authentication?.role)
+      .set('X-Morio-User', context.authentication?.user)
+      .set('X-Morio-Provider', context.authentication?.provider)
+      .status(200)
+      .end()
+  },
+  internalService: (req, res, context) => {
+    authLog.info(
+      { allowed: true, reason: `rbac.${context.service}.allow.internal`, context },
+      `Access allowed - ${context.service} access from local docker network`
+    )
+    return res.status(200).end()
+  },
+}
+
 /**
  * Authenticate
  *
@@ -90,66 +200,144 @@ Controller.prototype.oidcCallback = oidcCallbackHandler
  * @param {object} res - The response object from Express
  */
 Controller.prototype.authenticate = async function (req, res) {
-  /*
-   * Get the requested URL from the headers
-   */
-  const uri = req.headers['x-forwarded-uri']
-  if (!uri) return utils.sendErrorResponse(res, 'morio.api.rbac.denied', req.url)
-  /*
-   * Is the URL blocked?
-   *
-   */
-  if (blockedUris.includes(uri)) {
-    return utils.sendErrorResponse(res, 'morio.api.404', req.url)
-  }
+  // Compile request context
+  const context = await createRequestContextForAccessPolicy(req)
 
-  /*
-   * Is the URL allow-listed?
-   */
-  if (allowedUris.includes(uri)) return res.status(200).send().end()
-
-  /*
-   * Is the URL pattern allow-listed?
-   */
+  // Quick URI-based checks
+  if (!context.uri) return block.uriIsMissing(req, res, context)
+  if (blockedUris.includes(context.uri)) return block.uriIsBlockListed(req, res, context)
+  if (allowedUris.includes(context.uri)) return allow.uriIsAllowListed(req, res, context)
   for (const regex of allowedUriPatterns) {
-    if (uri.match(regex)) return res.status(200).send().end()
+    if (context.uri.match(regex)) return allow.uriPatternIsAllowlisted(req, res, context)
+  }
+
+  //Don't bother in ephemeral mode
+  if (utils.isEphemeral()) return block.ephemeralMode(req, res, context)
+
+  /*
+   * At this point, we have gathered all info required to evaluate the access policy
+   * If the access policy explicitly allows or denies this request, we return here
+   * If it returns null, we fall back to the default role-based access
+   */
+  const policyResult = checkAccessPolicy(context, utils.getSettings('access', false))
+  if (Array.isArray(policyResult)) {
+    context.abac = { rule: policyResult[1] }
+    // These may or may not be set (access policy can be used to grant anonymous access)
+    if (context.role) res.set('X-Morio-Role', context.role)
+    if (context.user) res.set('X-Morio-User', context.user)
+    if (context.provider) res.set('X-Morio-Provider', context.provider)
+    if (policyResult[0] === true) {
+      // Let API know that this request was approved by the access policy
+      res.set('X-Morio-Access-Policy', 'allow')
+      context.abac.allow = true
+      return allow.abac(req, res, context)
+    } else if (policyResult[0] === false) {
+      // Let API know that this request was denied by the access policy
+      res.set('X-Morio-Access-Policy', 'deny')
+      context.abac.deny = true
+      return block.abac(req, res, context)
+    }
   }
 
   /*
-   * Don't bother in ephemeral mode
+   * No access policy in place, let's continue with RBAC.
+   * Do we have an authentication payload and know what service it is?
    */
-  if (utils.isEphemeral())
-    return utils.sendErrorResponse(res, 'morio.api.ephemeral.prohibited', uri)
+  if (context.authentication?.valid && context.service) {
+    /*
+     * Node-Red needs to be shielded from all but operator and up roles
+     * Since this is not an API, rather than return JSON, we redirect to an error page
+     * However, imcoming webhooks are allowed for all users
+     */
+    if (context.service === 'eda') {
+      if (
+        context.uri.slice(0, 14) === '/eda/webhooks/' ||
+        isRoleAvailable(context.role, 'operator')
+      )
+        return allow.rbac(req, res, context)
+      else return block.eda(req, res, context)
+    }
+    /*
+     * These services are shielded from all but operator and up roles
+     * but of course you can override that with an access policy.
+     */
+    if (['console', 'snmpproxy', 'rpadmin', 'rpproxy', 'watcher'].includes(context.service)) {
+      if (isRoleAvailable(context.role, 'operator')) return allow.rbac(req, res, context)
+      else return block.service(req, res, context)
+    }
+    // Allow API access to anyone (as it does its own access control)
+    if (context.service === 'api') return allow.rbac(req, res, context)
+
+    // Allow dashboard access to any role
+    if (context.role && context.service === 'dashboard') return allow.rbac(req, res, context)
+  }
 
   /*
-   * Keep track of the token payload
+   * The RedPanda console will make internal connections to the RedPanda Admin API
+   * (rpadmin). We need to ensure these will work, or the console will not work
+   * properly. However, since these are triggered by JavaScript inside the console.
+   * we connaot control the request, so we need to make sure it comes from the inernal
+   * Docker network instead.
    */
-  let payload = false
+  if (!context.authentication?.valid && context.service === 'rpadmin' && context.internal)
+    return allow.internalService(req, res, context)
+
+  /*
+   * If we end up here, it is either a bare request
+   * with no token, no headers, no nothing. Or we do not know how to
+   * handle this request. In both cases, access will be denied.
+   * For a bare request, we send 401, other cases get 403.
+   */
+  return block.final(req, res, context)
+}
+
+async function createRequestContextForAccessPolicy(req) {
+  const ip = utils.getIpFromRequest(req)
+  const context = {
+    ip,
+    internal: isInSubnet(ip, utils.getPreset('MORIO_NETWORK_SUBNET')),
+    uri: req.headers['x-forwarded-uri'],
+    url: req.headers['x-replaced-path'] || req.headers['x-forwarded-uri'],
+    method: req.headers['x-forwarded-method'],
+    // We'll use this to keep track of the authentication
+    authentication: {
+      valid: false,
+    },
+  }
+  if (req.headers['x-morio-service']) context.service = req.headers['x-morio-service']
+  if (req.headers['x-real-ip']) context.ip = req.headers['x-real-ip']
 
   /*
    * Is there a cookie with a JSON Web Token we can check?
    */
-  const token = req.cookies?.morio
-  if (token) {
-    const valid = await verifyToken(token)
-    if (valid) payload = valid
+  const cookie = req.cookies?.morio
+  if (cookie) {
+    const valid = await verifyToken(cookie)
+    if (valid) context.authentication = { ...valid, type: 'cookie', valid: true }
+    else context.authentication = { type: 'cookie', valid: false }
   }
 
   /*
    * If the JWT is not in the cookie, check the Authorization header
    */
-  let header = false
-  if (!payload && req.headers.authorization && req.headers.authorization.includes('Bearer ')) {
-    header = true
-    const valid = await verifyToken(req.headers.authorization.split('Bearer ')[1].trim())
-    if (valid) payload = valid
+  if (
+    !context.authentication?.valid &&
+    req.headers.authorization &&
+    req.headers.authorization.includes('Bearer ')
+  ) {
+    const bearer = await verifyToken(req.headers.authorization.split('Bearer ')[1].trim())
+    if (bearer) context.authentication = { ...bearer, type: 'bearer', valid: true }
+    else context.authentication = { type: 'bearer', valid: false }
   }
 
   /*
    * Is it perhaps a request without a token but with credentials?
    */
-  if (!payload && req.headers.authorization && req.headers.authorization.includes('Basic ')) {
-    header = true
+  if (
+    !context.authentication?.valid &&
+    req.headers.authorization &&
+    req.headers.authorization.includes('Basic ')
+  ) {
     const [credKey, ...credRest] = Buffer.from(
       req.headers.authorization.split('Basic ')[1].trim(),
       'base64'
@@ -161,103 +349,9 @@ Controller.prototype.authenticate = async function (req, res) {
       credKey === 'root'
         ? await idps.mrt('mrt', { role: 'root', mrt: credSecret })
         : await idps.apikey('apikey', { api_key: credKey, api_key_secret: credSecret })
-    if (Array.isArray(idpResult) && idpResult[0] === true) payload = idpResult[1]
-  }
-
-  /*
-   * At this point, we have gathered all info required to evaluate the access policy
-   * If the access policy explicitly allows or denies this request, we return here
-   * If it returns null, we fall back to the default role-based access
-   */
-  const policyResult = checkAccessPolicy(
-    createRequestContextForAccessPolicy(payload, req),
-    utils.getSettings('access', false)
-  )
-  if (policyResult === true) {
-    // These may or may not be set (access policy can be used to grant anonymous access)
-    if (payload.role) res.set('X-Morio-Role', payload.role)
-    if (payload.user) res.set('X-Morio-User', payload.user)
-    if (payload.provider) res.set('X-Morio-Provider', payload.provider)
-    // Let API know that this request was approved by the access policy
-    res.set('X-Morio-Access-Policy', 'allow')
-    return res.status(200).end()
-  } else if (policyResult === false)
-    return utils.sendErrorResponse(res, 'morio.api.abac.denied', uri)
-
-  /*
-   * No access policy in place, let's continue with RBAC.
-   * Do we have a payload and know what service it is?
-   */
-  const service = req.headers['x-morio-service']
-  if (payload && service) {
-    let allow = false
-    /*
-     * Node-Red needs to be shielded from all but operator and up roles
-     * Since this is not an API, rather than return JSON, we redirect to an error page
-     * However, imcoming webhooks are allowed for all users
-     */
-    if (service === 'eda') {
-      if (uri.slice(0, 14) === '/eda/webhooks/' || isRoleAvailable(payload.role, 'operator'))
-        allow = true
-      else return res.redirect(redirectPath(req, '/http-errors/rbac/'))
-    }
-    /*
-     * These services are shielded from all but operator and up roles
-     * but of course you can override that with an access policy.
-     */
-    if (['console', 'snmpproxy', 'rpadmin', 'rpproxy', 'watcher'].includes(service)) {
-      if (isRoleAvailable(payload.role, 'operator')) allow = true
-      else return res.redirect(redirectPath(req, '/'))
-    }
-    // Allow dashboard and API access to any role
-    if (['api', 'dashboard'].includes(service)) allow = true
-
-    /*
-     * API endpoints will handle their own RBAC so we just
-     * set the role and user in headers which the proxy will forward
-     */
-    if (allow)
-      return res
-        .set('X-Morio-Role', payload.role)
-        .set('X-Morio-User', payload.user)
-        .set('X-Morio-Provider', payload.provider)
-        .status(200)
-        .end()
-  }
-
-  /*
-   * The RedPanda console will make internal connections to the RedPanda Admin API
-   * (rpadmin). We need to ensure these will work, or the console will not work
-   * properly. However, since these are triggered by JavaScript inside the console.
-   * we connaot control the request, so we need to make sure it comes from the inernal
-   * Docker network instead.
-   */
-  if (!payload && service === 'rpadmin') {
-    if (isInSubnet(req.headers['x-real-ip'], utils.getPreset('MORIO_NETWORK_SUBNET'))) {
-      return res.status(200).end()
-    }
-  }
-
-  /*
-   * If we end up here, it is either a bare request
-   * with no token, no headers, no nothing. Or we do not know how to
-   * handle this request. In both cases, access will be denied.
-   * For a bare request, we send 401, other cases get 403.
-   */
-  return utils.sendErrorResponse(
-    res,
-    !token && !header ? 'morio.api.authentication.required' : 'morio.api.rbac.denied',
-    uri
-  )
-}
-
-function createRequestContextForAccessPolicy(payload, req) {
-  const context = {
-    url: req.headers['x-replaced-path'] || req.headers['x-forwarded-uri'],
-    method: req.headers['x-forwarded-method'],
-  }
-  for (const field of ['user', 'provider', 'labels', 'role']) {
-    if (payload[field]) context[field] = payload[field]
+    if (Array.isArray(idpResult) && idpResult[0] === true)
+      context.authentication = { ...idpResult[1], type: 'bearer', valid: true }
+    else context.authentication = { ...idpResult[1], type: 'bearer', valid: false }
   }
 
   return context

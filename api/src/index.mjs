@@ -8,7 +8,7 @@ import { routes } from '#routes/index'
 // Bootstrap configuration
 import { reloadConfiguration } from './reload.mjs'
 // Middleware
-import { guardRoutes, addRbacHeaders, session, limits } from './middleware.mjs'
+import { guardRoutes, addRbacHeaders, session, limits, logRequests } from './middleware.mjs'
 // Load logger and utils
 import { log, utils } from './lib/utils.mjs'
 
@@ -49,6 +49,11 @@ app.use(cookieParser())
  * Add custom middleware to load roles from header
  */
 app.use(addRbacHeaders)
+
+/*
+ * Add middleware logger
+ */
+app.use(logRequests)
 
 /*
  * We need to trust the proxy to allow proper rate limiting

@@ -1,5 +1,5 @@
 import { Store, unshift } from '#shared/store'
-import { logger } from '#shared/logger'
+import { log as logger } from './logger.mjs'
 import { getPreset, inProduction } from '#config'
 import { randomString } from '#shared/crypto'
 import { errors } from '../errors.mjs'
@@ -7,9 +7,9 @@ import { validate as validateMethod } from '../schema.mjs'
 import { restClient } from '#shared/network'
 
 /*
- * Export a log object for logging via the logger
+ * (Re-)Export a log object for logging via the logger
  */
-export const log = logger(getPreset('MORIO_API_LOG_LEVEL'), 'api')
+export const log = logger
 
 /*
  * Add a todo log method to make it easy to spot things still to be done

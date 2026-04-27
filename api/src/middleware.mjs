@@ -2,7 +2,9 @@ import process from 'node:process'
 import { Buffer } from 'node:buffer'
 import { randomBytes } from 'node:crypto'
 import { roles, hiddenRoles, internalRoles } from '#config/roles'
+import pinoHttp from 'pino-http'
 import { log, utils } from './lib/utils.mjs'
+import { accessLog } from './lib/logger.mjs'
 import { currentRole, currentProvider, currentUser, isRoleAvailable } from './rbac.mjs'
 import sessionMiddleware from 'express-session'
 import { rateLimit } from 'express-rate-limit'
@@ -231,3 +233,22 @@ export function addRbacHeaders(req, res, next) {
   }
   next()
 }
+
+/**
+ * Access logging middleware
+ */
+export const logRequests = pinoHttp({
+  logger: accessLog,
+  // Suppress noisy paths
+  autoLogging: {
+    ignore: (req) => ['/status', '/auth', '/up'].includes(req.url),
+  },
+  // Redact sensitive headers
+  redact: ['req.headers.authorization', 'req.headers.cookie', 'res.headers.set-cookie'],
+  // Map HTTP status to log level
+  customLogLevel: (req, res, err) => {
+    if (res.statusCode >= 500 || err) return 'error'
+    if (res.statusCode >= 400) return 'warn'
+    return 'info'
+  },
+})

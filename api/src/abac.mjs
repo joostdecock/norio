@@ -30,7 +30,8 @@ export function checkAccessPolicy(context, policy) {
      * Guard against errors in case people write an invalid rule
      */
     try {
-      if (ruleMatches(context, rule.when)) return rule.then.toLowerCase() === 'allow' ? true : false
+      if (ruleMatches(context, rule.when))
+        return rule.then.toLowerCase() === 'allow' ? [true, name] : [false, name]
     } catch (err) {
       log.warn(`Access policy rule "${name}" has invalid structure: ${err?.message}`)
       continue
@@ -38,7 +39,7 @@ export function checkAccessPolicy(context, policy) {
   }
 
   // When no rule matches, we return null
-  return null
+  return [null, null]
 }
 
 /**

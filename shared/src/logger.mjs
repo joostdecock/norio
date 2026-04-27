@@ -7,7 +7,7 @@ import pino from 'pino'
 /*
  * Map textual log levels to their numeric value in pino
  */
-const levels = {
+export const levels = {
   trace: 10,
   debug: 20,
   info: 30,
