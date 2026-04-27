@@ -26,7 +26,7 @@ export default function (api) {
     security,
     operationId: 'listAccounts',
     summary: `List local accounts`,
-    description: `Returns the list of accounts. Needs at least the \`manager\` role.
+    description: `Returns the list of accounts. Needs at least the \`manager\` role for _RBAC_ access, or a custom ABAC policy.
 
 
 - When using the endpoint with the \`manager\` role, the list will include all accounts created by the current user.

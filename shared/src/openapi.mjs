@@ -3,18 +3,18 @@ import { examples } from './openapi-examples/json-loader.mjs'
 
 const meta = {
   title: {
-    api: 'Morio Management API',
+    api: 'Morio API',
     core: 'Morio Core API',
   },
   description: {
     api: `
 ## What am I looking at?
-This is the reference documentation for Morio's __Management API__.
+This is the reference documentation for the Morio API.
 It is auto-generated from this API's OpenAPI v3 specification.
 
 ## Links
 
-- [Morio's GitHub repository at \`certeu/morio\`](https://github.com/certeu/morio/)
+- [Morio's git repository at \`codeberg.org/certeu/morio\`](https://codeberg.org/certeu/morio/)
 - [Morio's online documentation at \`morio.it\`](https://morio.it/)
 `,
     core: `
@@ -33,7 +33,7 @@ To learn how to interact with Morio through its user-facing API, refer to [the d
 
 ## Links
 
-- [Morio's GitHub repository at \`certeu/morio\`](https://github.com/certeu/morio/)
+- [Morio's git repository at \`codeberg.org/certeu/morio\`](https://codeberg.org/certeu/morio/)
 - [Morio's online documentation at \`morio.it\`](https://morio.it/)
 `,
   },
@@ -71,7 +71,7 @@ function OpenAPI(utils, type = 'api', extra = {}) {
       },
       contact: {
         name: 'Morio Team',
-        url: 'https://github.com/certeu/morio',
+        url: 'https://codeberg.org/certeu/morio',
         email: 'morio@morio.it',
       },
     },

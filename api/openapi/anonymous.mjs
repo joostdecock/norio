@@ -24,6 +24,8 @@ export default function (api) {
         `morio.api.ratelimit.exceeded`,
       ]),
     },
+    // No authentication required
+    security: [],
   })
 
   api.get('/pubkey', {
@@ -43,6 +45,8 @@ export default function (api) {
         `morio.api.ratelimit.exceeded`,
       ]),
     },
+    // No authentication required
+    security: [],
   })
 
   api.get('/pubkey.pem', {
@@ -63,6 +67,8 @@ export default function (api) {
         `morio.api.ratelimit.exceeded`,
       ]),
     },
+    // No authentication required
+    security: [],
   })
 
   api.get('/downloads', {
@@ -82,6 +88,8 @@ export default function (api) {
         `morio.api.ratelimit.exceeded`,
       ]),
     },
+    // No authentication required
+    security: [],
   })
 
   api.get('/idps', {
@@ -101,6 +109,8 @@ export default function (api) {
         `morio.api.ratelimit.exceeded`,
       ]),
     },
+    // No authentication required
+    security: [],
   })
 
   api.get('/jwks', {
@@ -120,6 +130,8 @@ export default function (api) {
         `morio.api.ratelimit.exceeded`,
       ]),
     },
+    // No authentication required
+    security: [],
   })
 
   api.get('/limits', {
@@ -139,6 +151,8 @@ export default function (api) {
         `morio.api.ratelimit.exceeded`,
       ]),
     },
+    // No authentication required
+    security: [],
   })
 
   api.get('/status', {
@@ -159,6 +173,8 @@ export default function (api) {
         `morio.api.ratelimit.exceeded`,
       ]),
     },
+    // No authentication required
+    security: [],
   })
 
   api.get('/up', {
@@ -173,6 +189,8 @@ export default function (api) {
       }),
       ...errorResponses([`morio.api.internal.error`, `morio.api.ratelimit.exceeded`]),
     },
+    // No authentication required
+    security: [],
   })
 
   api.post('/validate/settings', {
@@ -202,6 +220,8 @@ export default function (api) {
         `morio.api.ratelimit.exceeded`,
       ]),
     },
+    // No authentication required
+    security: [],
   })
 
   api.post('/validate/preseed', {
@@ -231,5 +251,7 @@ export default function (api) {
         `morio.api.ratelimit.exceeded`,
       ]),
     },
+    // No authentication required
+    security: [],
   })
 }

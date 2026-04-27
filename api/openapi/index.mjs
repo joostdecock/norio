@@ -71,7 +71,7 @@ const api = new OpenAPI(utils, 'api', {
   servers: [
     {
       url: `https://${utils.getNodeFqdn()}/-/api`,
-      description: `Morio management API on ${utils.getNodeFqdn()}`,
+      description: `Morio API on ${utils.getNodeFqdn()}`,
     },
   ],
   paths: {},
