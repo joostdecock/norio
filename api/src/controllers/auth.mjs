@@ -208,7 +208,7 @@ Controller.prototype.authenticate = async function (req, res) {
   if (blockedUris.includes(context.uri)) return block.uriIsBlockListed(req, res, context)
   if (allowedUris.includes(context.uri)) return allow.uriIsAllowListed(req, res, context)
   for (const regex of allowedUriPatterns) {
-    if (context.uri.match(regex)) return allow.uriPatternIsAllowlisted(req, res, context)
+    if (context.uri.match(regex)) return allow.uriPatternIsAllowListed(req, res, context)
   }
 
   //Don't bother in ephemeral mode
