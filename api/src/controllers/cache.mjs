@@ -194,3 +194,28 @@ Controller.prototype.globReadKeys = async function (req, res) {
 
   return res.send(values)
 }
+
+/**
+ * Delete a cache key
+ *
+ * @param {object} req - The request object from Express
+ * @param {object} res - The response object from Express
+ */
+Controller.prototype.deleteKey = async function (req, res) {
+  // We may not have a cache service
+  if (!utils.cache) return utils.sendErrorResponse(res, 'morio.api.cache.disabled', req.url)
+
+  /*
+   * Validate input (same are readKey)
+   */
+  const [valid, err] = await utils.validate(`req.cache.readKey`, { key: req.params[0] })
+  if (!valid)
+    return utils.sendErrorResponse(res, 'morio.api.schema.violation', req.url, {
+      schema_violation: err.message,
+    })
+
+  const result = await utils.cache.delete(valid.key)
+
+  if (result) return res.status(204).send()
+  else return utils.sendErrorResponse(res, 'morio.api.cache.failure', req.url)
+}

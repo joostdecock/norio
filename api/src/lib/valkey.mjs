@@ -220,3 +220,17 @@ Cache.prototype.type = async function (key = false) {
 
   return type === 'none' ? false : type
 }
+
+/**
+ * Deletes a cache key
+ *
+ * @param {string} key - The key ID to delete
+ * @return {object} result - The result with key, value, and type, or false
+ */
+Cache.prototype.delete = async function (key = false) {
+  if (!key) return this.invalid
+
+  const result = await this.client.del(key)
+
+  return result
+}

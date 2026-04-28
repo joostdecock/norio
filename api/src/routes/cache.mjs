@@ -58,4 +58,9 @@ export function routes(app) {
    * Read a key from the cache
    */
   app.get(`/cache/keys/*`, abac.operator, Cache.readKey)
+
+  /*
+   * Delete a single key from the cache
+   */
+  app.delete(`/cache/keys/*`, abac.operator, Cache.deleteKey)
 }
