@@ -81,6 +81,16 @@ export function Controller() {}
 Controller.prototype.oidcCallback = oidcCallbackHandler
 
 /*
+ * Helper function to set the context headers
+ */
+function withContextHeaders(res, context) {
+  return res
+    .set('X-Morio-Role', context.authentication?.role)
+    .set('X-Morio-User', context.authentication?.user)
+    .set('X-Morio-Provider', context.authentication?.provider)
+}
+
+/*
  * Helper object for various ways to block the request
  */
 const block = {
@@ -117,7 +127,7 @@ const block = {
       { allowed: false, reason: 'rbac.eda.deny', context },
       `Access denied - EdA access requires higher role`
     )
-    return res.redirect(redirectPath(req, '/http-errors/rbac/'))
+    return res.redirect(redirectPath(req, `/login/?par=${req.url}`))
   },
   service: (req, res, context) => {
     authLog.info(
@@ -148,7 +158,7 @@ const allow = {
       },
       `Access granted - URI is allow-listed`
     )
-    return res.status(200).send().end()
+    return withContextHeaders(res, context).status(200).send().end()
   },
   uriPatternIsAllowListed: (req, res, context) => {
     authLog.info(
@@ -159,33 +169,28 @@ const allow = {
       },
       `Access granted - URI pattern is allow-listed`
     )
-    return res.status(200).send().end()
+    return withContextHeaders(res, context).status(200).send().end()
   },
   abac: (req, res, context) => {
     authLog.info(
       { allowed: false, reason: 'abac.policy.deny', context },
       `Access granted - ABAC access policy allows this request`
     )
-    return res.status(200).send().end()
+    return withContextHeaders(res, context).status(200).send().end()
   },
   rbac: (req, res, context) => {
     authLog.info(
       { true: false, reason: 'rbac.allow', context },
       `Access granted - RBAC allows this request in the auth stage`
     )
-    return res
-      .set('X-Morio-Role', context.authentication?.role)
-      .set('X-Morio-User', context.authentication?.user)
-      .set('X-Morio-Provider', context.authentication?.provider)
-      .status(200)
-      .end()
+    return withContextHeaders(res, context).status(200).end()
   },
   internalService: (req, res, context) => {
     authLog.info(
       { allowed: true, reason: `rbac.${context.service}.allow.internal`, context },
       `Access granted - ${context.service} access from local docker network`
     )
-    return res.status(200).end()
+    return withContextHeaders(res, context).status(200).end()
   },
 }
 
@@ -225,10 +230,6 @@ Controller.prototype.authenticate = async function (req, res) {
   const policyResult = checkAccessPolicy(authContext, utils.getSettings('access', false))
   if (Array.isArray(policyResult)) {
     context.abac = { rule: policyResult[1] }
-    // These may or may not be set (access policy can be used to grant anonymous access)
-    if (context.role) res.set('X-Morio-Role', context.role)
-    if (context.user) res.set('X-Morio-User', context.user)
-    if (context.provider) res.set('X-Morio-Provider', context.provider)
     if (policyResult[0] === true) {
       // Let API know that this request was approved by the access policy
       res.set('X-Morio-Access-Policy', 'allow')
