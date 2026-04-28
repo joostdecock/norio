@@ -122,12 +122,12 @@ const block = {
     )
     return res.status(200).end()
   },
-  eda: (req, res, context) => {
+  redirect: (req, res, context) => {
     authLog.info(
-      { allowed: false, reason: 'rbac.eda.deny', context },
-      `Access denied - EdA access requires higher role`
+      { allowed: false, reason: `rbac.${context.service}.deny`, context },
+      `Access denied - Redirecting`
     )
-    return res.redirect(redirectPath(req, `/login/?par=${req.url}`))
+    return res.redirect(redirectPath(req, `/login/?par=${req.headers['x-forwarded-uri'] || '/'}`))
   },
   service: (req, res, context) => {
     authLog.info(
@@ -259,7 +259,7 @@ Controller.prototype.authenticate = async function (req, res) {
         isRoleAvailable(context.role, 'operator')
       )
         return allow.rbac(req, res, context)
-      else return block.eda(req, res, context)
+      else return block.redirect(req, res, context)
     }
     /*
      * These services are shielded from all but operator and up roles
@@ -277,14 +277,21 @@ Controller.prototype.authenticate = async function (req, res) {
   }
 
   /*
-   * The RedPanda console will make internal connections to the RedPanda Admin API
-   * (rpadmin). We need to ensure these will work, or the console will not work
-   * properly. However, since these are triggered by JavaScript inside the console.
-   * we connaot control the request, so we need to make sure it comes from the inernal
-   * Docker network instead.
+   * Not authenticated. We may still want to handle this in a service-specific way
    */
-  if (!context.authentication?.valid && context.service === 'rpadmin' && context.internal)
-    return allow.internalService(req, res, context)
+  if (!context.authentication?.valid) {
+    /*
+     * The RedPanda console will make internal connections to the RedPanda Admin API
+     * (rpadmin). We need to ensure these will work, or the console will not work
+     * properly. However, since these are triggered by JavaScript inside the console.
+     * we connaot control the request, so we need to make sure it comes from the inernal
+     * Docker network instead.
+     */
+    if (context.service === 'rpadmin' && context.internal)
+      return allow.internalService(req, res, context)
+
+    if (['console', 'eda'].includes(context.service)) return block.redirect(req, res, context)
+  }
 
   /*
    * If we end up here, it is either a bare request
