@@ -36,9 +36,8 @@ import {
   PackageIcon,
   PlusCircleIcon,
   PuzzleIcon,
-  RobotIcon,
-  WindowIcon,
   QuestionIcon,
+  RobotIcon,
   RightIcon,
   SearchIcon,
   ServersIcon,
@@ -50,6 +49,7 @@ import {
   UlIcon,
   UserIcon,
   WifiIcon,
+  WindowIcon,
   WrenchIcon,
 } from 'components/icons.mjs'
 import { Docker, RedPanda, RedPandaConsole, Traefik } from 'components/brands.mjs'
@@ -72,6 +72,7 @@ const icons = {
   boards: FlipoverIcon,
   broker: RedPanda,
   ca: CertificateIcon,
+  cache: StorageIcon,
   certificates: CertificateIcon,
   checks: CheckCircleIcon,
   cmd: MegaphoneIcon,
@@ -279,6 +280,9 @@ export const links = {
   tools: {
     accounts: {
       r: 'manager',
+    },
+    cache: {
+      r: 'operator',
     },
     decrypt: {
       t: 'Decrypt Data',

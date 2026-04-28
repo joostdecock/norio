@@ -12,10 +12,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - [api] Add prefixed endpoints for bulk cache key retrieval
 - [api] Add startsWith pattern to abac
 - [api] Added endpoint to delete keys from the cache
+- [ui] Added pages for managing cache keys
 
 ### Changed
 
 - [ui] Use prefixed API endpoints for checks/metrics to facilitate access control
+- [valkey] Grant api user permissions to delete keys
 
 ### Fixed
 

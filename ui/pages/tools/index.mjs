@@ -9,6 +9,8 @@ import {
   KeyIcon,
   ClosedLockIcon,
   UserIcon,
+  DownloadIcon,
+  StorageIcon,
 } from 'components/icons.mjs'
 import { Card } from 'components/card.mjs'
 
@@ -26,6 +28,14 @@ const ToolsPage = (props) => (
             role="manager"
           />
           <Card
+            title="Cache"
+            href="/tools/cache"
+            desc="List keys and data in the Morio cache, or remove one or more cache keys."
+            width="w-full"
+            Icon={StorageIcon}
+            role="engineer"
+          />
+          <Card
             title="Decrypt Data"
             href="/tools/decrypt"
             desc="Decrypt data using Morio's symmetric encryption key, which will decrypt data encrypted by Morio."
@@ -38,7 +48,7 @@ const ToolsPage = (props) => (
             href="/tools/downloads"
             desc="High-level overview of files available in the /downloads/ folder."
             width="w-full"
-            Icon={OpenLockIcon}
+            Icon={DownloadIcon}
           />
           <Card
             title="Encrypt Data"

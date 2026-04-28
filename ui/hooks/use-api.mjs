@@ -739,6 +739,22 @@ MorioClient.prototype.rotateMrt = async function (mrt) {
 }
 
 /**
+ * Glob-searches the cache
+ *
+ * @param {string} glob - The glob pattern to search
+ */
+MorioClient.prototype.cacheGlob = async function (glob) {
+  return await this.call(`${morioConfig.api}/cache/glob/${glob}`)
+}
+
+/**
+ * Lists all keys in the cache
+ */
+MorioClient.prototype.cacheList = async function () {
+  return await this.call(`${morioConfig.api}/cache/keys`)
+}
+
+/**
  * Get a (single) cache key
  *
  * @param {string} key - The cache key to retrieve
@@ -746,6 +762,19 @@ MorioClient.prototype.rotateMrt = async function (mrt) {
  */
 MorioClient.prototype.getCacheKey = async function (key) {
   return await this.call(`${morioConfig.api}/cache/keys/${key}`)
+}
+
+/**
+ * Delete a (single) cache key
+ *
+ * @param {string} key - The cache key to delete
+ * @return {object} - The result
+ */
+MorioClient.prototype.deleteCacheKey = async function (key) {
+  return await this.call(`${morioConfig.api}/cache/keys/${key}`, {
+    headers: this.jsonHeaders,
+    method: 'DELETE'
+  })
 }
 
 /**
