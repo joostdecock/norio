@@ -28,7 +28,7 @@ export const BaseProvider = ({
       setLoadingStatus([true, 'Authentication Succeeded', true, true])
       setError(false)
       setAccount(result[0].jwt)
-      if (typeof window !== 'undefined') window.location.reload()
+      postAuthenticationHook()
     } else {
       setLoadingStatus([true, `Authentication Failed`, true, false])
       setAccount(null)
@@ -60,4 +60,14 @@ export const BaseProvider = ({
       </button>
     </>
   )
+}
+
+export function postAuthenticationHook() {
+  if (typeof window !== 'undefined') {
+    const queryParams = new URLSearchParams(window.location.search)
+    // Check for post-authentication redirect (par)
+    const par = queryParams.get('par')
+    if (par) window.location.replace(par)
+    else window.location.reload()
+  }
 }

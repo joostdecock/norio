@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { SecretInput, StringInput, RoleInput } from '../inputs.mjs'
+import { postAuthenticationHook } from './base-provider.mjs'
 
 /**
  * The login form for any provider that takes username + password
@@ -17,7 +18,7 @@ export const LocalProvider = ({ id, api, setLoadingStatus, setAccount, setError 
       setLoadingStatus([true, 'Authentication Succeeded', true, true])
       setError(false)
       setAccount(result[0].jwt)
-      if (typeof window !== 'undefined') window.location.reload()
+      postAuthenticationHook()
     } else {
       setLoadingStatus([true, `Authentication Failed`, true, false])
       setAccount(null)
